@@ -69,6 +69,9 @@ head = """<!doctype html>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 """
+import base64
+s = s.replace('__LOGO_FD_OSC__', 'data:image/svg+xml;base64,' + base64.b64encode(pathlib.Path('marca/logo-fd-oscuro.svg').read_bytes()).decode())
+s = s.replace('__LOGO_FD__', 'data:image/svg+xml;base64,' + base64.b64encode(pathlib.Path('marca/logo-fd.svg').read_bytes()).decode())
 lite_tag = ('<script>window.APP_LITE=' + json.dumps(VARI['lite'], ensure_ascii=False) + ';</script>\n') if VARI else ''
 if VARI:
     head = head.replace('Abonado-Fertirrigación', VARI['nombre']).replace('content="Abonado"', 'content="' + VARI['nombre'] + '"')
@@ -76,7 +79,7 @@ if VARI:
 (out/'index.html').write_text(head + lite_tag + s + "\n</body></html>\n")
 (out/'manifest.webmanifest').write_text(json.dumps({
  "name":(VARI["nombre"] if VARI else "Abonado-Fertirrigación"),"short_name":(VARI.get("corto",VARI["nombre"][:12]) if VARI else "Abonado"),"lang":"es","start_url":"./","scope":"./","display":"standalone",
- "background_color":"#0c3b38","theme_color":"#0c3b38",
+ "background_color":"#1f2527","theme_color":"#0c3b38",
  "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
           {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},ensure_ascii=False,indent=1))
 (out/'sw.js').write_text("""const C='abonado-v239';
