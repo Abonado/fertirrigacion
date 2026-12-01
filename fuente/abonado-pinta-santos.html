@@ -842,6 +842,8 @@ body.teclado .bnav,body.teclado .agbtn{display:none!important}body.teclado.conbn
 .ccg{width:100%;height:auto;display:block;margin:8px 0 2px}.ccx{font:600 21px var(--f-body);fill:var(--muted)}.ccv{fill:var(--ink)}.ccl{stroke:var(--line)}
 .ccsol{fill:#f6dfa0;stroke:#d99a00;stroke-width:2.5}.ccmin{stroke:#b3261e;stroke-dasharray:5 4;stroke-width:1.5}.cccut{stroke:var(--muted);stroke-dasharray:2 4}
 .cch{width:100%;height:auto;display:block;margin:8px 0 2px}.ccb0{fill:#2160c4}.ccb1{fill:#2a8a4a}.ccb2{fill:#b36b00}.ccb3{fill:#8a3fb3}.ccb0,.ccb1,.ccb2,.ccb3{opacity:.55}.ccbs{opacity:1}.ccbf0{background:#2160c4}.ccbf1{background:#2a8a4a}.ccbf2{background:#b36b00}.ccbf3{background:#8a3fb3}.cc-all th{text-align:left;font-size:12px;color:var(--muted)}
+.espe-res{margin:6px 0 8px;font-size:1.05rem;text-transform:none}.espe-l{margin-top:10px;display:grid;gap:8px}.espe-i{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface)}.espe-i small{display:block;color:var(--muted,#667)}.espe-i.ok{background:#eaf6e0}
+.fdc{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;background:var(--surface)}.fdc summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.fdc summary small{flex-basis:100%;color:var(--muted,#667)}.fd-est{font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--line)}.fd-resuelto{background:#dff3d0;color:#24561f}.fd-en_curso{background:#d9f1f0;color:#1f5552}.fd-nueva{background:#fde7c2;color:#6b4300}.fdm{border-radius:10px;padding:6px 10px;margin:6px 0;max-width:92%}.fdm p{margin:2px 0 0;white-space:pre-wrap;text-transform:none}.fdm small{color:var(--muted,#667)}.fdm-cl{background:var(--bg);margin-left:auto}.fdm-eq{background:#e9f6df;color:#1e2a1c}.fd-urg{display:flex;gap:8px;align-items:center;margin:6px 0;text-transform:none}.fd-h{margin:14px 0 4px}.fd-con{margin-top:12px}.fd-err{color:#a12a1f}
 .ajsec{display:flex;gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0}.ajsec button{flex:1;min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:700;cursor:pointer;color:inherit}.ajsec button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#fff);border-color:transparent}
 .m3sel{display:flex;flex-wrap:wrap;gap:6px 14px}.m3sel .chk{margin:0}.m3t th.s,.m3t td.s{background:var(--sub,#f3f6f4)}
 .m3gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%;margin-top:8px}.m3gr .m3cv{min-height:44px;display:flex;align-items:center}
@@ -1040,13 +1042,13 @@ const st={cfg:clone(DEFAULT_CONFIG),savedCfg:clone(DEFAULT_CONFIG),reg:null,fech
   gRange:30,dg:{tipo:'planta',cultivo:'Tomate',cab:null,sector:'',sint:'',fotos:[],datos:true,busy:false,res:null,err:null,ctl:null},diags:null,confirmDg:null,wx:null,wxErr:null,rv:null,rvI:0,rvZ:7,rvTimer:null,llen:null,alm:null,lf:null,confirmLl:null,confirmMv:null,mes:hoy().slice(0,7),
   ent:{p:'kno3',qty:null,fecha:hoy(),prov:'',alb:'',adj:[]},aj:{p:'kno3',real:null},msgs:null,msgCab:null,msgF:'todos',msgDraft:'',msgAdj:[],confirmDel:null,autor:(()=>{try{return localStorage.getItem('abono.autor')||''}catch(e){return ''}})()};
 
-function ejemploReg(f){return{fecha:f,ejemplo:true,m3:{},m3g:{},cm:{},perd:{},perdM:{},vac:{},hT:{},hH:{},hA:{},hD:{},niv:{},min:{},rie:{},dren:{},ceE:{},phE:{},ceD:{},phD:{},mue:{},ceB:{},phB:{},ceR:{},inc:{},phS:{},incR:{},m3R:{},rad:{},rcon:{},rcs:{},obs:{},afo:{},pre:{},clima:{},trampa:{},meteo:{},sug:null}}
+function ejemploReg(f){return{fecha:f,ejemplo:true,m3:{},m3g:{},espe:{},cm:{},perd:{},perdM:{},vac:{},hT:{},hH:{},hA:{},hD:{},niv:{},min:{},rie:{},dren:{},ceE:{},phE:{},ceD:{},phD:{},mue:{},ceB:{},phB:{},ceR:{},inc:{},phS:{},incR:{},m3R:{},rad:{},rcon:{},rcs:{},obs:{},afo:{},pre:{},clima:{},trampa:{},meteo:{},sug:null}}
 /* Lo del último día guardado se ofrece como sugerencia (gris), nunca se guarda solo */
 const sugDe=(g,id)=>{const s=st.reg&&st.reg.sug;return s&&s[g]&&s[g][id]!=null?s[g][id]:null};
 const sugPh=(g,id)=>{const v=sugDe(g,id);return v==null?'':` placeholder="${esc(fCorta(st.reg.sug.fecha))}: ${esc(inVal(v))}"`};
 st.regMod=new Set();
 const marcaReg=k=>{st.regMod.add(k);st.dirtyReg=true};
-function normReg(r,f){return{fecha:f,...(r.resumen?{resumen:r.resumen}:{}),...(r.receta?{receta:r.receta}:{}),m3:{...(r.m3||{})},m3g:{...(r.m3g||{})},cm:{...(r.cm||{})},perd:{...(r.perd||{})},perdM:{...(r.perdM||{})},vac:{...(r.vac||{})},hT:{...(r.hT||{})},hH:{...(r.hH||{})},hA:{...(r.hA||{})},hD:{...(r.hD||{})},min:{...(r.min||{})},rie:{...(r.rie||{})},ceB:{...(r.ceB||{})},ceR:{...(r.ceR||{})},inc:{...(r.inc||{})},phS:{...(r.phS||{})},dren:{...(r.dren||{})},niv:{...(r.niv||{})},ceE:{...(r.ceE||{})},phE:{...(r.phE||{})},ceD:{...(r.ceD||{})},phD:{...(r.phD||{})},mue:{...(r.mue||{})},incR:{...(r.incR||{})},phB:{...(r.phB||{})},m3R:{...(r.m3R||{})},rad:{...(r.rad||{})},rcon:{...(r.rcon||{})},rcs:{...(r.rcs||{})},obs:{...(r.obs||{})},afo:{...(r.afo||{})},pre:{...(r.pre||{})},clima:{...(r.clima||{})},trampa:{...(r.trampa||{})},meteo:{...(r.meteo||{})},guardado:r.guardado||null}}
+function normReg(r,f){return{fecha:f,...(r.resumen?{resumen:r.resumen}:{}),...(r.receta?{receta:r.receta}:{}),m3:{...(r.m3||{})},m3g:{...(r.m3g||{})},espe:{...(r.espe||{})},cm:{...(r.cm||{})},perd:{...(r.perd||{})},perdM:{...(r.perdM||{})},vac:{...(r.vac||{})},hT:{...(r.hT||{})},hH:{...(r.hH||{})},hA:{...(r.hA||{})},hD:{...(r.hD||{})},min:{...(r.min||{})},rie:{...(r.rie||{})},ceB:{...(r.ceB||{})},ceR:{...(r.ceR||{})},inc:{...(r.inc||{})},phS:{...(r.phS||{})},dren:{...(r.dren||{})},niv:{...(r.niv||{})},ceE:{...(r.ceE||{})},phE:{...(r.phE||{})},ceD:{...(r.ceD||{})},phD:{...(r.phD||{})},mue:{...(r.mue||{})},incR:{...(r.incR||{})},phB:{...(r.phB||{})},m3R:{...(r.m3R||{})},rad:{...(r.rad||{})},rcon:{...(r.rcon||{})},rcs:{...(r.rcs||{})},obs:{...(r.obs||{})},afo:{...(r.afo||{})},pre:{...(r.pre||{})},clima:{...(r.clima||{})},trampa:{...(r.trampa||{})},meteo:{...(r.meteo||{})},guardado:r.guardado||null}}
 
 /* ---------- Cálculos ---------- */
 const prod=id=>st.cfg.productos[id]||{n:id,liq:false,ce:0,un:0};
@@ -1207,9 +1209,9 @@ function renderZonas(){st.ov='zonas';const f=fincaAct(),Z=zonasFinca(),dos=areas
     <div class="eyebrow" style="margin-top:14px">${esc(f.nombre)} · Personal de riego</div><h2>Elige la zona</h2><p class="zsub">Todo lo que apuntes dentro irá a la zona que elijas. Para pasar a otra, vuelve aquí.</p></div></div>
     <div class="zgrid">${Z.map(c=>{const av=zonaAvisos(c.id),act=st.zVolver&&c.id===st.cab;return `<button class="zcard" data-act="zona-go" data-z="${c.id}" style="--zc:${zonaCol(c.id)}"><span class="zt"><small>Zona</small><b>${esc(c.nombre)}</b></span>${act?'<span class="zact">Estás aquí</span>':''}
       <span class="avs">${av.slice(0,3).map(([k,t,det])=>`<span class="av"><i class="dot ${k==='nd'?'':k}" ${k==='nd'?'style="background:var(--line)"':''}></i><span><span class="at">${esc(t)}</span>${det||''}</span></span>`).join('')}</span><span class="btn zgo">Entrar en ${esc(c.nombre)}</span></button>`}).join('')}</div></div>`}
-function entrarZona(id){if(!zonasFinca().some(c=>c.id===id))return;st.cab=id;const t=st.zVolver&&tabPermitida(st.zVolver)?st.zVolver:'hoy';st.zVolver=null;st.tab=t;st.confirmReset=false;st.ov=null;
+function entrarZona(id){if(!zonasFinca().some(c=>c.id===id))return;st.cab=id;const t=st.zVolver&&tabPermitida(st.zVolver)?st.zVolver:HOME;st.zVolver=null;st.tab=t;st.confirmReset=false;st.ov=null;
   $('#fincas').hidden=true;document.documentElement.style.overflow='';renderAll();window.scrollTo(0,0)}
-function entrarArea(a){if(a==='campo'&&!puedeCollas())return;if(a==='riego'&&(!veRiego()||!(fincaAct()||{cabezales:[]}).cabezales.length))return;if(a==='riego'&&zonasFinca().length>1){st.co.ficha=null;abrirZonas();return}if(a==='riego'){st.co.ficha=null;st.tab='hoy';$('#fincas').hidden=true;document.documentElement.style.overflow='';renderAll();window.scrollTo(0,0);return}const G=a==='campo'?GRUPOS_CAMPO.filter(g=>g.tabs.some(tabPermitida)):GRUPOS_RIEGO;st.co.ficha=null;
+function entrarArea(a){if(a==='campo'&&!puedeCollas())return;if(a==='riego'&&(!veRiego()||!(fincaAct()||{cabezales:[]}).cabezales.length))return;if(a==='riego'&&zonasFinca().length>1){st.co.ficha=null;abrirZonas();return}if(a==='riego'){st.co.ficha=null;st.tab=HOME;$('#fincas').hidden=true;document.documentElement.style.overflow='';renderAll();window.scrollTo(0,0);return}const G=a==='campo'?GRUPOS_CAMPO.filter(g=>g.tabs.some(tabPermitida)):GRUPOS_RIEGO;st.co.ficha=null;
   let t=st.ultArea&&st.ultArea[a];if(a==='campo'&&tabPermitida('choy'))t='choy';if(!t||areaDe(t)!==a||!tabPermitida(t))t=G[0].tabs[0];st.tab=t;
   $('#fincas').hidden=true;document.documentElement.style.overflow='';renderAll();window.scrollTo(0,0)}
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.ffoto||!t.files[0])return;const id=t.dataset.ffoto,file=t.files[0];t.value='';
@@ -1225,12 +1227,12 @@ function renderCabs(){renderSaludo();fechaTxt();const campo=areaDe(st.tab)==='ca
     $('#cabs').innerHTML=c?`<span class="zdot" aria-hidden="true"></span><span class="zn"><small>Zona</small><b>${esc(c.nombre)}</b></span>${Z.length>1?'<button class="zcam" type="button" data-act="zonas">Cambiar zona</button>':''}`:''}
   navGuarda()}
 /* ---------- Botón de atrás (el de la app y el del móvil) ---------- */
-function volverTxt(){const campo=areaDe(st.tab)==='campo';if(!campo&&st.tab!=='hoy')return 'Hoy';if(campo&&st.tab!=='choy'&&tabPermitida('choy'))return 'Hoy';if(!campo&&zonasFinca().length>1)return 'Zonas';return areasDisp().length>1?'Menú':'Fincas'}
+function volverTxt(){const campo=areaDe(st.tab)==='campo';if(!campo&&st.tab!==HOME)return LITE?'Cuentas':'Hoy';if(campo&&st.tab!=='choy'&&tabPermitida('choy'))return 'Hoy';if(!campo&&zonasFinca().length>1)return 'Zonas';return areasDisp().length>1?'Menú':'Fincas'}
 function volver(){const ov=!$('#fincas').hidden;
   if(ov){if(st.ov==='zonas'){if(st.zVolver){const t=st.zVolver;st.zVolver=null;st.ov=null;$('#fincas').hidden=true;document.documentElement.style.overflow='';st.tab=t;renderAll();return true}if(areasDisp().length>1){abrirAreas();return true}abrirFincas();return true}
     if(st.ov==='areas'){abrirFincas();return true}return false}
   if(!$('#splash').hidden)return false;
-  const campo=areaDe(st.tab)==='campo';if(!campo&&st.tab!=='hoy'){rvStop();st.tab='hoy';st.confirmReset=false;renderAll();window.scrollTo(0,0);return true}
+  const campo=areaDe(st.tab)==='campo';if(!campo&&st.tab!==HOME){rvStop();st.tab=HOME;st.confirmReset=false;renderAll();window.scrollTo(0,0);return true}
   if(campo&&st.tab!=='choy'&&tabPermitida('choy')){st.tab='choy';renderAll();window.scrollTo(0,0);return true}
   if(!campo&&zonasFinca().length>1){abrirZonas();return true}
   st.ultArea=st.ultArea||{};st.ultArea[areaDe(st.tab)]=st.tab;if(areasDisp().length>1)abrirAreas();else abrirFincas();return true}
@@ -1258,8 +1260,14 @@ const GRUPOS_CAMPO=[{id:'choy',n:'Hoy',tabs:['choy'],ic:IC_HOY},
   {id:'cajustes',n:'Ajustes',tabs:['cajustes'],ic:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'},
   {id:'cmasg',n:'Más',tabs:['cmas'],ic:IC_MAS}];
 const CAMPO=new Set(GRUPOS_CAMPO.flatMap(g=>g.tabs));
-const areaDe=t=>CAMPO.has(t)?'campo':'riego';
-function gruposAct(){if(areaDe(st.tab)!=='campo')return GRUPOS_RIEGO.filter(g=>g.id!=='lab'||tabPermitida('taller'));const G=GRUPOS_CAMPO.filter(g=>g.tabs.some(tabPermitida));return G.length?G:[GRUPOS_CAMPO[0]]}
+/* Variante sencilla (cada cliente puede tener la suya; la fija build.py con window.APP_LITE): solo las pestañas que se le dan.
+   Es la misma app y los mismos datos: solo cambian el menú de abajo y lo que se puede abrir. */
+const LITE=window.APP_LITE||null,HOME=LITE?(LITE.inicio||'cuentas'):'hoy';
+const IC_CUE='<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h2M13 12h2.5M8.5 16h2M13 16h2.5"/>',IC_DRE='<path d="M12 3c3 4 6 7.2 6 10.5A6 6 0 0 1 6 13.5C6 10.2 9 7 12 3z"/><path d="M9 14.5a3 3 0 0 0 3 3"/>',IC_REC='<path d="M9 3h6v5l4.5 9a2 2 0 0 1-1.8 3H6.3a2 2 0 0 1-1.8-3L9 8z"/><path d="M8 14h8"/>',IC_PAR='<path d="M6.5 3.5h8l3.5 3.5v13.5h-11.5z"/><path d="M9.5 10h6M9.5 13.5h6M9.5 17h3.5"/>';
+const GRUPOS_LITE=[{id:'cuentas',n:'Cuentas',tabs:['cuentas'],ic:IC_CUE},{id:'drenaje',n:'Drenajes',tabs:['drenaje'],ic:IC_DRE},{id:'receta',n:'Receta',tabs:['receta'],ic:IC_REC},{id:'partes',n:'Partes',tabs:['parte','partes'],ic:IC_PAR},
+  {id:'ajustes',n:'Ajustes',tabs:['ajustes','estructura'],ic:'<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'}];
+const areaDe=t=>LITE?'riego':CAMPO.has(t)?'campo':'riego';
+function gruposAct(){if(LITE)return GRUPOS_LITE.filter(g=>g.tabs.some(tabPermitida));if(areaDe(st.tab)!=='campo')return GRUPOS_RIEGO.filter(g=>g.id!=='lab'||tabPermitida('taller'));const G=GRUPOS_CAMPO.filter(g=>g.tabs.some(tabPermitida));return G.length?G:[GRUPOS_CAMPO[0]]}
 /* Mapa de la finca: incidencias, en vivo e instalación en una sola pantalla */
 const MF_VISTAS=['mapa','vivo','instal','planriego','diseno','estres','plagas'];
 function mfHead(){const n=(()=>{try{return incAbiertas().filter(i=>i.cab===st.cab).length}catch(e){return 0}})(),a=(()=>{try{return inAlertas(st.cab)}catch(e){return 0}})();
@@ -2474,10 +2482,10 @@ function vMas(){const G=gruposAct().filter(g=>masDe().L.includes(g.id)),ins=insi
       <div class="masl">${ts.map(([k,t])=>`<button class="hoyai" type="button" data-tab="${k}"><span>${t}</span><b>›</b></button>`).join('')}</div></section>`}).join('')}
 /* Barra de abajo: Hoy, Riego, Datos, Almacén y Más (Equipo, Notas, Taller y Ajustes van dentro de Más). El personal de campo ve sus apartados tal cual */
 const MAS_G=['equipo','notas','lab','ajustes'],MAS_C=['cmsg','cnotasg','cajustes'];
-const masDe=()=>areaDe(st.tab)==='campo'?{L:MAS_C,id:'cmasg'}:{L:MAS_G,id:'mas'};
+const masDe=()=>LITE?{L:[],id:'mas'}:areaDe(st.tab)==='campo'?{L:MAS_C,id:'cmasg'}:{L:MAS_G,id:'mas'};
 function bnItems(){const G=gruposAct(),M=masDe();return G.filter(g=>!M.L.includes(g.id))}
 function renderGrupos(){const M=masDe(),g0=grupoDe(st.tab),g={id:M.L.includes(g0.id)?M.id:g0.id},ins0=insignias(),ins={...ins0,[M.id]:M.L.reduce((a,k)=>a+(gruposAct().some(x=>x.id===k)?ins0[k]||0:0),0)},L=bnItems();
-  $('#grupos').style.gridTemplateColumns=`repeat(${L.length},minmax(0,1fr))`;$('#grupos').innerHTML=L.map(x=>`<button class="grp" data-grupo="${x.id}" aria-pressed="${x.id===g.id}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${x.ic}</svg><span>${x.n}</span>${ins[x.id]?`<i class="bdg">${ins[x.id]>9?'9+':ins[x.id]}</i>`:''}</button>`).join('');document.body.classList.add('conbn');{const ab=$('#agbtn');if(ab)ab.hidden=areaDe(st.tab)==='campo'||!veRiego()}}
+  $('#grupos').style.gridTemplateColumns=`repeat(${L.length},minmax(0,1fr))`;$('#grupos').innerHTML=L.map(x=>`<button class="grp" data-grupo="${x.id}" aria-pressed="${x.id===g.id}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${x.ic}</svg><span>${x.n}</span>${ins[x.id]?`<i class="bdg">${ins[x.id]>9?'9+':ins[x.id]}</i>`:''}</button>`).join('');document.body.classList.add('conbn');{const ab=$('#agbtn');if(ab)ab.hidden=!!LITE||areaDe(st.tab)==='campo'||!veRiego()}}
 function renderTabs(){renderGrupos();const g=grupoDe(st.tab);st.ultTab[g.id]=st.tab;$('#tabs').hidden=g.tabs.length<2;if(MF_VISTAS.includes(st.tab))st.mfUlt=st.tab;$('#tabs').innerHTML=TABS.filter(([k])=>g.tabs.includes(k)&&tabPermitida(k)&&(k==='instal'||!MF_VISTAS.includes(k))).map(([k,t])=>{const mf=k==='instal',d=mf?(st.mfUlt&&tabPermitida(st.mfUlt)?st.mfUlt:'mapa'):k;
     return `<button class="tab" role="tab" data-tab="${d}" aria-selected="${mf?MF_VISTAS.includes(st.tab):k===st.tab}">${t}</button>`}).join('');const sel=$('#tabs .tab[aria-selected="true"]');if(sel&&$('#tabs').scrollWidth>$('#tabs').clientWidth)$('#tabs').scrollLeft=Math.max(0,sel.offsetLeft-$('#tabs').clientWidth/2+sel.offsetWidth/2)}
 /* Menús desplazables con ratón: rueda y arrastrar */
@@ -2525,7 +2533,38 @@ function vCuentas(){const c=cabById(st.cab);let h=banner()+`<div data-out="pend"
       <div data-out="lec_${b.id}">${lecturaHTML(b)}</div>
       <div class="row"><button class="btn" data-act="llenar-arriba" data-id="${b.id}">He llenado hasta arriba</button></div>
       <div data-out="t_${b.id}">${esSuelo(c)?sueloCuentas(b,c):tankDose(b,c)}</div></section>`}
+  if(LITE&&LITE.espe)h+=espeHTML(c);
   return h}
+/* ---------- Abonos especiales: cantidad por hectárea × hectáreas ----------
+   Se elige el producto, la dosis por hectárea (1 kg/ha) y las hectáreas del cabezal (6,4 ha) y sale la cantidad (6,4 kg). Al echarlo, lo echado
+   y su cantidad se apuntan solos en las observaciones del parte de ese cabezal (reg.obs); el apartado se guarda con el día (reg.espe[cabezal]). */
+st.espeF={p:'',dosis:'',u:'kg',ha:''};
+const nf=n=>n.toLocaleString('es-ES',{maximumFractionDigits:3});
+const espeDe=cab=>((st.reg.espe||{})[cab])||[];
+const espeCant=(d,h)=>{d=num(d);h=num(h);return d>0&&h>0?Math.round(d*h*1000)/1000:null};
+const espeLinea=e=>`Echado: ${e.p} · ${nf(e.cant)} ${e.u} (${nf(e.dosis)} ${e.u}/ha × ${nf(e.ha)} ha)`;
+function espeRes(){const F=st.espeF,k=espeCant(F.dosis,F.ha);return k==null?'<span class="note">Escribe la dosis por hectárea y las hectáreas.</span>':`<b>${nf(k)} ${esc(F.u)}</b> <span class="note">= ${esc(nf(num(F.dosis)))} ${esc(F.u)}/ha × ${esc(nf(num(F.ha)))} ha</span>`}
+function espeHTML(c){const L=espeDe(c.id),F=st.espeF;if(F.ha===''&&c.ha>0)F.ha=inVal(c.ha);
+  const nombres=[...new Set(Object.values(st.cfg.productos||{}).map(p=>p.n).filter(Boolean))];
+  return `<section class="card" data-out="espe"><div><h3>Abonos especiales</h3><div class="sub">${esc(c.nombre)} · cantidad por hectárea × hectáreas</div></div>
+    <div class="frm"><div class="field"><label for="espe_p">Producto</label><div class="inp"><input id="espe_p" data-espef="p" list="espe_dl" value="${esc(F.p)}" autocomplete="off" style="text-transform:none;text-align:left"><datalist id="espe_dl">${nombres.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div></div>
+      <div class="field"><label for="espe_d">Dosis por hectárea</label><div style="display:flex;gap:6px"><div class="inp" style="flex:1;min-width:0"><input id="espe_d" data-espef="dosis" inputmode="decimal" autocomplete="off" value="${esc(F.dosis)}"></div><select data-espef="u" aria-label="Unidad" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:0 8px;font:inherit"><option value="kg"${F.u==='kg'?' selected':''}>kg/ha</option><option value="L"${F.u==='L'?' selected':''}>L/ha</option></select></div></div>
+      <div class="field"><label for="espe_h">Hectáreas</label><div class="inp sm"><input id="espe_h" data-espef="ha" inputmode="decimal" autocomplete="off" value="${esc(F.ha)}"><span class="u">ha</span></div></div></div>
+    <div class="espe-res" data-out="espe_res">${espeRes()}</div>
+    <div class="row"><button class="btn pri" type="button" data-act="espe-add">Añadir a la lista</button></div>
+    ${L.length?`<div class="espe-l">${L.map(e=>`<div class="espe-i${e.hecho?' ok':''}"><div><b>${esc(e.p)}</b><small>${nf(e.cant)} ${esc(e.u)} · ${nf(e.dosis)} ${esc(e.u)}/ha × ${nf(e.ha)} ha</small></div>
+      <div class="row">${e.hecho?`<span class="pill ok">Echado</span><button class="btn sm" type="button" data-act="espe-deshacer" data-id="${esc(e.id)}">Deshacer</button>`:`<button class="btn pri sm" type="button" data-act="espe-hecho" data-id="${esc(e.id)}">Ya echado</button><button class="btn sm" type="button" data-act="espe-quitar" data-id="${esc(e.id)}">Quitar</button>`}</div></div>`).join('')}</div>
+    <div class="note">Al pulsar «Ya echado», lo echado y su cantidad se apuntan solos en las observaciones del parte (Drenajes).</div>`:''}</section>`}
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.espef;if(!k)return;st.espeF[k]=t.value;const o=document.querySelector('#main [data-out="espe_res"]');if(o)o.innerHTML=espeRes()});
+document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.espef;if(!k||t.tagName!=='SELECT')return;st.espeF.u=t.value;const o=document.querySelector('#main [data-out="espe_res"]');if(o)o.innerHTML=espeRes()});
+function espeGuarda(cab,L,obs){st.reg.espe={...(st.reg.espe||{}),[cab]:L};marcaReg('espe.'+cab);if(obs!=null){st.reg.obs={...(st.reg.obs||{}),[cab]:obs};marcaReg('obs.'+cab)}renderMain();renderSave()}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act^="espe-"]');if(!t||!LITE||!$('#main').contains(t))return;const c=cabById(st.cab);if(!c)return;const a=t.dataset.act,L=espeDe(c.id).map(x=>({...x})),id=t.dataset.id,obs0=(st.reg.obs||{})[c.id]||'';
+  if(a==='espe-add'){const F=st.espeF,p=String(F.p||'').trim(),cant=espeCant(F.dosis,F.ha);if(!p){toast('Escribe qué producto es');return}if(cant==null){toast('Pon la dosis por hectárea y las hectáreas');return}
+    L.push({id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),p,dosis:num(F.dosis),u:F.u==='L'?'L':'kg',ha:num(F.ha),cant,hecho:false});st.espeF={...F,p:'',dosis:''};espeGuarda(c.id,L,null);return}
+  const i=L.findIndex(x=>x.id===id);if(i<0)return;
+  if(a==='espe-quitar'){L.splice(i,1);espeGuarda(c.id,L,null);return}
+  if(a==='espe-hecho'){const x=L[i];x.hecho=true;x.linea=espeLinea(x);espeGuarda(c.id,L,obs0?obs0+'\n'+x.linea:x.linea);toast('Apuntado en las observaciones del parte');return}
+  if(a==='espe-deshacer'){const x=L[i];x.hecho=false;const o=obs0.split('\n').filter(l=>l!==x.linea).join('\n');delete x.linea;espeGuarda(c.id,L,o);return}});
 function sumCuentas(){let ok=0,tot=0,peor=null;for(const b of bidonesDe(st.cab))for(const x of b.productos){if(!x.dosis)continue;const r=dosisReal(b,x,st.cab);if(r==null)continue;tot++;const e=estado(r,x.dosis);if(e.c==='ok')ok++;if(!peor||Math.abs(e.d)>Math.abs(peor.e.d))peor={x,e}}
   const u=unidades(st.cab);
   return `<div class="stat"><span>En dosis (±10 %)</span><b>${tot?ok+' de '+tot:'—'}</b><small>productos de la receta</small></div>
@@ -2958,7 +2997,7 @@ function vAccesos(){if(!esAdminU()||!window.NUBE)return '';if(st.accs===null)acc
     <div class="note">Se apunta una entrada cada vez que alguien abre la app (como mucho una cada 30 minutos por dispositivo). El móvil se reconoce por el navegador: si alguien borra los datos del navegador o reinstala la app, sale como dispositivo nuevo.</div></section>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="acc-recargar"]');if(b){st.accs=null;renderMain()}});
 function vAjustes(){if(esGestor()&&st.ajSec==='campo')return ajSecNav()+ajCampoHTML();return vAjustes0()}
-function vAjustes0(){if(!esGestor())return `<section class="card"><div><h3>Avisos en este móvil</h3><div class="sub">Notificaciones de llenado, mensajes, tareas e incidencias</div></div><div data-out="notif">${notifHTML()}</div></section>`+(window.NUBE&&NUBE.user?NUBE.cardHTML():'')+carpetasHTML()+versionHTML();const c=cabById(st.cab);let h=ajSecNav()+`<section class="card"><div><h3>Depósitos de ${esc(c.nombre)}</h3><div class="sub">Litros por cm, capacidad y venturis</div></div><div>`;
+function vAjustes0(){if(!esGestor())return `<section class="card"><div><h3>Avisos en este móvil</h3><div class="sub">Notificaciones de llenado, mensajes, tareas e incidencias</div></div><div data-out="notif">${notifHTML()}</div></section>`+(window.NUBE&&NUBE.user?NUBE.cardHTML():'')+carpetasHTML()+fdHTML()+versionHTML();const c=cabById(st.cab);let h=ajSecNav()+`<section class="card"><div><h3>Depósitos de ${esc(c.nombre)}</h3><div class="sub">Litros por cm, capacidad y venturis</div></div><div>`;
   for(const b of bidonesDe(st.cab)){h+=`<div class="cfgrow"><div class="field nmf"><label for="bn_${b.id}">Nombre</label><div class="inp"><input class="wide" id="bn_${b.id}" data-k="cfg.bname.${b.id}" data-text="1" value="${esc(b.nombre)}"></div></div>
     <div class="field"><label for="lp_${b.id}">L por cm</label><div class="inp sm"><input id="lp_${b.id}" data-k="cfg.lpcm.${b.id}" inputmode="decimal" value="${inVal(b.lpcm)}"></div></div>
     <div class="field"><label for="cp_${b.id}">Capacidad</label><div class="inp sm"><input id="cp_${b.id}" data-k="cfg.cap.${b.id}" inputmode="decimal" value="${inVal(b.capacidad)}"><span class="u">L</span></div></div>
@@ -3002,7 +3041,7 @@ function vAjustes0(){if(!esGestor())return `<section class="card"><div><h3>Aviso
     <div class="note">Después pulsa «Guardar receta y ajustes». La radiación solar funciona sin servidor; las parcelas al aire libre lo necesitan.</div></section>`;
   h+=cultivoAjHTML();
   if(window.NUBE&&NUBE.user)h+=NUBE.cardHTML()+vAccesos();
-  h+=(esAdminU()?logoHTML():'')+carpetasHTML()+(esAdminU()?copiaHTML():'')+versionHTML();
+  h+=(esAdminU()?logoHTML():'')+carpetasHTML()+(esAdminU()?copiaHTML():'')+fdHTML()+versionHTML();
   h+=vlvCfgHTML();
   h+=vUcropCfg();
   h+=`<section class="card"><div><h3>Datos</h3><div class="sub">Recetas y ajustes iniciales</div></div>
@@ -3153,7 +3192,7 @@ const rolDe=()=>{const u=window.NUBE&&NUBE.user;if(!window.NUBE)return 'admin';i
 const esGestor=()=>rolDe()!=='trabajador';
 const ROL_TXT={admin:'Administrador',encargado:'Encargado',trabajador:'Trabajador'};
 const SOLO_GESTOR=new Set(['graficas','informe','cuaderno','global']);
-function tabPermitida(k){if(k==='consultas')return esAdminU()&&veRiego();if(k==='diseno')return veRiego()&&esAdminU();if(k==='planriego')return veRiego()&&prHay();if(!CAMPO.has(k)&&!veRiego())return false;if(k==='partes')return puedePartes();if(['casist','cincid','ctareas','corend','coparte','cmensajes'].includes(k))return puedeCollas();if(k==='cogente')return esGestor()&&veCampo();if(k==='ctiempo'||k==='cajustes'||k==='cubic'||k==='cqrtaller'||k==='cvivo'||k==='choy'||k==='cmas'||k==='ccamp')return veCampo();if(k==='estructura'||k==='alta')return esAdminU();if(SOLO_GESTOR.has(k))return esGestor();return true}
+function tabPermitida(k){if(LITE){if(k==='estructura'||k==='alta')return esAdminU();if(k==='ajustes')return esGestor();if(!LITE.tabs.includes(k))return false}if(k==='consultas')return esAdminU()&&veRiego();if(k==='diseno')return veRiego()&&esAdminU();if(k==='planriego')return veRiego()&&prHay();if(!CAMPO.has(k)&&!veRiego())return false;if(k==='partes')return puedePartes();if(['casist','cincid','ctareas','corend','coparte','cmensajes'].includes(k))return puedeCollas();if(k==='cogente')return esGestor()&&veCampo();if(k==='ctiempo'||k==='cajustes'||k==='cubic'||k==='cqrtaller'||k==='cvivo'||k==='choy'||k==='cmas'||k==='ccamp')return veCampo();if(k==='estructura'||k==='alta')return esAdminU();if(SOLO_GESTOR.has(k))return esGestor();return true}
 let mLoading=false;
 async function loadMat(){if(mLoading)return;mLoading=true;try{st.mat=await Store.listCol('material',1000)}catch(e){st.mat=st.mat||[]}mLoading=false;renderGrupos();avisosMat();spRes();if(!$('#fincas').hidden)renderFincas();if(st.tab==='material')renderMain()}
 const mVisible=m=>!restringido()||m.pideEmail===miEmail()||m.para===miEmail()||(fincasVis().some(f=>f.id===m.finca)&&cabOk(m.cab));
@@ -6690,13 +6729,13 @@ const vistaTab=()=>{const fn=VIEWS[st.tab];return st.reg&&st.reg.receta&&st.fech
 /* La pantalla de inicio (Hoy) solo se vuelve a pintar si ha cambiado algo: al abrir la app o al volver a ella llegan los datos poco a poco
    (cuentas, tareas, mensajes, notas…) y antes se repintaba entera con cada uno, como si cargara varias veces */
 const ES_INICIO=t=>t==='hoy'||t==='choy';let HOY_ULT='';
-function renderMain(){try{disSync()}catch(e){console.warn('diseño',e)}if(!VIEWS[st.tab]||!tabPermitida(st.tab)){st.tab=(areaDe(st.tab)==='campo'||!veRiego())&&(tabPermitida('casist')||!veRiego())?(tabPermitida('choy')?'choy':'casist'):'cuentas';try{renderCabs();renderTabs()}catch(e){}}{const H=vistaTab(),M=$('#main');if(ES_INICIO(st.tab)&&M.dataset.pinta===st.tab&&H===HOY_ULT)return;M.innerHTML=H;M.dataset.pinta=st.tab;HOY_ULT=ES_INICIO(st.tab)?H:''}if(st.tab==='ajustes'||st.tab==='cajustes')ajAgrupar($('#main'));if(!esGestor())bloquearCfg();hydrate();if(CAMPO.has(st.tab))campoTrasRender();if(st.tab==='satelite'||st.tab==='graficas'||(st.tab==='tiempo'||st.tab==='ctiempo'))drawCharts();if((st.tab==='tiempo'||st.tab==='ctiempo'))drawRadar();if(st.tab==='taller'&&window.TALLER)TALLER.tras();rlColocar();const ib=$('#imprimir');if(ib)ib.hidden=!TABS_DOC.has(st.tab);document.body.classList.toggle('conimp',TABS_DOC.has(st.tab))}
+function renderMain(){if(st.tab!=='ajustes'&&st.tab!=='cajustes')st.fdDesde=st.tab;try{disSync()}catch(e){console.warn('diseño',e)}if(!VIEWS[st.tab]||!tabPermitida(st.tab)){st.tab=(areaDe(st.tab)==='campo'||!veRiego())&&(tabPermitida('casist')||!veRiego())?(tabPermitida('choy')?'choy':'casist'):'cuentas';try{renderCabs();renderTabs()}catch(e){}}{const H=vistaTab(),M=$('#main');if(ES_INICIO(st.tab)&&M.dataset.pinta===st.tab&&H===HOY_ULT)return;M.innerHTML=H;M.dataset.pinta=st.tab;HOY_ULT=ES_INICIO(st.tab)?H:''}if(st.tab==='ajustes'||st.tab==='cajustes')ajAgrupar($('#main'));if(!esGestor())bloquearCfg();hydrate();if(CAMPO.has(st.tab))campoTrasRender();if(st.tab==='satelite'||st.tab==='graficas'||(st.tab==='tiempo'||st.tab==='ctiempo'))drawCharts();if((st.tab==='tiempo'||st.tab==='ctiempo'))drawRadar();if(st.tab==='taller'&&window.TALLER)TALLER.tras();rlColocar();const ib=$('#imprimir');if(ib)ib.hidden=!TABS_DOC.has(st.tab);document.body.classList.toggle('conimp',TABS_DOC.has(st.tab))}
 const esReceta=k=>/^cfg\.(dosis|kg)\./.test(k||'');
 function bloquearCfg(){for(const i of document.querySelectorAll('#main [data-k^="cfg."]')){if(esReceta(i.dataset.k))continue;i.disabled=true;i.title='Solo el encargado o el administrador'}for(const b of document.querySelectorAll('#main [data-act="cul-edit"]'))b.remove()}
 /* Ajustes por apartados: cada tarjeta va a su grupo según su título; se abren y cierran tocando la cabecera */
 /* Panel del administrador (y del encargado): tres apartados arriba. Riego: depósitos, avisos de riego, cultivo, sensores y válvulas.
    Campo: collas y gente, parcelas y labores. General: usuarios, IA, avisos con la app cerrada, empresa, copias y versión. */
-const AJ_SEC={riego:['cab','avisos','cultivo','conexr'],general:['usuarios','conex','empresa']};
+const AJ_SEC={riego:['cab','avisos','cultivo','conexr'],general:['usuarios','conex','soporte','empresa']};
 function ajSecNav(){const s=st.ajSec||'riego';return `<nav class="ajsec" aria-label="Apartado de ajustes">${[['riego','Riego'],['campo','Campo'],['general','General']].map(([k,n])=>`<button type="button" data-ajsec="${k}" aria-pressed="${s===k}">${n}</button>`).join('')}</nav>`}
 function ajCampoHTML(){const fr=(st.cfg.cabezales||[]).filter(c=>CULT_F[c.cultivo]);
   return `<section class="card"><div><h3>Collas y gente</h3><div class="sub">Crear collas, poner jefe, la finca de cada colla y dar de alta o de baja a la gente</div></div><div class="row"><button class="btn pri" data-tab="cogente">Abrir collas y gente</button></div></section>
@@ -6707,7 +6746,7 @@ function ajCampoHTML(){const fr=(st.cfg.cabezales||[]).filter(c=>CULT_F[c.cultiv
     <div class="note"><b>Tomate:</b> ${LABORES.map(x=>esc(x[1])).join(' · ')}</div>${Object.entries(CULT_F).map(([k,n])=>`<div class="note"><b>${n}:</b> ${LABORES_F.filter(x=>x[2].includes(k)).map(x=>esc(x[1])).join(' · ')}</div>`).join('')}</section>
   <section class="card"><div><h3>Avisos en este móvil</h3><div class="sub">Notificaciones de incidencias, tareas y mensajes</div></div><div data-out="notif">${notifHTML()}</div></section>`}
 const AJ_GR=[['cab','Depósitos y bandejas',/^(Depósitos|Bandejas)/],['avisos','Avisos y alertas',/^(Aviso de llenado|Avisos de drenaje|Resumen diario|Boletín de drenajes|Avisos en este móvil)/],['cultivo','Cultivo y partes',/^(Cultivo|Carpetas)/],
-  ['usuarios','Usuarios y acceso',/^Usuarios/],['conexr','Sensores y conexiones de riego',/^(Satélite|Sensores|Válvulas del cabezal|Control del uCrop)/],['conex','Conexiones y servidores',/^(IA de la app|Avisos con la app cerrada)/],['empresa','Empresa, copias y versión',/[\s\S]?/]];
+  ['usuarios','Usuarios y acceso',/^Usuarios/],['conexr','Sensores y conexiones de riego',/^(Satélite|Sensores|Válvulas del cabezal|Control del uCrop)/],['conex','Conexiones y servidores',/^(IA de la app|Avisos con la app cerrada)/],['soporte','Soporte FIELD & DATA',/^Soporte FIELD/],['empresa','Empresa, copias y versión',/[\s\S]?/]];
 st.ajAb=new Set((()=>{try{return JSON.parse(localStorage.getItem('abono.ajAb')||'[]')}catch(e){return []}})());
 function ajAgrupar(root){const cards=[...root.children].filter(e=>e.matches('section.card'));if(cards.length<4||(st.ajSec==='campo'&&root.querySelector('.ajsec')))return;const G={};
   for(const c of cards){const t=((c.querySelector('h3')||{}).textContent||'').trim(),g=AJ_GR.find(x=>x[2].test(t));(G[g[0]]=G[g[0]]||[]).push([c,t])}
@@ -6813,7 +6852,7 @@ function diffCfg(a,b){const L=[];for(const nb of b.bidones){const ob=a.bidones.f
   return L}
 function errMsg(e){return e&&e.code==='quota_exceeded'?'No queda espacio en la base de datos de la página.':'No se pudo guardar'+(e&&e.code?' ('+e.code+')':'')+'. Prueba otra vez.'}
 /* Qué cabezales se ven afectados por un campo del día */
-function cabsDeCampo(k){const[g,id]=k.split('.');if(['m3','ceB','phB','ceR','inc','phS','incR','m3R','rad','rcon','obs'].includes(g))return [id];if(['cm','niv','perd','perdM','vac','hT','hH','hA','hD'].includes(g)){const b=bid(id);return b?b.cabezales:[]}
+function cabsDeCampo(k){const[g,id]=k.split('.');if(['m3','ceB','phB','ceR','inc','phS','incR','m3R','rad','rcon','obs','espe'].includes(g))return [id];if(['cm','niv','perd','perdM','vac','hT','hH','hA','hD'].includes(g)){const b=bid(id);return b?b.cabezales:[]}
   for(const c of st.cfg.cabezales)for(const s of c.sectores){if(s.id===id)return [c.id];if(s.bandejas.some(bj=>bj.id===id))return [c.id]}return []}
 async function saveReg(){if(st.saving)return;st.saving=true;renderSave();try{const f=st.fecha,mods=[...st.regMod],ahora=new Date().toISOString(),R0=st.reg,vals={};for(const k of mods){const[g,id]=k.split('.');vals[k]=(R0[g]||{})[id]??null}
   let srv=null;try{srv=await Store.getReg(f)}catch(e){}
@@ -6847,7 +6886,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(t.dataset.cab){st.cab=t.dataset.cab;renderCabs();renderMain()}
   else if(t.dataset.rvz){st.rvZ=+t.dataset.rvz;renderMain()}
   else if(t.dataset.grupo){const g=gruposAct().find(x=>x.id===t.dataset.grupo);if(g){rvStop();st.tab=st.ultTab[g.id]&&g.tabs.includes(st.ultTab[g.id])?st.ultTab[g.id]:g.tabs[0];st.confirmReset=false;renderCabs();renderTabs();renderMain();window.scrollTo(0,0)}}
-  else if(t.dataset.tab){rvStop();st.tab=t.dataset.tab;st.confirmReset=false;renderCabs();renderTabs();renderMain();window.scrollTo(0,0)}
+  else if(t.dataset.tab){if(LITE&&!tabPermitida(t.dataset.tab))return;rvStop();st.tab=t.dataset.tab;st.confirmReset=false;renderCabs();renderTabs();renderMain();window.scrollTo(0,0)}
   else if(t.dataset.fill){st.fillB[st.cab]=t.dataset.fill;st.lf=null;renderMain()}
   else if(t.dataset.open){if(st.dirtyReg)await saveReg();st.tab='cuentas';await loadFecha(t.dataset.open)}
   else if(t.dataset.img){openImg(t.dataset.img)}
@@ -7461,7 +7500,7 @@ async function cmEnviar(){const c=collaDe(st.cm.colla),txt=st.cm.txt.trim(),adj=
 /* ---------- Ajustes de campo ---------- */
 function vCAjustes(){if(esGestor()){if(!st.ajSecCampo){st.ajSecCampo=1;if(!st.ajSec||st.ajSec==='riego')st.ajSec='campo'}return vAjustes()}return `<section class="card"><div><h3>Avisos en este móvil</h3><div class="sub">Notificaciones de incidencias, tareas y mensajes</div></div><div data-out="notif">${notifHTML()}</div></section>`
   +(esGestor()?`<section class="card"><div><h3>Collas y gente</h3><div class="sub">Crear collas, poner jefe y dar de alta o de baja a la gente</div></div><div class="row"><button class="btn pri" data-tab="cogente">Abrir collas y gente</button></div></section>`:'')
-  +(window.NUBE&&NUBE.user?NUBE.cardHTML():'')}
+  +(window.NUBE&&NUBE.user?NUBE.cardHTML():'')+fdHTML()}
 
 /* Tras dibujar: el chat se queda abajo del todo */
 function campoTrasRender(){if(st.tab==='cmensajes'){const el=$('#cm_hilo');if(el)el.scrollTop=el.scrollHeight}}
@@ -8803,6 +8842,54 @@ document.addEventListener('change',async e=>{if(e.target.id!=='logo_f'||!e.targe
   try{await logoGuardar(await logoPreparar(f))}catch(err){toast(err&&err.code==='grande'?'La imagen es demasiado grande: prueba con otra más sencilla':'No se pudo leer la imagen')}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="logo-quitar"]');if(b&&b.closest('#main'))logoGuardar(null)});
 const versionHTML=()=>`<section class="card"><div><h3>Versión de la app</h3><div class="sub">${esc(String(window.APP_V||'—').replace('abonado-',''))}</div></div><div class="row"><button class="btn" data-act="app-act">Buscar actualización</button></div><div class="note">Si a alguien no le aparece algo nuevo, que pulse aquí. No se pierde nada.</div></section>`;
+/* ---------- Soporte FIELD & DATA: avisar de un problema y seguir la respuesta (entra en el panel de control de FIELD & DATA) ----------
+   La clave de conexión la crea FIELD & DATA en su panel (Clientes → el cliente → Su app → «Conectar su app»); el encargado la pone aquí una vez
+   (Ajustes → General) y queda en la configuración, así que cualquiera de la empresa puede avisar. Va por el servidor puente (ruta /soporte). */
+const fdCfg=()=>st.cfg.fd||{};
+const fdUrl=()=>String(fdCfg().url||(st.cfg.sens||{}).url||'').trim().replace(/\/+$/,'');
+const fdConectada=()=>!!(fdCfg().clave&&fdUrl());
+const FD_ERR={clave:'La clave de conexión no vale o se ha cambiado. Pide una nueva a FIELD & DATA.',limite:'Hoy ya se han mandado muchas: llama o escribe a FIELD & DATA.',falta_asunto:'Escribe qué pasa.',sin_conexion:'Falta conectar la app con FIELD & DATA.',no_existe:'Esa incidencia ya no está.'};
+const fdErrTxt=e=>FD_ERR[e&&e.message]||'No se ha podido hablar con FIELD & DATA. Mira la conexión y prueba otra vez.';
+async function fdPide(b){const u=fdUrl(),k=fdCfg().clave;if(!u||!k)throw new Error('sin_conexion');
+  const r=await fetch(u+'/soporte',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({...b,clave:k})});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||'http');return j}
+const fdUsuario=()=>{const u=window.NUBE&&NUBE.user;return String((u&&(u.nombre||u.email))||yoNombre()||'').slice(0,80)};
+const fdFecha=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
+const FD_EST={abierto:'Recibida',en_curso:'En marcha',resuelto:'Resuelta'};
+function fdListaHTML(){const L=st.fdCasos;if(st.fdCargando)return '<div class="note">Cargando…</div>';
+  return (st.fdErr?`<div class="note fd-err" role="alert">${esc(st.fdErr)}</div>`:'')+(L==null?`<div class="row"><button class="btn" type="button" data-fdver="1">Ver mis incidencias</button></div>`
+  :(L.length?L.map(c=>{const ult=c.mensajes[c.mensajes.length-1],nueva=ult&&ult.de==='equipo'&&c.estado!=='resuelto';return `<details class="fdc"${st.fdAb===c.id?' open':''} data-fdc="${esc(c.id)}"><summary><b>${c.urgente?'⚠ ':''}${esc(c.asunto)}</b><span class="fd-est fd-${esc(c.estado)}">${esc(FD_EST[c.estado]||c.estado)}</span>${nueva?'<span class="fd-est fd-nueva">Respuesta nueva</span>':''}<small>${esc(fdFecha(c.creado))}</small></summary>
+    ${c.mensajes.map(m=>`<div class="fdm fdm-${m.de==='equipo'?'eq':'cl'}"><small>${esc(m.nombre)} · ${esc(fdFecha(m.cuando))}</small><p>${esc(m.texto)}</p></div>`).join('')}
+    <div class="field"><label for="fdt_${esc(c.id)}">${c.estado==='resuelto'?'Si vuelve a pasar, escríbelo y se reabre':'Responder'}</label><textarea id="fdt_${esc(c.id)}" data-fdtxt="${esc(c.id)}" rows="2" maxlength="2000" style="text-transform:none"></textarea></div>
+    <div class="row"><button class="btn" type="button" data-fdresp="${esc(c.id)}">Enviar respuesta</button></div></details>`}).join(''):'<div class="note">No habéis mandado ninguna incidencia desde la app.</div>')
+    +`<div class="row"><button class="btn" type="button" data-fdver="1">Actualizar</button></div>`)}
+function fdHTML(){const c=fdCfg(),g=esGestor(),pinta=(st.cfg.sens||{}).url||'';
+  const con=`<div class="frm"><div class="field"><label for="fd_url">Dirección del servidor</label><div class="inp"><input id="fd_url" value="${esc(c.url||'')}" placeholder="${esc(pinta||'https://puente….workers.dev')}" style="text-transform:none;text-align:left" autocomplete="off"></div></div>
+    <div class="field"><label for="fd_clave">Clave de conexión</label><div class="inp"><input id="fd_clave" type="password" value="${esc(c.clave||'')}" placeholder="fd_…" style="text-transform:none;text-align:left" autocomplete="off"></div></div></div>
+    <div class="row"><button class="btn${fdConectada()?'':' pri'}" type="button" data-fdcon="1">${fdConectada()?'Cambiar conexión':'Conectar'}</button></div>`;
+  return `<section class="card"><div><h3>Soporte FIELD &amp; DATA</h3><div class="sub">Avisa de un problema de la app y sigue la respuesta</div></div>`
+  +(!fdConectada()?(g?`<div class="note" style="text-transform:none">Pon la clave de conexión que te da FIELD &amp; DATA. Si la dirección del servidor es la misma que la de los sensores, déjala en blanco.</div>${con}`
+    :`<div class="note" style="text-transform:none">Pide al encargado que conecte la app con FIELD &amp; DATA (Ajustes → General).</div>`)
+  :`<div class="frm"><div class="field"><label for="fd_asunto">Qué pasa</label><div class="inp"><input id="fd_asunto" maxlength="120" placeholder="Ej.: no se guarda el parte" style="text-transform:none;text-align:left" autocomplete="off"></div></div>
+    <div class="field"><label for="fd_det">Cuéntalo (dónde, qué has pulsado…)</label><textarea id="fd_det" rows="3" maxlength="2000" style="text-transform:none"></textarea></div>
+    <label class="fd-urg"><input type="checkbox" id="fd_urg"> Es urgente: no deja trabajar</label></div>
+    <div class="row"><button class="btn pri" type="button" data-fdenv="1">Enviar a FIELD &amp; DATA</button></div>
+    <h4 class="fd-h">Mis incidencias</h4><div data-out="fd">${fdListaHTML()}</div>`
+    +(g?`<details class="fd-con"><summary>Conexión con FIELD &amp; DATA</summary>${con}<div class="row"><button class="btn" type="button" data-fdquitar="1">Desconectar</button></div></details>`:''))+`</section>`}
+const fdPinta=()=>{const o=document.querySelector('#main [data-out="fd"]');if(o)o.innerHTML=fdListaHTML()};
+async function fdCargar(){st.fdCargando=true;st.fdErr='';fdPinta();try{st.fdCasos=(await fdPide({accion:'mias'})).casos||[]}catch(e){st.fdErr=fdErrTxt(e)}st.fdCargando=false;fdPinta()}
+function fdGuardarCfg(v,ok){st.cfg.fd=v;st.fdCasos=null;st.fdErr='';if(st.dirtyCfg){renderMain();renderSave();toast('Pulsa «Guardar» abajo')}else{st.dirtyCfg=true;saveCfg().then(()=>{if(!st.dirtyCfg){toast(ok);renderMain()}})}}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-fdcon],[data-fdquitar],[data-fdenv],[data-fdver],[data-fdresp]');if(!t||!$('#main').contains(t))return;
+  if(t.dataset.fdcon){if(!esGestor())return;const u=$('#fd_url').value.trim().replace(/\/+$/,''),k=$('#fd_clave').value.trim();
+    if(u&&!/^https:\/\//.test(u)){toast('La dirección empieza por https://');return}if(!u&&!(st.cfg.sens||{}).url){toast('Pon la dirección del servidor');return}
+    if(!/^fd_[a-z0-9]{20,40}$/.test(k)){toast('La clave empieza por fd_ y es larga: cópiala entera');return}fdGuardarCfg({url:u,clave:k},'Conectada con FIELD & DATA');return}
+  if(t.dataset.fdquitar){if(!esGestor())return;fdGuardarCfg({},'Desconectada');return}
+  if(t.dataset.fdver){fdCargar();return}
+  if(t.dataset.fdenv){const a=$('#fd_asunto').value.trim(),d=$('#fd_det').value.trim(),u=$('#fd_urg').checked;if(!a){toast('Escribe qué pasa');$('#fd_asunto').focus();return}
+    t.disabled=true;try{const r=await fdPide({accion:'nueva',asunto:a,detalle:d,urgente:u,usuario:fdUsuario(),pantalla:st.fdDesde||'',version:String(window.APP_V||'')});
+      $('#fd_asunto').value='';$('#fd_det').value='';$('#fd_urg').checked=false;st.fdAb=r.id;toast(u?'Enviada como urgente a FIELD & DATA':'Enviada a FIELD & DATA');await fdCargar()}catch(x){toast(fdErrTxt(x))}t.disabled=false;return}
+  if(t.dataset.fdresp){const id=t.dataset.fdresp,x=document.querySelector(`[data-fdtxt="${CSS.escape(id)}"]`),tx=x?x.value.trim():'';if(!tx){toast('Escribe la respuesta');return}
+    t.disabled=true;try{const r=await fdPide({accion:'responder',id,texto:tx,usuario:fdUsuario()});const L=st.fdCasos||[],i=L.findIndex(c=>c.id===id);if(i>=0)L[i]=r.caso;st.fdAb=id;fdPinta();toast('Respuesta enviada')}catch(y){toast(fdErrTxt(y))}t.disabled=false}});
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fdc&&d.open)st.fdAb=d.dataset.fdc},true);
 document.addEventListener('click',async e=>{if(!e.target.closest('[data-act="app-act"]'))return;if(st.dirtyReg||st.dirtyCfg){toast('Guarda antes los cambios');return}toast('Actualizando…');
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}catch(_){}try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(_){}
   location.replace(location.pathname+'?v='+Date.now())});

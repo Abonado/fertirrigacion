@@ -19,6 +19,8 @@
 //   · /resumen → prueba a mano del resumen diario (POST con Authorization: Bearer <PUENTE_TOKEN>; cuerpo {} = solo al administrador, {"todos":true} = a todos).
 //   · Resumen diario (Cron, a las 10:00 hora de Madrid; se puede cambiar en la app): las cuentas y los drenajes de cada cabezal, a encargados y administrador,
 //     por el servidor de avisos (notificación y Telegram). Cada persona ve solo sus fincas y zonas.
+//   · /soporte → incidencias desde la app de cada cliente al panel de control de FIELD & DATA (con la clave de conexión del panel;
+//     abre, lista y responde; avisa al administrador y al equipo de soporte). Responde con CORS porque la llama la app.
 //   · Cada 30 minutos (Cron): si un aparato con placa lleva más de 2 horas sin mandar nada, avisa al administrador
 //     (a través del servidor de avisos, ruta «interno»). Avisa una sola vez hasta que vuelva a mandar.
 //
@@ -388,12 +390,105 @@ async function boletinDrenajes(env, opc) {
   return { enviado: buenas > 0, personas, grupos: grupos.size, ...(errores.length ? { errores } : {}) };
 }
 
+/* ---------- Soporte FIELD & DATA: incidencias desde la app de cada cliente → panel de control ----------
+   La app manda su clave de conexión (la crea el panel: Clientes → el cliente → Su app → «Conectar su app»). Aquí solo se guarda
+   su huella SHA-256 (panel_claves/<huella> → {empresaId, revocada}); con ella se sabe de qué cliente es. Rutas (POST /soporte):
+     {accion:'nueva', clave, asunto, detalle, urgente, usuario, pantalla, version} → abre la incidencia en panel_soporte y avisa
+     {accion:'mias', clave}                                                         → sus incidencias abiertas desde la app, con las respuestas
+     {accion:'responder', clave, id, texto, usuario}                                → añade su mensaje (y la reabre si estaba resuelta)
+   Se llama desde el navegador (la app), así que esta ruta responde con CORS. Límite por cliente y día para que nadie la sature. */
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' };
+const jsonC = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'content-type': 'application/json', ...CORS } });
+const sha256 = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(String(t))))].map(x => x.toString(16).padStart(2, '0')).join('');
+const LIM_SOP = { nuevas: 20, mensajes: 100 };   // por cliente y día
+const nombreEquipo = 'FIELD & DATA';
+async function claveSoporte(env, clave) {
+  if (!/^fd_[a-z0-9]{20,40}$/.test(String(clave || ''))) return null;
+  const h = await sha256(clave), d = await leerDoc(env, '/panel_claves/' + h);
+  return d && !d.revocada && d.empresaId ? { h, ...d } : null;
+}
+async function gastarCupo(env, k, tipo, ahora) {
+  const dia = hoyMadrid(ahora), u = k.uso && k.uso.dia === dia ? { ...k.uso } : { dia, nuevas: 0, mensajes: 0 };
+  if ((u[tipo] || 0) >= LIM_SOP[tipo]) return false;
+  u[tipo] = (u[tipo] || 0) + 1;
+  await fs(env, 'PATCH', '/panel_claves/' + k.h + '?updateMask.fieldPaths=uso', { fields: { uso: aFS(u) } });
+  return true;
+}
+/* A quién avisar: el administrador y el equipo de soporte del panel (panel_equipo, perfil «soporte», con acceso) */
+async function destinosSoporte(env) {
+  const para = env.ADMIN_EMAIL ? [String(env.ADMIN_EMAIL).toLowerCase()] : [];
+  try {
+    const r = await fs(env, 'GET', '/panel_equipo?pageSize=50');
+    for (const d of r.documents || []) { const f = Object.fromEntries(Object.entries(d.fields || {}).map(([k, x]) => [k, deFS(x)])), em = d.name.split('/').pop().toLowerCase();
+      if (f.rol === 'soporte' && f.activo !== false && /^\S+@\S+$/.test(em) && !para.includes(em)) para.push(em); }
+  } catch (e) {}
+  return para.slice(0, 5);
+}
+async function avisarSoporte(env, titulo, cuerpo, tag) {
+  if (!(env.AVISOS_SVC || env.AVISOS_URL) || !env.INTERNO_TOKEN) return { enviado: false, motivo: 'sin_avisos' };
+  const para = await destinosSoporte(env); if (!para.length) return { enviado: false, motivo: 'sin_destino' };
+  const r = await avisosFetch(env, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.INTERNO_TOKEN },
+    body: JSON.stringify({ para, titulo, cuerpo, tag, cuerpoTg: titulo + '\n' + cuerpo + '\n\nRespóndele desde el panel de control → Incidencias.' }) }).catch(() => null);
+  return { enviado: !!(r && r.ok), para };
+}
+const registroPanel = (env, accion, empresaId, cambios, quien) => fs(env, 'POST', '/panel_registro', { fields: {
+  quien: aFS(quien), cuando: { timestampValue: new Date().toISOString() }, accion: aFS(accion), motivo: aFS(''), empresaId: aFS(empresaId), fincaId: aFS(null), cambios: aFS(cambios) } }).catch(() => {});
+/* Lo que ve el cliente de una incidencia: sin correos del equipo ni notas internas */
+const casoCliente = (id, s) => ({ id, asunto: s.asunto || '', estado: s.estado || 'abierto', urgente: !!s.urgente, creado: s.creado || '', resueltoEn: s.resueltoEn || null,
+  mensajes: (Array.isArray(s.mensajes) ? s.mensajes : []).map(m => ({ de: m.de === 'cliente' ? 'cliente' : 'equipo', nombre: m.de === 'cliente' ? corto(m.nombre, 80) : nombreEquipo, cuando: m.cuando || '', texto: corto(m.texto, 2000) })) });
+async function soporte(env, b, ahora) {
+  ahora = ahora || Date.now();
+  const k = await claveSoporte(env, b.clave); if (!k) return [{ error: 'clave' }, 401];
+  const iso = new Date(ahora).toISOString(), usuario = corto(String(b.usuario || '').trim(), 80) || 'Usuario de la app';
+  if (b.accion === 'nueva') {
+    const asunto = corto(String(b.asunto || '').trim(), 120), detalle = corto(String(b.detalle || '').trim(), 2000);
+    if (!asunto) return [{ error: 'falta_asunto' }, 400];
+    if (!(await gastarCupo(env, k, 'nuevas', ahora))) return [{ error: 'limite' }, 429];
+    const app = { usuario, pantalla: corto(b.pantalla, 60) || null, version: corto(b.version, 30) || null };
+    const d = { empresaId: k.empresaId, fincaId: null, tipo: 'plataforma', origen: 'app', urgente: b.urgente === true, asunto, descripcion: detalle, asignado: null, estado: 'abierto', creado: iso,
+      mensajes: [{ de: 'cliente', nombre: usuario, cuando: iso, texto: detalle || asunto }], app, solucion: null, historial: [{ quien: 'app', cuando: iso, texto: 'Abierta desde su app por ' + usuario }] };
+    const r = await fs(env, 'POST', '/panel_soporte', { fields: Object.fromEntries(Object.entries(d).map(([x, v]) => [x, aFS(v)])) }), id = r.name.split('/').pop();
+    await registroPanel(env, 'Incidencia desde su app', k.empresaId, [{ coleccion: 'panel_soporte', id, antes: null, despues: { asunto, urgente: d.urgente, origen: 'app' } }], 'app · ' + usuario);
+    const emp = await leerDoc(env, '/panel_empresas/' + k.empresaId, ['nombre']).catch(() => null), nom = (emp && emp.nombre) || 'un cliente';
+    const aviso = await avisarSoporte(env, (d.urgente ? 'URGENTE · ' : '') + 'Incidencia de ' + nom, asunto + (detalle ? ' — ' + corto(detalle, 200) : ''), 'soporte-' + id);
+    return [{ ok: true, id, aviso: aviso.enviado }];
+  }
+  if (b.accion === 'mias') {
+    const r = await fs(env, 'POST', ':runQuery', { structuredQuery: { from: [{ collectionId: 'panel_soporte' }], where: { compositeFilter: { op: 'AND', filters: [
+      { fieldFilter: { field: { fieldPath: 'empresaId' }, op: 'EQUAL', value: { stringValue: k.empresaId } } }, { fieldFilter: { field: { fieldPath: 'origen' }, op: 'EQUAL', value: { stringValue: 'app' } } }] } }, limit: 100 } });
+    const l = r.filter(x => x.document).map(x => casoCliente(x.document.name.split('/').pop(), Object.fromEntries(Object.entries(x.document.fields || {}).map(([a, v]) => [a, deFS(v)]))));
+    l.sort((a, c) => (a.estado === 'resuelto') - (c.estado === 'resuelto') || String(c.creado).localeCompare(String(a.creado)));
+    return [{ ok: true, casos: l.slice(0, 30) }];
+  }
+  if (b.accion === 'responder') {
+    const id = String(b.id || ''), texto = corto(String(b.texto || '').trim(), 2000);
+    if (!/^[A-Za-z0-9_-]{6,40}$/.test(id) || !texto) return [{ error: 'peticion' }, 400];
+    const s = await leerDoc(env, '/panel_soporte/' + id); if (!s || s.empresaId !== k.empresaId || s.origen !== 'app') return [{ error: 'no_existe' }, 404];
+    if (!(await gastarCupo(env, k, 'mensajes', ahora))) return [{ error: 'limite' }, 429];
+    const reabre = s.estado === 'resuelto', mensajes = (Array.isArray(s.mensajes) ? s.mensajes : []).concat([{ de: 'cliente', nombre: usuario, cuando: iso, texto }]).slice(-200);
+    const historial = (Array.isArray(s.historial) ? s.historial : []).concat([{ quien: 'app', cuando: iso, texto: (reabre ? 'Reabierta. ' : '') + 'Mensaje de ' + usuario + ': ' + corto(texto, 300) }]).slice(-200);
+    const est = reabre ? 'abierto' : (s.estado || 'abierto');
+    await fs(env, 'PATCH', '/panel_soporte/' + id + '?updateMask.fieldPaths=mensajes&updateMask.fieldPaths=historial&updateMask.fieldPaths=estado&updateMask.fieldPaths=resueltoEn',
+      { fields: { mensajes: aFS(mensajes), historial: aFS(historial), estado: aFS(est), resueltoEn: aFS(reabre ? null : (s.resueltoEn || null)) } });
+    const emp = await leerDoc(env, '/panel_empresas/' + k.empresaId, ['nombre']).catch(() => null);
+    await avisarSoporte(env, 'Mensaje de ' + ((emp && emp.nombre) || 'un cliente') + (reabre ? ' (reabre la incidencia)' : ''), (s.asunto || '') + ' — ' + corto(texto, 200), 'soporte-' + id);
+    return [{ ok: true, caso: casoCliente(id, { ...s, mensajes, estado: est }) }];
+  }
+  return [{ error: 'accion' }, 400];
+}
+
 /* ---------- entradas ---------- */
-const igual = (a, b) => { a = te.encode(String(a || '')); b = te.encode(String(b || '')); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0; };
+const igual =(a, b) => { a = te.encode(String(a || '')); b = te.encode(String(b || '')); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0; };
 export default {
   async fetch(request, env) {
-    if (request.method !== 'POST') return json({ error: 'metodo' }, 405);
     const ruta = new URL(request.url).pathname.replace(/\/+$/, '').split('/').pop(), tk = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    if (ruta === 'soporte') {   // la llama la app desde el navegador: con CORS
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+      if (request.method !== 'POST') return jsonC({ error: 'metodo' }, 405);
+      let s; try { s = JSON.parse(corto(await request.text(), 12000)); } catch { return jsonC({ error: 'peticion' }, 400); }
+      try { const [o, st] = await soporte(env, s || {}); return jsonC(o, st); } catch (e) { return jsonC({ error: 'servidor', detalle: corto(e.message, 200) }, 500); }
+    }
+    if (request.method !== 'POST') return json({ error: 'metodo' }, 405);
     let b; try { b = await request.json(); } catch { return json({ error: 'peticion' }, 400); }
     try {
       if (ruta === 'p') {

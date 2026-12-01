@@ -1,7 +1,9 @@
-import pathlib, json
+import pathlib, json, os
+VAR = os.environ.get('VARIANTE', '')   # variante sencilla de un cliente: variantes/<VAR>.json (ver variantes/LEEME.md)
+VARI = json.loads(pathlib.Path('variantes/' + VAR + '.json').read_text()) if VAR else None
 from PIL import Image, ImageDraw
 src = pathlib.Path('abonado-pinta-santos.html').read_text()
-out = pathlib.Path('netlify/abonado')
+out = pathlib.Path(VARI['salida'] if VARI else 'netlify/abonado')
 out.mkdir(parents=True, exist_ok=True)
 def rep(s, a, b):
     assert s.count(a)==1, a[:60]
@@ -42,7 +44,7 @@ else:
     (out/'nube.js').unlink(missing_ok=True)
 _a, _b, _c = s.rpartition('</script>')   # solo en el script principal (el último), una vez
 s = _a + """
-window.APP_V='abonado-v237';
+window.APP_V='abonado-v239';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
@@ -67,13 +69,17 @@ head = """<!doctype html>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head><body>
 """
-(out/'index.html').write_text(head + s + "\n</body></html>\n")
+lite_tag = ('<script>window.APP_LITE=' + json.dumps(VARI['lite'], ensure_ascii=False) + ';</script>\n') if VARI else ''
+if VARI:
+    head = head.replace('Abonado-Fertirrigación', VARI['nombre']).replace('content="Abonado"', 'content="' + VARI['nombre'] + '"')
+    s = rep(s, "window.APP_V='abonado-v239';", "window.APP_V='abonado-v239-" + VAR + "';")
+(out/'index.html').write_text(head + lite_tag + s + "\n</body></html>\n")
 (out/'manifest.webmanifest').write_text(json.dumps({
- "name":"Abonado-Fertirrigación","short_name":"Abonado","lang":"es","start_url":"./","scope":"./","display":"standalone",
+ "name":(VARI["nombre"] if VARI else "Abonado-Fertirrigación"),"short_name":(VARI.get("corto",VARI["nombre"][:12]) if VARI else "Abonado"),"lang":"es","start_url":"./","scope":"./","display":"standalone",
  "background_color":"#0c3b38","theme_color":"#0c3b38",
  "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
           {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},ensure_ascii=False,indent=1))
-(out/'sw.js').write_text("""const C='abonado-v237';
+(out/'sw.js').write_text("""const C='abonado-v239';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./badge-96.png','./pdf-lib.min.js','./parte-tpl.js','./parte-tpl-p.js'"""+(",'./nube.js'" if nube else '')+"""];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))));self.skipWaiting()});   // siempre de la red, nunca de la caché del navegador
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
@@ -89,69 +95,73 @@ self.addEventListener('notificationclick',e=>{e.notification.close();const tab=(
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if(c.url.startsWith(self.registration.scope)&&'focus' in c){c.postMessage({abrir:tab});return c.focus()}}
     return self.clients.openWindow('./'+(tab?'#ir='+tab:''))}))});
 """)
+if VARI:
+    _sw = out/'sw.js'; _sw.write_text(_sw.read_text().replace("const C='abonado-v239'", "const C='abonado-v239-" + VAR + "'").replace('Abonado-Fertirrigación', VARI['nombre']))
 (out/'_headers').write_text("/sw.js\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n")
 import shutil
 shutil.copy('libs/pdf-lib.min.js', out/'pdf-lib.min.js')
-shutil.copy('libs/qrcode.js', out/'qrcode.js')   # qrcode-generator (MIT): etiquetas QR de Mis aparatos
-shutil.copy('libs/esptool.js', out/'esptool.js')   # esptool-js 0.7.0 de Espressif (Apache-2.0, ver libs/esptool.LICENSE): instalar el firmware por USB
-import subprocess
-subprocess.run(['node', 'firmware/genera.cjs'], check=True)   # firmware/src: el código de cada nodo para compilar en GitHub
-(out/'robots.txt').write_text('User-agent: *\nDisallow: /\n')   # que ningún buscador la indexe
+if not VARI:
+    shutil.copy('libs/qrcode.js', out/'qrcode.js')   # qrcode-generator (MIT): etiquetas QR de Mis aparatos
+    shutil.copy('libs/esptool.js', out/'esptool.js')   # esptool-js 0.7.0 de Espressif (Apache-2.0, ver libs/esptool.LICENSE): instalar el firmware por USB
+    import subprocess
+    subprocess.run(['node', 'firmware/genera.cjs'], check=True)   # firmware/src: el código de cada nodo para compilar en GitHub
+(out/'robots.txt').write_text('User-agent: *\nDisallow: /\n')
 shutil.copy('plantilla/parte-tpl.js', out/'parte-tpl.js')
 shutil.copy('plantilla2/parte-tpl-p.js', out/'parte-tpl-p.js')
 import zipfile
-with zipfile.ZipFile(out/'lector-clima.zip','w',zipfile.ZIP_DEFLATED) as z:   # Lector del clima (extensión de Edge para el PC del controlador)
-    for f in sorted(pathlib.Path('lector-clima').iterdir()): z.write(f, 'lector-clima/'+f.name)
-# Lector de la Gasolinera para Chrome: la misma extensión con «Gasolinera» por defecto y su propio nombre, para que no se mezcle con la de Edge (que lee Franco)
-LEEME_CHROME = """AGRO FLY · LECTOR DE LA GASOLINERA PARA CHROME
-Es la misma extensión que usas en Edge para Franco, pero preparada para leer la Gasolinera en Chrome: al añadir la página del uCrop ya sale «Gasolinera».
-Chrome y Edge no comparten nada, así que el uCrop de la Gasolinera en Chrome no se pisa con el de Franco en Edge.
+shutil.copy('alta.js', out/'alta.js')              # Alta guiada de una empresa nueva (solo el administrador; se carga al abrirla; también en las versiones por cliente)
+if not VARI:
+    with zipfile.ZipFile(out/'lector-clima.zip','w',zipfile.ZIP_DEFLATED) as z:   # Lector del clima (extensión de Edge para el PC del controlador)
+        for f in sorted(pathlib.Path('lector-clima').iterdir()): z.write(f, 'lector-clima/'+f.name)
+    # Lector de la Gasolinera para Chrome: la misma extensión con «Gasolinera» por defecto y su propio nombre, para que no se mezcle con la de Edge (que lee Franco)
+    LEEME_CHROME = """AGRO FLY · LECTOR DE LA GASOLINERA PARA CHROME
+    Es la misma extensión que usas en Edge para Franco, pero preparada para leer la Gasolinera en Chrome: al añadir la página del uCrop ya sale «Gasolinera».
+    Chrome y Edge no comparten nada, así que el uCrop de la Gasolinera en Chrome no se pisa con el de Franco en Edge.
 
-INSTALAR (una vez, en el ordenador donde se ve el uCrop de la Gasolinera, con Google Chrome)
- 1. Descomprime esta carpeta en un sitio fijo, por ejemplo Documentos\\lector-gasolinera-chrome (no la borres luego).
- 2. En Chrome, escribe en la barra:  chrome://extensions
- 3. Activa «Modo de desarrollador» (arriba a la derecha).
- 4. Pulsa «Cargar descomprimida» y elige la carpeta lector-gasolinera-chrome.
- 5. Pulsa el icono del puzle (arriba a la derecha) y la chincheta junto a «Agro FLY · Lector Gasolinera» para tenerlo a mano.
+    INSTALAR (una vez, en el ordenador donde se ve el uCrop de la Gasolinera, con Google Chrome)
+     1. Descomprime esta carpeta en un sitio fijo, por ejemplo Documentos\\lector-gasolinera-chrome (no la borres luego).
+     2. En Chrome, escribe en la barra:  chrome://extensions
+     3. Activa «Modo de desarrollador» (arriba a la derecha).
+     4. Pulsa «Cargar descomprimida» y elige la carpeta lector-gasolinera-chrome.
+     5. Pulsa el icono del puzle (arriba a la derecha) y la chincheta junto a «Agro FLY · Lector Gasolinera» para tenerlo a mano.
 
-CONFIGURAR
- 1. En Chrome, entra en app.ucrop.net con tu usuario y abre la página de riego de la GASOLINERA (Fincas › la finca › riego).
-    Despliega «Estado del cabezal» («Ver más») para que se vean los cuadros de Drenaje 1 y Drenaje 2.
- 2. Pulsa el icono del lector → «Añadir la pestaña de delante». Debe salir lo leído (2 drenajes) y el cabezal ya marcado como Gasolinera.
- 3. Rellena la dirección del puente y la clave: son LAS MISMAS que en el lector de Edge (abre el de Edge y cópialas). Pon «cada 15 min» como allí → «Guardar».
- 4. Pulsa «Leer y mandar ya». Debe decir «Enviado: 2 drenajes». En la app, Riego › Ajuste del riego › Gasolinera debe salir «Última lectura del uCrop a las…».
-    El Drenaje 1 del uCrop es el primer sector de la Gasolinera (plano 3) y el Drenaje 2 el segundo (plano 4).
+    CONFIGURAR
+     1. En Chrome, entra en app.ucrop.net con tu usuario y abre la página de riego de la GASOLINERA (Fincas › la finca › riego).
+        Despliega «Estado del cabezal» («Ver más») para que se vean los cuadros de Drenaje 1 y Drenaje 2.
+     2. Pulsa el icono del lector → «Añadir la pestaña de delante». Debe salir lo leído (2 drenajes) y el cabezal ya marcado como Gasolinera.
+     3. Rellena la dirección del puente y la clave: son LAS MISMAS que en el lector de Edge (abre el de Edge y cópialas). Pon «cada 15 min» como allí → «Guardar».
+     4. Pulsa «Leer y mandar ya». Debe decir «Enviado: 2 drenajes». En la app, Riego › Ajuste del riego › Gasolinera debe salir «Última lectura del uCrop a las…».
+        El Drenaje 1 del uCrop es el primer sector de la Gasolinera (plano 3) y el Drenaje 2 el segundo (plano 4).
 
-PARA QUE NO PARE
- · El ordenador encendido y sin suspender (Configuración → Sistema → Energía → Suspender: Nunca).
- · Chrome abierto (puede estar minimizado) con la pestaña del uCrop fijada. Para usar el uCrop tú, ábrelo en otra pestaña.
- · Chrome «duerme» las pestañas que no usas y entonces el lector no lee: ve a chrome://settings/performance, desactiva «Ahorro de memoria»
-   o, en «Mantener estos sitios siempre activos», añade app.ucrop.net.
- · Al abrir Chrome puede avisar de «Desactivar las extensiones del modo de desarrollador»: ciérralo sin desactivarla.
- · No dejes abierto el uCrop de la Gasolinera en la misma sesión de Chrome en la que mires otras fincas del uCrop.
+    PARA QUE NO PARE
+     · El ordenador encendido y sin suspender (Configuración → Sistema → Energía → Suspender: Nunca).
+     · Chrome abierto (puede estar minimizado) con la pestaña del uCrop fijada. Para usar el uCrop tú, ábrelo en otra pestaña.
+     · Chrome «duerme» las pestañas que no usas y entonces el lector no lee: ve a chrome://settings/performance, desactiva «Ahorro de memoria»
+       o, en «Mantener estos sitios siempre activos», añade app.ucrop.net.
+     · Al abrir Chrome puede avisar de «Desactivar las extensiones del modo de desarrollador»: ciérralo sin desactivarla.
+     · No dejes abierto el uCrop de la Gasolinera en la misma sesión de Chrome en la que mires otras fincas del uCrop.
 
-Lo que sigue es el LEEME de la extensión (instrucciones generales; donde habla de Edge, aquí es Chrome).
-"""
-with zipfile.ZipFile(out/'lector-gasolinera-chrome.zip','w',zipfile.ZIP_DEFLATED) as z:
-    for f in sorted(pathlib.Path('lector-clima').iterdir()):
-        d = f.read_bytes()
-        if f.name == 'popup.js':
-            n = d.replace(b"r.tipo === 'riego' ? 'fra' : 'gas'", b"'gas'"); assert n != d; d = n
-        if f.name == 'manifest.json':
-            n = d.replace('"Agro FLY · Lector del clima y del riego"'.encode(), '"Agro FLY · Lector Gasolinera (Chrome)"'.encode()); assert n != d; d = n
-        if f.name == 'LEEME.txt': d = LEEME_CHROME.encode() + b'\n\n' + d
-        z.writestr('lector-gasolinera-chrome/'+f.name, d)
-shutil.copy('alta.js', out/'alta.js')              # Alta guiada de una empresa nueva (solo el administrador; se carga al abrirla)
-shutil.copy('taller/taller.js', out/'taller.js')          # Taller de sensores (solo el administrador; se carga al abrirlo)
-shutil.copy('taller/catalogo.js', out/'catalogo.js')    # Catálogo de tecnología agrícola (solo el administrador; se carga al abrirlo)
-# Guías de montaje del catálogo (solo el administrador; se carga al abrir una ficha): el visor y las guías van en un solo archivo
-(out/'montaje.js').write_text(''.join(pathlib.Path('taller/'+f).read_text() for f in ('montaje.js','guias-taller.js','guias-casa.js','guias-compra.js','guias-img.js') if pathlib.Path('taller/'+f).exists()))
-shutil.copy('libs/manifold.js', out/'manifold.js')        # Manifold (Apache-2.0): genera las cajas 3D
-shutil.copy('libs/manifold.wasm', out/'manifold.wasm')
+    Lo que sigue es el LEEME de la extensión (instrucciones generales; donde habla de Edge, aquí es Chrome).
+    """
+    with zipfile.ZipFile(out/'lector-gasolinera-chrome.zip','w',zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(pathlib.Path('lector-clima').iterdir()):
+            d = f.read_bytes()
+            if f.name == 'popup.js':
+                n = d.replace(b"r.tipo === 'riego' ? 'fra' : 'gas'", b"'gas'"); assert n != d; d = n
+            if f.name == 'manifest.json':
+                n = d.replace('"Agro FLY · Lector del clima y del riego"'.encode(), '"Agro FLY · Lector Gasolinera (Chrome)"'.encode()); assert n != d; d = n
+            if f.name == 'LEEME.txt': d = LEEME_CHROME.encode() + b'\n\n' + d
+            z.writestr('lector-gasolinera-chrome/'+f.name, d)
+    shutil.copy('taller/taller.js', out/'taller.js')          # Taller de sensores (solo el administrador; se carga al abrirlo)
+    shutil.copy('taller/catalogo.js', out/'catalogo.js')    # Catálogo de tecnología agrícola (solo el administrador; se carga al abrirlo)
+    # Guías de montaje del catálogo (solo el administrador; se carga al abrir una ficha): el visor y las guías van en un solo archivo
+    (out/'montaje.js').write_text(''.join(pathlib.Path('taller/'+f).read_text() for f in ('montaje.js','guias-taller.js','guias-casa.js','guias-compra.js','guias-img.js') if pathlib.Path('taller/'+f).exists()))
+    shutil.copy('libs/manifold.js', out/'manifold.js')        # Manifold (Apache-2.0): genera las cajas 3D
+    shutil.copy('libs/manifold.wasm', out/'manifold.wasm')
+    shutil.copytree('planos-riego', out/'planos-riego', dirs_exist_ok=True)   # planos de riego de Pinta Santos (Mapa de la finca › Planos de riego)
+    shutil.copy('robolab/robolab.html', out/'robolab.html')            # RoboLab XXI (Taller): laboratorio de electrónica en 3D
+    shutil.copytree('libs/three', out/'three', dirs_exist_ok=True)     # three.js 0.160 (MIT, ver three/LICENSE-three.txt) para RoboLab
 shutil.copytree('fincas', out/'fincas', dirs_exist_ok=True)
-shutil.copytree('planos-riego', out/'planos-riego', dirs_exist_ok=True)   # planos de riego de Pinta Santos (Mapa de la finca › Planos de riego)
-shutil.copy('robolab/robolab.html', out/'robolab.html')            # RoboLab XXI (Taller): laboratorio de electrónica en 3D
-shutil.copytree('libs/three', out/'three', dirs_exist_ok=True)     # three.js 0.160 (MIT, ver three/LICENSE-three.txt) para RoboLab
 print('ok')
 for f in ('icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'badge-96.png'):
     if pathlib.Path('iconos-app/' + f).exists(): shutil.copy('iconos-app/' + f, out / f)

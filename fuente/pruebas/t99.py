@@ -15,7 +15,7 @@ async def main():
         await pg.fill('#nb_em', 'juanjo.serrano3@gmail.com'); await pg.fill('#nb_pw', 'admin123'); await pg.click('#nb_go'); await pg.wait_for_timeout(3500)
         await pg.evaluate("""(async()=>{const a=NUBE.acc;a.emails=[...new Set([...a.emails,'pepe@demo.es'])];a.info={...a.info,'pepe@demo.es':{nombre:'Pepe'}};await NUBE.db.doc('acceso/usuarios').set(a);
           cerrarSplash();st.finca='pinta';st.cab='gas';st.tab='ajustes';st.ajSec='todo';renderAll()})()"""); await pg.wait_for_timeout(1000)
-        g = await pg.locator('#main .ajh b').all_inner_texts(); print('apartados:', g); assert len(g) == 7
+        g = await pg.locator('#main .ajh b').all_inner_texts(); print('apartados:', g); assert len(g) == 8
         assert await pg.locator('#main .ajb:not([hidden])').count() == 0, 'empiezan cerrados'
         alto = await pg.evaluate("document.body.scrollHeight"); print('alto de la pantalla:', alto); assert alto < 2000
         assert await pg.locator('#al_llenado').is_hidden()
