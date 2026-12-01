@@ -22,7 +22,7 @@ async def main():
         await pg.fill('[data-ucval="fra_s1"]', '200'); await pg.select_option('[data-ucsel="fra_s1"]', 'control')
         await pg.evaluate("ucCambiar('fra','fra_s1')"); assert await pg.evaluate("st.ucConf") is None and await pg.locator('#ucconf').count() == 0
         # se enciende en Ajustes (necesita «usar el control» encendido)
-        await pg.evaluate("st.tab='ajustes';st.ajAb=new Set(['cab','avisos','cultivo','usuarios','conex','empresa']);renderAll()"); await pg.wait_for_timeout(600)
+        await pg.evaluate("st.tab='ajustes';st.ajAb=new Set(AJ_GR.map(g=>g[0]));renderAll()"); await pg.wait_for_timeout(600)
         await pg.check('[data-ucc="cambio"]'); await pg.wait_for_timeout(500)
         assert await pg.evaluate("st.savedCfg.ucrop.fra.cambio") is True
         await pg.evaluate("st.tab='ajriego';renderAll()"); await pg.wait_for_timeout(600)

@@ -1,10 +1,12 @@
 """Hoja mensual «Cambios de receta»: la receta del día 1 y una columna por cada cambio guardado; PDF con el formato de la hoja."""
-import asyncio, sys, subprocess, shutil
+import asyncio, sys, datetime, subprocess, shutil
 from playwright.async_api import async_playwright
 MOCK = open('mock-firebase.js').read()
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); ctx = await b.new_context(service_workers='block', viewport={'width': 430, 'height': 900}, locale='es-ES', timezone_id='Europe/Madrid', accept_downloads=True)
+        # reloj a día 15 del mes: el día 1 (o el 2) la prueba se quedaba sin días anteriores en el mismo mes y fallaba
+        hoy0 = datetime.date.today(); await ctx.clock.install(time=datetime.datetime(hoy0.year, hoy0.month, 15, 10, 0))
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await ctx.route('https://www.gstatic.com/**', lambda r: r.fulfill(content_type='application/javascript', body=MOCK if 'app-compat' in r.request.url else ''))
         await ctx.route('https://api.open-meteo.com/**', lambda r: r.abort())

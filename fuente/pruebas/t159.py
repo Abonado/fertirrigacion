@@ -56,7 +56,7 @@ async def main():
         await pg.evaluate("st.ucOrd=null;renderMain();ucCargar()"); await pg.wait_for_timeout(800)
         assert 'ensayo correcto' in await pg.locator('.ucrow').first.text_content()
         # Ajustes: emparejamiento y límites, con lo de Franco puesto
-        await pg.evaluate("st.tab='ajustes';st.ajAb=new Set(['cab','avisos','cultivo','usuarios','conex','empresa']);renderAll()"); await pg.wait_for_timeout(600)
+        await pg.evaluate("st.tab='ajustes';st.ajAb=new Set(AJ_GR.map(g=>g[0]));renderAll()"); await pg.wait_for_timeout(600)
         assert 'Control del uCrop' in await pg.text_content('#main')
         assert await pg.input_value('[data-ucm="nombre"][data-sec="fra_s1"]') == 'SE01FRANCO'
         assert await pg.input_value('[data-ucl="0"][data-k="control"]') == '25' and await pg.input_value('[data-ucl="1"][data-k="control"]') == '500'

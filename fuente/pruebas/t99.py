@@ -15,7 +15,9 @@ async def main():
         await pg.fill('#nb_em', 'juanjo.serrano3@gmail.com'); await pg.fill('#nb_pw', 'admin123'); await pg.click('#nb_go'); await pg.wait_for_timeout(3500)
         await pg.evaluate("""(async()=>{const a=NUBE.acc;a.emails=[...new Set([...a.emails,'pepe@demo.es'])];a.info={...a.info,'pepe@demo.es':{nombre:'Pepe'}};await NUBE.db.doc('acceso/usuarios').set(a);
           cerrarSplash();st.finca='pinta';st.cab='gas';st.tab='ajustes';renderAll()})()"""); await pg.wait_for_timeout(1000)
-        g = await pg.locator('#main .ajh b').all_inner_texts(); print('apartados:', g); assert len(g) == 6
+        # panel del administrador: Riego · Campo · General arriba; en Riego, 4 apartados (depósitos, avisos, cultivo, sensores)
+        assert await pg.locator('#main .ajsec [data-ajsec]').count() == 3
+        g = await pg.locator('#main .ajg:not([hidden]) .ajh b').all_inner_texts(); print('apartados:', g); assert len(g) == 4
         assert await pg.locator('#main .ajb:not([hidden])').count() == 0, 'empiezan cerrados'
         alto = await pg.evaluate("document.body.scrollHeight"); print('alto de la pantalla:', alto); assert alto < 2000
         assert await pg.locator('#al_llenado').is_hidden()
@@ -25,6 +27,8 @@ async def main():
         assert await pg.evaluate("st.cfg.alertas.llenado") == 30 and await pg.locator('#al_llenado').is_visible(), 'se puede escribir y el apartado sigue abierto'
         await pg.evaluate("renderMain()"); await pg.wait_for_timeout(200); assert await pg.locator('#al_llenado').is_visible(), 'al repintar sigue abierto'
         await pg.click('[data-ajt="avisos"]'); await pg.wait_for_timeout(200); assert await pg.locator('#al_llenado').is_hidden()
+        await pg.click('[data-ajsec="general"]'); await pg.wait_for_timeout(300)
+        assert await pg.locator('[data-ajt="avisos"]').is_hidden() and await pg.locator('[data-ajt="usuarios"]').is_visible()
         await pg.click('[data-ajt="usuarios"]'); await pg.wait_for_timeout(200)
         await pg.screenshot(path='pruebas/salida/t99-ajustes.png', full_page=True)
         await pg.evaluate("saveCfg()"); await pg.wait_for_timeout(1200)
