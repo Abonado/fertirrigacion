@@ -20,7 +20,7 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(600)
         await pg.fill('#nb_em', 'juanjo.serrano3@gmail.com'); await pg.fill('#nb_pw', 'admin123'); await pg.click('#nb_go'); await pg.wait_for_timeout(3500)
         # Ajustes: añadir la placa, cabezal Planos, 100 L/pulso, válvula 1 = primer sector de Planos
-        await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='pla';st.lec=[];st.tab='ajustes';renderAll()"); await pg.wait_for_timeout(600)
+        await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='pla';st.lec=[];st.tab='ajustes';st.ajSec='riego';renderAll()"); await pg.wait_for_timeout(600)
         await pg.click('[data-ajt="conexr"]'); await pg.wait_for_timeout(300)
         await pg.fill('#vlv_nuevo', 'zz'); await pg.click('[data-act="vlv-add"]'); await pg.wait_for_timeout(200)
         assert await pg.evaluate("Object.keys(st.cfg.valv||{}).length") == 0, 'número de placa mal: no se añade'

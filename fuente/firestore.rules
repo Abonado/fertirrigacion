@@ -216,7 +216,7 @@ service cloud.firestore {
       allow delete: if esGestor();
     }
 
-    // ===== Panel de administración de Agro FLY (colecciones panel_*) =====
+    // ===== Panel de administración de FIELD & DATA (colecciones panel_*) =====
     // Solo entra el equipo: el administrador (arriba) y las personas dadas de alta en panel_equipo con rol soporte o facturación.
     // Los clientes y los usuarios de la app NO tienen acceso a nada de esto. Cada rol toca únicamente lo que necesita.
     function enEquipo() {
@@ -247,6 +247,13 @@ service cloud.firestore {
     // Condiciones comerciales (días de prueba, precio) y equipo y permisos: solo el administrador los cambia
     match /panel_config/{doc}    { allow read: if panelLee(); allow write: if esAdmin(); }
     match /panel_equipo/{doc}    { allow read: if panelLee(); allow write: if esAdmin(); }
+    // Agenda (visitas, videollamadas, mantenimientos): la ve todo el equipo; la llevan administración y soporte
+    match /panel_agenda/{doc}    { allow read: if panelLee(); allow write: if panelSoporte(); }
+    // Gastos de la empresa: solo administración y facturación (como los cobros)
+    match /panel_gastos/{doc}    { allow read, write: if panelFactura(); }
+    // Claves de conexión de las apps de los clientes (solo la huella SHA-256): las crea y revoca el administrador; nadie las lee desde fuera.
+    // El servidor puente las consulta con su cuenta de servicio (que no pasa por estas reglas) para aceptar las incidencias que mandan las apps.
+    match /panel_claves/{doc}    { allow read: if false; allow create, update: if esAdmin(); allow delete: if false; }
     // Registro de cambios: solo se puede añadir (con tu correo y la hora del servidor); no se edita ni se borra; solo lo lee el administrador
     match /panel_registro/{doc} {
       allow read: if esAdmin();
