@@ -44,13 +44,13 @@ r = await pide({ accion: 'nueva', clave: CL2, asunto: 'x' }); ok(r.st === 401, '
 // 3) sin asunto → 400
 r = await pide({ accion: 'nueva', clave: CL, asunto: '   ' }); ok(r.st === 400 && r.j.error === 'falta_asunto', JSON.stringify(r.j));
 // 4) nueva incidencia urgente: entra en panel_soporte con todo lo que espera el panel, registro y aviso al admin + soporte activo
-r = await pide({ accion: 'nueva', clave: CL, asunto: 'No guarda el parte', detalle: 'Al pulsar Guardar se queda pensando', urgente: true, usuario: 'Juan (encargado)', pantalla: 'Parte de la colla', version: 'abonado-v238' });
+r = await pide({ accion: 'nueva', clave: CL, asunto: 'No guarda el parte', detalle: 'Al pulsar Guardar se queda pensando', urgente: true, usuario: 'Juan (encargado)', pantalla: 'Parte de la colla', version: 'abonado-v239' });
 ok(r.st === 200 && r.j.ok && r.j.id && r.j.aviso === true, JSON.stringify(r.j));
 const c = DB.panel_soporte[r.j.id]; console.log(JSON.stringify(c));
 ok(c.empresaId === 'emp1' && c.fincaId === null && c.tipo === 'plataforma' && c.origen === 'app' && c.urgente === true && c.estado === 'abierto' && c.asignado === null, 'campos');
 ok(c.asunto === 'No guarda el parte' && c.descripcion === 'Al pulsar Guardar se queda pensando' && /^\d{4}-\d\d-\d\dT/.test(c.creado), 'texto y fecha');
 ok(c.mensajes.length === 1 && c.mensajes[0].de === 'cliente' && c.mensajes[0].nombre === 'Juan (encargado)' && c.mensajes[0].texto === 'Al pulsar Guardar se queda pensando', 'primer mensaje');
-ok(c.app.usuario === 'Juan (encargado)' && c.app.pantalla === 'Parte de la colla' && c.app.version === 'abonado-v238' && c.historial.length === 1, 'datos de la app');
+ok(c.app.usuario === 'Juan (encargado)' && c.app.pantalla === 'Parte de la colla' && c.app.version === 'abonado-v239' && c.historial.length === 1, 'datos de la app');
 const reg = Object.values(DB.panel_registro || {}); ok(reg.length === 1 && reg[0].accion === 'Incidencia desde su app' && reg[0].empresaId === 'emp1' && reg[0].quien === 'app · Juan (encargado)', 'registro ' + JSON.stringify(reg));
 ok(avisos.length === 1 && avisos[0].url === 'https://avisos.x/interno', 'aviso');
 const A = avisos[0].body; console.log(A.titulo, '|', A.cuerpo, '|', A.para);
