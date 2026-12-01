@@ -842,6 +842,7 @@ body.teclado .bnav,body.teclado .agbtn{display:none!important}body.teclado.conbn
 .ccg{width:100%;height:auto;display:block;margin:8px 0 2px}.ccx{font:600 21px var(--f-body);fill:var(--muted)}.ccv{fill:var(--ink)}.ccl{stroke:var(--line)}
 .ccsol{fill:#f6dfa0;stroke:#d99a00;stroke-width:2.5}.ccmin{stroke:#b3261e;stroke-dasharray:5 4;stroke-width:1.5}.cccut{stroke:var(--muted);stroke-dasharray:2 4}
 .cch{width:100%;height:auto;display:block;margin:8px 0 2px}.ccb0{fill:#2160c4}.ccb1{fill:#2a8a4a}.ccb2{fill:#b36b00}.ccb3{fill:#8a3fb3}.ccb0,.ccb1,.ccb2,.ccb3{opacity:.55}.ccbs{opacity:1}.ccbf0{background:#2160c4}.ccbf1{background:#2a8a4a}.ccbf2{background:#b36b00}.ccbf3{background:#8a3fb3}.cc-all th{text-align:left;font-size:12px;color:var(--muted)}
+.fdc{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0;background:var(--surface)}.fdc summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.fdc summary small{flex-basis:100%;color:var(--muted,#667)}.fd-est{font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--line)}.fd-resuelto{background:#dff3d0;color:#24561f}.fd-en_curso{background:#d9f1f0;color:#1f5552}.fd-nueva{background:#fde7c2;color:#6b4300}.fdm{border-radius:10px;padding:6px 10px;margin:6px 0;max-width:92%}.fdm p{margin:2px 0 0;white-space:pre-wrap;text-transform:none}.fdm small{color:var(--muted,#667)}.fdm-cl{background:var(--bg);margin-left:auto}.fdm-eq{background:#e9f6df;color:#1e2a1c}.fd-urg{display:flex;gap:8px;align-items:center;margin:6px 0;text-transform:none}.fd-h{margin:14px 0 4px}.fd-con{margin-top:12px}.fd-err{color:#a12a1f}
 .ajsec{display:flex;gap:6px;margin:0 0 12px;position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0}.ajsec button{flex:1;min-height:42px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:700;cursor:pointer;color:inherit}.ajsec button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#fff);border-color:transparent}
 .m3sel{display:flex;flex-wrap:wrap;gap:6px 14px}.m3sel .chk{margin:0}.m3t th.s,.m3t td.s{background:var(--sub,#f3f6f4)}
 .m3gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%;margin-top:8px}.m3gr .m3cv{min-height:44px;display:flex;align-items:center}
@@ -2958,7 +2959,7 @@ function vAccesos(){if(!esAdminU()||!window.NUBE)return '';if(st.accs===null)acc
     <div class="note">Se apunta una entrada cada vez que alguien abre la app (como mucho una cada 30 minutos por dispositivo). El móvil se reconoce por el navegador: si alguien borra los datos del navegador o reinstala la app, sale como dispositivo nuevo.</div></section>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="acc-recargar"]');if(b){st.accs=null;renderMain()}});
 function vAjustes(){if(esGestor()&&st.ajSec==='campo')return ajSecNav()+ajCampoHTML();return vAjustes0()}
-function vAjustes0(){if(!esGestor())return `<section class="card"><div><h3>Avisos en este móvil</h3><div class="sub">Notificaciones de llenado, mensajes, tareas e incidencias</div></div><div data-out="notif">${notifHTML()}</div></section>`+(window.NUBE&&NUBE.user?NUBE.cardHTML():'')+carpetasHTML()+versionHTML();const c=cabById(st.cab);let h=ajSecNav()+`<section class="card"><div><h3>Depósitos de ${esc(c.nombre)}</h3><div class="sub">Litros por cm, capacidad y venturis</div></div><div>`;
+function vAjustes0(){if(!esGestor())return `<section class="card"><div><h3>Avisos en este móvil</h3><div class="sub">Notificaciones de llenado, mensajes, tareas e incidencias</div></div><div data-out="notif">${notifHTML()}</div></section>`+(window.NUBE&&NUBE.user?NUBE.cardHTML():'')+carpetasHTML()+fdHTML()+versionHTML();const c=cabById(st.cab);let h=ajSecNav()+`<section class="card"><div><h3>Depósitos de ${esc(c.nombre)}</h3><div class="sub">Litros por cm, capacidad y venturis</div></div><div>`;
   for(const b of bidonesDe(st.cab)){h+=`<div class="cfgrow"><div class="field nmf"><label for="bn_${b.id}">Nombre</label><div class="inp"><input class="wide" id="bn_${b.id}" data-k="cfg.bname.${b.id}" data-text="1" value="${esc(b.nombre)}"></div></div>
     <div class="field"><label for="lp_${b.id}">L por cm</label><div class="inp sm"><input id="lp_${b.id}" data-k="cfg.lpcm.${b.id}" inputmode="decimal" value="${inVal(b.lpcm)}"></div></div>
     <div class="field"><label for="cp_${b.id}">Capacidad</label><div class="inp sm"><input id="cp_${b.id}" data-k="cfg.cap.${b.id}" inputmode="decimal" value="${inVal(b.capacidad)}"><span class="u">L</span></div></div>
@@ -3002,7 +3003,7 @@ function vAjustes0(){if(!esGestor())return `<section class="card"><div><h3>Aviso
     <div class="note">Después pulsa «Guardar receta y ajustes». La radiación solar funciona sin servidor; las parcelas al aire libre lo necesitan.</div></section>`;
   h+=cultivoAjHTML();
   if(window.NUBE&&NUBE.user)h+=NUBE.cardHTML()+vAccesos();
-  h+=(esAdminU()?logoHTML():'')+carpetasHTML()+(esAdminU()?copiaHTML():'')+versionHTML();
+  h+=(esAdminU()?logoHTML():'')+carpetasHTML()+(esAdminU()?copiaHTML():'')+fdHTML()+versionHTML();
   h+=vlvCfgHTML();
   h+=vUcropCfg();
   h+=`<section class="card"><div><h3>Datos</h3><div class="sub">Recetas y ajustes iniciales</div></div>
@@ -6686,13 +6687,13 @@ const vistaTab=()=>{const fn=VIEWS[st.tab];return st.reg&&st.reg.receta&&st.fech
 /* La pantalla de inicio (Hoy) solo se vuelve a pintar si ha cambiado algo: al abrir la app o al volver a ella llegan los datos poco a poco
    (cuentas, tareas, mensajes, notas…) y antes se repintaba entera con cada uno, como si cargara varias veces */
 const ES_INICIO=t=>t==='hoy'||t==='choy';let HOY_ULT='';
-function renderMain(){try{disSync()}catch(e){console.warn('diseño',e)}if(!VIEWS[st.tab]||!tabPermitida(st.tab)){st.tab=(areaDe(st.tab)==='campo'||!veRiego())&&(tabPermitida('casist')||!veRiego())?(tabPermitida('choy')?'choy':'casist'):'cuentas';try{renderCabs();renderTabs()}catch(e){}}{const H=vistaTab(),M=$('#main');if(ES_INICIO(st.tab)&&M.dataset.pinta===st.tab&&H===HOY_ULT)return;M.innerHTML=H;M.dataset.pinta=st.tab;HOY_ULT=ES_INICIO(st.tab)?H:''}if(st.tab==='ajustes'||st.tab==='cajustes')ajAgrupar($('#main'));if(!esGestor())bloquearCfg();hydrate();if(CAMPO.has(st.tab))campoTrasRender();if(st.tab==='satelite'||st.tab==='graficas'||(st.tab==='tiempo'||st.tab==='ctiempo'))drawCharts();if((st.tab==='tiempo'||st.tab==='ctiempo'))drawRadar();if(st.tab==='taller'&&window.TALLER)TALLER.tras();rlColocar();const ib=$('#imprimir');if(ib)ib.hidden=!TABS_DOC.has(st.tab);document.body.classList.toggle('conimp',TABS_DOC.has(st.tab))}
+function renderMain(){if(st.tab!=='ajustes'&&st.tab!=='cajustes')st.fdDesde=st.tab;try{disSync()}catch(e){console.warn('diseño',e)}if(!VIEWS[st.tab]||!tabPermitida(st.tab)){st.tab=(areaDe(st.tab)==='campo'||!veRiego())&&(tabPermitida('casist')||!veRiego())?(tabPermitida('choy')?'choy':'casist'):'cuentas';try{renderCabs();renderTabs()}catch(e){}}{const H=vistaTab(),M=$('#main');if(ES_INICIO(st.tab)&&M.dataset.pinta===st.tab&&H===HOY_ULT)return;M.innerHTML=H;M.dataset.pinta=st.tab;HOY_ULT=ES_INICIO(st.tab)?H:''}if(st.tab==='ajustes'||st.tab==='cajustes')ajAgrupar($('#main'));if(!esGestor())bloquearCfg();hydrate();if(CAMPO.has(st.tab))campoTrasRender();if(st.tab==='satelite'||st.tab==='graficas'||(st.tab==='tiempo'||st.tab==='ctiempo'))drawCharts();if((st.tab==='tiempo'||st.tab==='ctiempo'))drawRadar();if(st.tab==='taller'&&window.TALLER)TALLER.tras();rlColocar();const ib=$('#imprimir');if(ib)ib.hidden=!TABS_DOC.has(st.tab);document.body.classList.toggle('conimp',TABS_DOC.has(st.tab))}
 const esReceta=k=>/^cfg\.(dosis|kg)\./.test(k||'');
 function bloquearCfg(){for(const i of document.querySelectorAll('#main [data-k^="cfg."]')){if(esReceta(i.dataset.k))continue;i.disabled=true;i.title='Solo el encargado o el administrador'}for(const b of document.querySelectorAll('#main [data-act="cul-edit"]'))b.remove()}
 /* Ajustes por apartados: cada tarjeta va a su grupo según su título; se abren y cierran tocando la cabecera */
 /* Panel del administrador (y del encargado): tres apartados arriba. Riego: depósitos, avisos de riego, cultivo, sensores y válvulas.
    Campo: collas y gente, parcelas y labores. General: usuarios, IA, avisos con la app cerrada, empresa, copias y versión. */
-const AJ_SEC={riego:['cab','avisos','cultivo','conexr'],general:['usuarios','conex','empresa']};
+const AJ_SEC={riego:['cab','avisos','cultivo','conexr'],general:['usuarios','conex','soporte','empresa']};
 function ajSecNav(){const s=st.ajSec||'riego';return `<nav class="ajsec" aria-label="Apartado de ajustes">${[['riego','Riego'],['campo','Campo'],['general','General']].map(([k,n])=>`<button type="button" data-ajsec="${k}" aria-pressed="${s===k}">${n}</button>`).join('')}</nav>`}
 function ajCampoHTML(){const fr=(st.cfg.cabezales||[]).filter(c=>CULT_F[c.cultivo]);
   return `<section class="card"><div><h3>Collas y gente</h3><div class="sub">Crear collas, poner jefe, la finca de cada colla y dar de alta o de baja a la gente</div></div><div class="row"><button class="btn pri" data-tab="cogente">Abrir collas y gente</button></div></section>
@@ -6703,7 +6704,7 @@ function ajCampoHTML(){const fr=(st.cfg.cabezales||[]).filter(c=>CULT_F[c.cultiv
     <div class="note"><b>Tomate:</b> ${LABORES.map(x=>esc(x[1])).join(' · ')}</div>${Object.entries(CULT_F).map(([k,n])=>`<div class="note"><b>${n}:</b> ${LABORES_F.filter(x=>x[2].includes(k)).map(x=>esc(x[1])).join(' · ')}</div>`).join('')}</section>
   <section class="card"><div><h3>Avisos en este móvil</h3><div class="sub">Notificaciones de incidencias, tareas y mensajes</div></div><div data-out="notif">${notifHTML()}</div></section>`}
 const AJ_GR=[['cab','Depósitos y bandejas',/^(Depósitos|Bandejas)/],['avisos','Avisos y alertas',/^(Aviso de llenado|Avisos de drenaje|Resumen diario|Boletín de drenajes|Avisos en este móvil)/],['cultivo','Cultivo y partes',/^(Cultivo|Carpetas)/],
-  ['usuarios','Usuarios y acceso',/^Usuarios/],['conexr','Sensores y conexiones de riego',/^(Satélite|Sensores|Válvulas del cabezal|Control del uCrop)/],['conex','Conexiones y servidores',/^(IA de la app|Avisos con la app cerrada)/],['empresa','Empresa, copias y versión',/[\s\S]?/]];
+  ['usuarios','Usuarios y acceso',/^Usuarios/],['conexr','Sensores y conexiones de riego',/^(Satélite|Sensores|Válvulas del cabezal|Control del uCrop)/],['conex','Conexiones y servidores',/^(IA de la app|Avisos con la app cerrada)/],['soporte','Soporte FIELD & DATA',/^Soporte FIELD/],['empresa','Empresa, copias y versión',/[\s\S]?/]];
 st.ajAb=new Set((()=>{try{return JSON.parse(localStorage.getItem('abono.ajAb')||'[]')}catch(e){return []}})());
 function ajAgrupar(root){const cards=[...root.children].filter(e=>e.matches('section.card'));if(cards.length<4||(st.ajSec==='campo'&&root.querySelector('.ajsec')))return;const G={};
   for(const c of cards){const t=((c.querySelector('h3')||{}).textContent||'').trim(),g=AJ_GR.find(x=>x[2].test(t));(G[g[0]]=G[g[0]]||[]).push([c,t])}
@@ -7457,7 +7458,7 @@ async function cmEnviar(){const c=collaDe(st.cm.colla),txt=st.cm.txt.trim(),adj=
 /* ---------- Ajustes de campo ---------- */
 function vCAjustes(){if(esGestor()){if(!st.ajSecCampo){st.ajSecCampo=1;if(!st.ajSec||st.ajSec==='riego')st.ajSec='campo'}return vAjustes()}return `<section class="card"><div><h3>Avisos en este móvil</h3><div class="sub">Notificaciones de incidencias, tareas y mensajes</div></div><div data-out="notif">${notifHTML()}</div></section>`
   +(esGestor()?`<section class="card"><div><h3>Collas y gente</h3><div class="sub">Crear collas, poner jefe y dar de alta o de baja a la gente</div></div><div class="row"><button class="btn pri" data-tab="cogente">Abrir collas y gente</button></div></section>`:'')
-  +(window.NUBE&&NUBE.user?NUBE.cardHTML():'')}
+  +(window.NUBE&&NUBE.user?NUBE.cardHTML():'')+fdHTML()}
 
 /* Tras dibujar: el chat se queda abajo del todo */
 function campoTrasRender(){if(st.tab==='cmensajes'){const el=$('#cm_hilo');if(el)el.scrollTop=el.scrollHeight}}
@@ -8799,6 +8800,54 @@ document.addEventListener('change',async e=>{if(e.target.id!=='logo_f'||!e.targe
   try{await logoGuardar(await logoPreparar(f))}catch(err){toast(err&&err.code==='grande'?'La imagen es demasiado grande: prueba con otra más sencilla':'No se pudo leer la imagen')}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="logo-quitar"]');if(b&&b.closest('#main'))logoGuardar(null)});
 const versionHTML=()=>`<section class="card"><div><h3>Versión de la app</h3><div class="sub">${esc(String(window.APP_V||'—').replace('abonado-',''))}</div></div><div class="row"><button class="btn" data-act="app-act">Buscar actualización</button></div><div class="note">Si a alguien no le aparece algo nuevo, que pulse aquí. No se pierde nada.</div></section>`;
+/* ---------- Soporte FIELD & DATA: avisar de un problema y seguir la respuesta (entra en el panel de control de FIELD & DATA) ----------
+   La clave de conexión la crea FIELD & DATA en su panel (Clientes → el cliente → Su app → «Conectar su app»); el encargado la pone aquí una vez
+   (Ajustes → General) y queda en la configuración, así que cualquiera de la empresa puede avisar. Va por el servidor puente (ruta /soporte). */
+const fdCfg=()=>st.cfg.fd||{};
+const fdUrl=()=>String(fdCfg().url||(st.cfg.sens||{}).url||'').trim().replace(/\/+$/,'');
+const fdConectada=()=>!!(fdCfg().clave&&fdUrl());
+const FD_ERR={clave:'La clave de conexión no vale o se ha cambiado. Pide una nueva a FIELD & DATA.',limite:'Hoy ya se han mandado muchas: llama o escribe a FIELD & DATA.',falta_asunto:'Escribe qué pasa.',sin_conexion:'Falta conectar la app con FIELD & DATA.',no_existe:'Esa incidencia ya no está.'};
+const fdErrTxt=e=>FD_ERR[e&&e.message]||'No se ha podido hablar con FIELD & DATA. Mira la conexión y prueba otra vez.';
+async function fdPide(b){const u=fdUrl(),k=fdCfg().clave;if(!u||!k)throw new Error('sin_conexion');
+  const r=await fetch(u+'/soporte',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({...b,clave:k})});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||'http');return j}
+const fdUsuario=()=>{const u=window.NUBE&&NUBE.user;return String((u&&(u.nombre||u.email))||yoNombre()||'').slice(0,80)};
+const fdFecha=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
+const FD_EST={abierto:'Recibida',en_curso:'En marcha',resuelto:'Resuelta'};
+function fdListaHTML(){const L=st.fdCasos;if(st.fdCargando)return '<div class="note">Cargando…</div>';
+  return (st.fdErr?`<div class="note fd-err" role="alert">${esc(st.fdErr)}</div>`:'')+(L==null?`<div class="row"><button class="btn" type="button" data-fdver="1">Ver mis incidencias</button></div>`
+  :(L.length?L.map(c=>{const ult=c.mensajes[c.mensajes.length-1],nueva=ult&&ult.de==='equipo'&&c.estado!=='resuelto';return `<details class="fdc"${st.fdAb===c.id?' open':''} data-fdc="${esc(c.id)}"><summary><b>${c.urgente?'⚠ ':''}${esc(c.asunto)}</b><span class="fd-est fd-${esc(c.estado)}">${esc(FD_EST[c.estado]||c.estado)}</span>${nueva?'<span class="fd-est fd-nueva">Respuesta nueva</span>':''}<small>${esc(fdFecha(c.creado))}</small></summary>
+    ${c.mensajes.map(m=>`<div class="fdm fdm-${m.de==='equipo'?'eq':'cl'}"><small>${esc(m.nombre)} · ${esc(fdFecha(m.cuando))}</small><p>${esc(m.texto)}</p></div>`).join('')}
+    <div class="field"><label for="fdt_${esc(c.id)}">${c.estado==='resuelto'?'Si vuelve a pasar, escríbelo y se reabre':'Responder'}</label><textarea id="fdt_${esc(c.id)}" data-fdtxt="${esc(c.id)}" rows="2" maxlength="2000" style="text-transform:none"></textarea></div>
+    <div class="row"><button class="btn" type="button" data-fdresp="${esc(c.id)}">Enviar respuesta</button></div></details>`}).join(''):'<div class="note">No habéis mandado ninguna incidencia desde la app.</div>')
+    +`<div class="row"><button class="btn" type="button" data-fdver="1">Actualizar</button></div>`)}
+function fdHTML(){const c=fdCfg(),g=esGestor(),pinta=(st.cfg.sens||{}).url||'';
+  const con=`<div class="frm"><div class="field"><label for="fd_url">Dirección del servidor</label><div class="inp"><input id="fd_url" value="${esc(c.url||'')}" placeholder="${esc(pinta||'https://puente….workers.dev')}" style="text-transform:none;text-align:left" autocomplete="off"></div></div>
+    <div class="field"><label for="fd_clave">Clave de conexión</label><div class="inp"><input id="fd_clave" type="password" value="${esc(c.clave||'')}" placeholder="fd_…" style="text-transform:none;text-align:left" autocomplete="off"></div></div></div>
+    <div class="row"><button class="btn${fdConectada()?'':' pri'}" type="button" data-fdcon="1">${fdConectada()?'Cambiar conexión':'Conectar'}</button></div>`;
+  return `<section class="card"><div><h3>Soporte FIELD &amp; DATA</h3><div class="sub">Avisa de un problema de la app y sigue la respuesta</div></div>`
+  +(!fdConectada()?(g?`<div class="note" style="text-transform:none">Pon la clave de conexión que te da FIELD &amp; DATA. Si la dirección del servidor es la misma que la de los sensores, déjala en blanco.</div>${con}`
+    :`<div class="note" style="text-transform:none">Pide al encargado que conecte la app con FIELD &amp; DATA (Ajustes → General).</div>`)
+  :`<div class="frm"><div class="field"><label for="fd_asunto">Qué pasa</label><div class="inp"><input id="fd_asunto" maxlength="120" placeholder="Ej.: no se guarda el parte" style="text-transform:none;text-align:left" autocomplete="off"></div></div>
+    <div class="field"><label for="fd_det">Cuéntalo (dónde, qué has pulsado…)</label><textarea id="fd_det" rows="3" maxlength="2000" style="text-transform:none"></textarea></div>
+    <label class="fd-urg"><input type="checkbox" id="fd_urg"> Es urgente: no deja trabajar</label></div>
+    <div class="row"><button class="btn pri" type="button" data-fdenv="1">Enviar a FIELD &amp; DATA</button></div>
+    <h4 class="fd-h">Mis incidencias</h4><div data-out="fd">${fdListaHTML()}</div>`
+    +(g?`<details class="fd-con"><summary>Conexión con FIELD &amp; DATA</summary>${con}<div class="row"><button class="btn" type="button" data-fdquitar="1">Desconectar</button></div></details>`:''))+`</section>`}
+const fdPinta=()=>{const o=document.querySelector('#main [data-out="fd"]');if(o)o.innerHTML=fdListaHTML()};
+async function fdCargar(){st.fdCargando=true;st.fdErr='';fdPinta();try{st.fdCasos=(await fdPide({accion:'mias'})).casos||[]}catch(e){st.fdErr=fdErrTxt(e)}st.fdCargando=false;fdPinta()}
+function fdGuardarCfg(v,ok){st.cfg.fd=v;st.fdCasos=null;st.fdErr='';if(st.dirtyCfg){renderMain();renderSave();toast('Pulsa «Guardar» abajo')}else{st.dirtyCfg=true;saveCfg().then(()=>{if(!st.dirtyCfg){toast(ok);renderMain()}})}}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-fdcon],[data-fdquitar],[data-fdenv],[data-fdver],[data-fdresp]');if(!t||!$('#main').contains(t))return;
+  if(t.dataset.fdcon){if(!esGestor())return;const u=$('#fd_url').value.trim().replace(/\/+$/,''),k=$('#fd_clave').value.trim();
+    if(u&&!/^https:\/\//.test(u)){toast('La dirección empieza por https://');return}if(!u&&!(st.cfg.sens||{}).url){toast('Pon la dirección del servidor');return}
+    if(!/^fd_[a-z0-9]{20,40}$/.test(k)){toast('La clave empieza por fd_ y es larga: cópiala entera');return}fdGuardarCfg({url:u,clave:k},'Conectada con FIELD & DATA');return}
+  if(t.dataset.fdquitar){if(!esGestor())return;fdGuardarCfg({},'Desconectada');return}
+  if(t.dataset.fdver){fdCargar();return}
+  if(t.dataset.fdenv){const a=$('#fd_asunto').value.trim(),d=$('#fd_det').value.trim(),u=$('#fd_urg').checked;if(!a){toast('Escribe qué pasa');$('#fd_asunto').focus();return}
+    t.disabled=true;try{const r=await fdPide({accion:'nueva',asunto:a,detalle:d,urgente:u,usuario:fdUsuario(),pantalla:st.fdDesde||'',version:String(window.APP_V||'')});
+      $('#fd_asunto').value='';$('#fd_det').value='';$('#fd_urg').checked=false;st.fdAb=r.id;toast(u?'Enviada como urgente a FIELD & DATA':'Enviada a FIELD & DATA');await fdCargar()}catch(x){toast(fdErrTxt(x))}t.disabled=false;return}
+  if(t.dataset.fdresp){const id=t.dataset.fdresp,x=document.querySelector(`[data-fdtxt="${CSS.escape(id)}"]`),tx=x?x.value.trim():'';if(!tx){toast('Escribe la respuesta');return}
+    t.disabled=true;try{const r=await fdPide({accion:'responder',id,texto:tx,usuario:fdUsuario()});const L=st.fdCasos||[],i=L.findIndex(c=>c.id===id);if(i>=0)L[i]=r.caso;st.fdAb=id;fdPinta();toast('Respuesta enviada')}catch(y){toast(fdErrTxt(y))}t.disabled=false}});
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fdc&&d.open)st.fdAb=d.dataset.fdc},true);
 document.addEventListener('click',async e=>{if(!e.target.closest('[data-act="app-act"]'))return;if(st.dirtyReg||st.dirtyCfg){toast('Guarda antes los cambios');return}toast('Actualizando…');
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}catch(_){}try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(_){}
   location.replace(location.pathname+'?v='+Date.now())});
