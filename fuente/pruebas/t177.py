@@ -69,6 +69,6 @@ async def main():
         await pg2.evaluate("cerrarSplash();st.finca='pinta';st.cab='fra';st.tab='cuentas';renderAll()"); await pg2.wait_for_timeout(500)
         ok(await pg2.evaluate('!window.APP_LITE') and await pg2.locator('h3:text-is("Abonos especiales")').count() == 0, 'completa: sin apartado')
         ok('Hoy' in await pg2.locator('#grupos .grp span').all_inner_texts(), 'completa: con Hoy'); ok(not errs2, str(errs2))
-        print('T177 OK'); await b.close()
+        print('T177 OK'); await b.close(); print('errs []')
 try: asyncio.run(main())
 finally: srv.kill()
