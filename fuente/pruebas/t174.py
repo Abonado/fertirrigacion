@@ -1,5 +1,5 @@
-"""v237: frutales en las collas. Una finca puede ser de «Frutales (nectarina, uva, granada)»: en el parte de la colla salen
-sus labores (según el cultivo de la parcela), «Parcela», «Fila» y «árboles» en vez de matas; el tomate sigue igual. Informe y Excel."""
+"""v237: frutales en las collas. Cada cabezal o parcela dice su cultivo (tomate, nectarina, uva, granada): en el parte de la colla salen
+sus labores, «Parcela», «Fila» y «árboles» en vez de matas; el tomate sigue igual. Informe y Excel."""
 import asyncio, sys
 from playwright.async_api import async_playwright
 MOCK = open('mock-firebase.js').read()
@@ -17,14 +17,15 @@ async def main():
         await pg.evaluate("""(()=>{const c=st.cfg;c.fincas.push({id:'fru',nombre:'Finca Frutales',cabezales:['nec1','uva1']});
           c.cabezales.push({id:'nec1',nombre:'Parcela Nectarina',ejM3:0,sectores:[]},{id:'uva1',nombre:'Parcela Uva',ejM3:0,sectores:[]});
           cerrarSplash();st.finca='fru';st.tab='estructura';st.edAbierto={nec1:true};renderAll()})()"""); await pg.wait_for_timeout(300)
-        ft = '[data-edv="finca.tipo"][data-id="fru"]'
-        assert await pg.input_value(ft) == '' and await pg.locator('[data-edv="cab.cultivo"]').count() == 0
-        await pg.select_option(ft, 'frutal'); await pg.wait_for_timeout(300)
-        assert await pg.evaluate("st.cfg.fincas.find(f=>f.id==='fru').tipo") == 'frutal'
-        await pg.select_option('[data-edv="cab.cultivo"][data-id="nec1"]', 'n'); await pg.wait_for_timeout(200)
-        await pg.evaluate("cabById('uva1').cultivo='u'")
+        assert await pg.locator('[data-edv="finca.tipo"]').count() == 0, 'el cultivo va en cada cabezal, no en la finca'
+        cs = '[data-edv="cab.cultivo"][data-id="nec1"]'
+        assert await pg.input_value(cs) == '', 'sin decir = tomate'
+        await pg.select_option(cs, 'n'); await pg.wait_for_timeout(300)
         assert await pg.evaluate("cabById('nec1').cultivo") == 'n'
-        assert await pg.locator('[data-edv="finca.tipo"][data-id="pinta"]').input_value() == '', 'Pinta Santos sigue de tomate'
+        assert 'Nectarina' in await pg.text_content('[data-ed="toggle"][data-id="nec1"]')
+        await pg.evaluate("cabById('uva1').cultivo='u'")
+        await pg.select_option(cs, ''); await pg.wait_for_timeout(200); assert await pg.evaluate("cabById('nec1').cultivo") is None
+        await pg.select_option(cs, 'n'); await pg.wait_for_timeout(200)
         # 2) parte de una colla de frutales: poda, Parcela, Fila, árboles
         await pg.evaluate("""(()=>{st.collas=[{id:'c2',nombre:'Colla Frutal',finca:'fru',jefeEmail:miEmail(),ent:'07:00',sal:'15:00',pau:30,miembros:[{id:'a',n:'Ana',activo:true},{id:'b',n:'Luis',activo:true}],activa:true},
           {id:'c1',nombre:'Colla Tomate',finca:'pinta',jefeEmail:miEmail(),ent:'07:00',sal:'15:00',pau:30,miembros:[{id:'a',n:'Ana',activo:true}],activa:true}];
@@ -44,6 +45,14 @@ async def main():
         await pg.click('[data-act="co-addt"]'); await pg.wait_for_timeout(300)
         tr = await pg.text_content('.cotr'); assert 'Cabezal' in tr and 'Nave' in tr and 'Matas hechas' in tr and 'Parcela' not in tr, tr
         ops = await pg.locator('#ct_l_0 option').all_text_contents(); assert 'Destallar / deshojar' in ops and 'Poda de invierno' not in ops, ops
+        # 3b) finca con tomate y frutal (Pinta Santos con LA TORRE de nectarina): según la parcela elegida
+        await pg.evaluate("st.cfg.fincas.find(f=>f.id==='pinta').cabezales.push('nec1');renderMain()"); await pg.wait_for_timeout(300)
+        await pg.select_option('#ct_c_0', 'nec1'); await pg.wait_for_timeout(300)
+        ops = await pg.locator('#ct_l_0 option').all_text_contents(); assert 'Poda de invierno' in ops and 'Destallar / deshojar' not in ops, ops
+        assert 'Parcela Nectarina · nectarina' in await pg.locator('#ct_c_0').text_content()
+        assert await pg.evaluate("modoJT({colla:'c1'},{cab:''})") == 'm'
+        await pg.select_option('#ct_c_0', 'pla'); await pg.wait_for_timeout(300)
+        ops = await pg.locator('#ct_l_0 option').all_text_contents(); assert 'Destallar / deshojar' in ops, ops
         # 4) rendimiento y Excel con partes de frutal
         await pg.evaluate("""(()=>{st.finca='fru';st.co.ed=null;st.co.per='7';st.co.fil=null;const f=hoy();st.jor={j1:{id:'j1',fecha:f,colla:'c2',collaNombre:'Colla Frutal',pau:30,gente:{a:{n:'Ana',e:'pre',ent:'07:00',sal:'15:00'},b:{n:'Luis',e:'pre',ent:'07:00',sal:'15:00'}},trabajos:[{id:'t1',labor:'poda',cab:'nec1',matas:150,pas:[]},{id:'t2',labor:'recolectar',cab:'uva1',cajas:40,pas:[],h:2}]}};st.tab='corend';renderAll()})()"""); await pg.wait_for_timeout(500)
         m = await pg.text_content('#main'); assert 'Poda de invierno' in m and 'Árboles' in m, m[:600]
