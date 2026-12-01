@@ -1,4 +1,4 @@
-"""v239: variante sencilla (VARIANTE=paloma-riego): menú de 4 apartados (Cuentas del día, Drenajes, Receta, Partes), nada más se puede abrir,
+"""v239: variante sencilla (VARIANTE=paloma-riego): menú de 5 apartados (Cuentas del día, Rellenar depósitos, Drenajes, Receta, Partes), nada más se puede abrir,
 y en Cuentas del día el apartado «Abonos especiales» (dosis por hectárea × hectáreas; al echarlo se apunta en las observaciones del parte).
 Además comprueba que la app completa no cambia (no sale el apartado)."""
 import asyncio, os, subprocess, time, shutil
@@ -25,17 +25,23 @@ async def main():
         pg, errs = await entra(ctx, 'http://localhost:8777/')
         ok(await pg.evaluate('!!window.APP_LITE&&APP_V.endsWith("paloma-riego")'), 'variante cargada')
         await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='fra';st.tab='cuentas';renderAll()"); await pg.wait_for_timeout(500)
-        # 1) menú: 4 apartados + Ajustes (administrador); sin Hoy, Equipo, Almacén, Datos…
+        # 1) menú: 5 apartados + Ajustes (administrador); sin Hoy, Equipo, Almacén, Datos…
         g = await pg.locator('#grupos .grp span').all_inner_texts(); print('menú:', g)
-        ok(g == ['Cuentas', 'Drenajes', 'Receta', 'Partes', 'Ajustes'], g)
+        ok(g == ['Cuentas', 'Rellenar', 'Drenajes', 'Receta', 'Partes', 'Ajustes'], g)
         # 2) lo demás no se abre: ni por el menú ni por un botón con data-tab ni por el atrás
         for t in ['hoy', 'almacen', 'tareas', 'historial', 'mas', 'chatia']: ok(not await pg.evaluate(f"tabPermitida('{t}')"), 'permitida ' + t)
         await pg.evaluate("document.body.insertAdjacentHTML('beforeend','<button id=\"x1\" data-tab=\"almacen\">x</button>')"); await pg.click('#x1'); ok(await pg.evaluate('st.tab') == 'cuentas', 'data-tab ajeno ignorado')
         ok(not await pg.locator('#agbtn').is_visible(), 'sin asistente de voz')
         await pg.click('[data-grupo="partes"]'); await pg.wait_for_timeout(300)
         tb = await pg.locator('#tabs .tab').all_inner_texts(); print('partes:', tb); ok(tb[0] == 'Parte diario' and 'Partes recibidos' in tb, tb)
-        for gr, tab in [('drenaje', 'drenaje'), ('receta', 'receta'), ('cuentas', 'cuentas')]:
+        for gr, tab in [('drenaje', 'drenaje'), ('receta', 'receta'), ('rellenar', 'rellenar'), ('cuentas', 'cuentas')]:
             await pg.click(f'[data-grupo="{gr}"]'); await pg.wait_for_timeout(250); ok(await pg.evaluate('st.tab') == tab, gr)
+        # 2b) Rellenar depósitos, como en la completa: nivel de cada depósito, cm a llenar y «Registrar llenado» (se abre el panel y se cancela)
+        await pg.click('[data-grupo="rellenar"]'); await pg.wait_for_timeout(400)
+        ok(await pg.locator('h3:text-is("Nivel de los depósitos")').count() == 1 and await pg.locator('[data-out="fill"]').count() == 1, 'rellenar: nivel y cm a llenar')
+        await pg.click('[data-act="lf-open"][data-t="llenado"]'); await pg.wait_for_timeout(300); ok(await pg.locator('[data-act="lf-save"]').count() == 1, 'rellenar: panel de llenado')
+        await pg.click('[data-act="lf-cancel"]'); await pg.wait_for_timeout(200); ok(await pg.locator('[data-act="lf-save"]').count() == 0, 'rellenar: cancelar')
+        await pg.click('[data-grupo="cuentas"]'); await pg.wait_for_timeout(250)
         # 3) Abonos especiales: 1 kg/ha × 6,4 ha = 6,4 kg
         ok(await pg.locator('h3:text-is("Abonos especiales")').count() == 1, 'hay apartado')
         await pg.fill('#espe_p', 'Sulfato de zinc'); await pg.fill('#espe_d', '1'); await pg.fill('#espe_h', '6,4'); await pg.wait_for_timeout(150)
@@ -62,7 +68,7 @@ async def main():
         await pg.click('[data-act="espe-quitar"]'); await pg.wait_for_timeout(200); ok(await pg.locator('.espe-i').count() == 0, 'quitar')
         # 7) un trabajador (sin ser gestor) no ve Ajustes
         h = await pg.evaluate("(()=>{const u=NUBE.user,a=u.admin,e=u.encargado;u.admin=false;u.encargado=false;const r=[esGestor(),gruposAct().map(g=>g.id)];u.admin=a;u.encargado=e;return r})()")
-        print(h); ok(h[0] is False and 'ajustes' not in h[1] and h[1].length == 4 if False else (h[0] is False and 'ajustes' not in h[1] and len(h[1]) == 4), h)
+        print(h); ok(h[0] is False and 'ajustes' not in h[1] and h[1].length == 5 if False else (h[0] is False and 'ajustes' not in h[1] and len(h[1]) == 5), h)
         ok(not errs, str(errs)); await pg.close()
         # 8) la app completa no cambia: sin apartado, con su menú de siempre
         pg2, errs2 = await entra(ctx, 'http://localhost:8776/')
