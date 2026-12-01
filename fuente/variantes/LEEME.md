@@ -3,6 +3,8 @@
 La app base («la nuestra», `abonado-pinta-santos.html`) lo tiene todo. Cada cliente recibe una variante con solo lo que necesita:
 mismo motor, mismas cuentas, mismos datos; cambia el menú de abajo y lo que se puede abrir.
 
+Se publican solas con ./publicar.sh en su carpeta (`carpeta` en la ficha: paloma-riego → …/fertirrigacion/riego/).
+
 Construir una variante (desde `fuente/`):
 
     VARIANTE=paloma-riego python3 build.py        # sale en netlify/paloma-riego/
