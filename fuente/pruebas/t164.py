@@ -22,7 +22,7 @@ async def main():
         assert 'horario' not in opts and 'ce' in opts, opts
         # sin cambios reales: no hay botones de horario
         assert await pg.locator('[data-uc="horario"]').count() == 0
-        await pg.evaluate("st.tab='ajustes';st.ajAb=new Set(['cab','avisos','cultivo','usuarios','conex','empresa']);renderAll()"); await pg.wait_for_timeout(600)
+        await pg.evaluate("st.tab='ajustes';st.ajSec='todo';st.ajAb=new Set(['cab','avisos','cultivo','usuarios','conex','conexr','empresa']);renderAll()"); await pg.wait_for_timeout(600)
         lim = await pg.evaluate("document.querySelectorAll('[data-ucc=\"lim\"],[data-uclim]').length"); 
         await pg.check('[data-ucc="cambio"]'); await pg.wait_for_timeout(500)
         t = await pg.text_content('#main'); assert 'Horario del programa' not in t.split('Límites')[-1][:1500] if 'Límites' in t else True
