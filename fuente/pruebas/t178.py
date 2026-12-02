@@ -120,7 +120,7 @@ async def main():
         # analizar
         n0 = len(llamadas); await pg.click('[data-sm="analizar"]'); await pg.wait_for_selector('#smap .smov', timeout=8000); await pg.wait_for_timeout(300)
         print('llamadas:', llamadas[n0:]); assert 'serie' in llamadas[n0:] and 'imagen' in llamadas[n0:]
-        t = await pg.inner_text('#smpanel'); assert 'Vigor' in t and await pg.locator('#smpanel .smspark').count() == 1 and 'Fecha de la imagen' in t, t
+        t = await pg.inner_text('#smpanel'); assert 'Vigor' in t and await pg.locator('#smpanel .smspark').count() == 2 and 'Humedad de la hoja (NDMI)' in t and 'Fecha de la imagen' in t, t
         await pg.screenshot(path='pruebas/salida/t75-mapa-analisis.png')
         await pg.click('[data-sm="tipo"][data-v="rel"]'); await pg.wait_for_timeout(800); assert await pg.locator('#smap .smov').count() == 1
         # guardar como parcela dibujada
