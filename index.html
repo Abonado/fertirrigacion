@@ -635,10 +635,12 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .smap .leaflet-bottom.leaflet-left .leaflet-control-attribution{font-size:11px}
 .smpanel{flex:none;max-height:46vh;overflow:auto;background:var(--surface);border-top:1px solid var(--line);padding:12px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
 .smhint{font-size:15px;line-height:1.35}
+.smpanel>.row:last-child{position:sticky;bottom:calc(-12px - env(safe-area-inset-bottom,0px));background:var(--surface);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));margin-bottom:calc(-12px - env(safe-area-inset-bottom,0px));z-index:2}
 .smv{background:none;border:0}.smv i{display:block;width:18px;height:18px;margin:8px;border-radius:50%;background:#fff;border:4px solid #A2DB75;box-shadow:0 0 0 2px rgba(31,37,39,.65);cursor:grab}
 .smnom{background:rgba(31,37,39,.72);color:#fff;border:0;box-shadow:none;font:600 12px var(--f-body);padding:2px 6px}.smnom:before{display:none}
 .smov{image-rendering:pixelated}
 .smspark{width:100%;height:46px;display:block}
+.smhum{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}.smhum .pill{white-space:normal;border-radius:10px;align-self:flex-start}
 .satbox{position:relative;width:100%;border-radius:10px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line);margin:8px 0}
 .satbox>img,.satbox>svg{position:absolute;left:0;top:0;width:100%;height:100%}
 .satbox>img.satov{image-rendering:pixelated;opacity:.92}
@@ -8536,9 +8538,15 @@ function smEval(){const g=smGeom();if(!g)return{ok:false};const ha=MG.modo==='si
   if(ha<0.02)return{ok:false,ha,msg:'La zona es demasiado pequeña: el satélite ve píxeles de 10 × 10 m (0,01 ha).'};
   return{ok:true,ha}}
 function smFechas(){const r=MG.res;if(!r)return[];const f=r.serie.slice().reverse().map(x=>x.f);if(f.length)return f.slice(0,40);const d=new Date(),o=[];for(let i=0;i<6;i++){o.push(isoD(d));d.setDate(d.getDate()-5)}return o}
-function smSpark(s){if(s.length<2)return '';const W=300,H=46,v=s.map(x=>x.n),mn=Math.min(...v),mx=Math.max(...v),r=Math.max(.1,mx-mn);
-  const pt=s.map((x,i)=>(i/(s.length-1)*W).toFixed(1)+','+(H-4-(x.n-mn)/r*(H-8)).toFixed(1)).join(' ');
-  return `<svg class="smspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Vigor de los últimos meses"><polyline points="${pt}" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><div class="note">Vigor del ${fFecha(s[0].f)} al ${fFecha(s[s.length-1].f)}: entre ${fmt(mn,2)} y ${fmt(mx,2)}</div>`}
+function smSpark(s,k,tit,col){s=s.filter(x=>x[k]!=null);if(s.length<2)return '';const W=300,H=46,v=s.map(x=>x[k]),mn=Math.min(...v),mx=Math.max(...v),r=Math.max(.1,mx-mn);
+  const pt=s.map((x,i)=>(i/(s.length-1)*W).toFixed(1)+','+(H-4-(x[k]-mn)/r*(H-8)).toFixed(1)).join(' ');
+  return `<svg class="smspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(tit)} de los últimos meses"><polyline points="${pt}" fill="none" stroke="${col||'var(--accent)'}" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><div class="note">${esc(tit)} del ${fFecha(s[0].f)} al ${fFecha(s[s.length-1].f)}: entre ${fmt(mn,2)} y ${fmt(mx,2)}</div>`}
+/* Humedad de la hoja (NDMI): lo que baja frente a las imágenes de 8 a 45 días antes, y si a la vez baja el vigor */
+function smHum(s){const v=s.filter(x=>x.w!=null);if(v.length<3)return null;const u=v[v.length-1],t=Date.parse(u.f),med=k=>{const a=s.filter(x=>x[k]!=null&&(t-Date.parse(x.f))/864e5>=8&&(t-Date.parse(x.f))/864e5<=45).map(x=>x[k]).sort((a,b)=>a-b);return a.length>=2?a[Math.floor(a.length/2)]:null};
+  const bw=med('w'),bn=med('n');if(bw==null)return['nd',`Humedad de la hoja ${fmt(u.w,2)} el ${fFecha(u.f)}`];const cw=bw-u.w,cn=bn!=null&&u.n!=null?bn-u.n:0;
+  if(cw>=0.05&&cn<0.05)return['warn',`Humedad de la hoja bajando: ${fmt(u.w,2)} (antes ${fmt(bw,2)}) sin que baje el vigor. Es la señal típica de falta de agua incipiente: compruébalo en el suelo`];
+  if(cw>=0.05)return['warn',`Bajan la humedad de la hoja (${fmt(u.w,2)}, antes ${fmt(bw,2)}) y el vigor a la vez. Puede ser la época o falta de agua: compáralo con una parcela vecina`];
+  return['ok',`Humedad de la hoja estable: ${fmt(u.w,2)} (antes ${fmt(bw,2)})`]}
 function smPanel(){const el=document.getElementById('smpanel');if(!el||!MG)return;let h='';const gest=esGestor()&&Store.mode==='fb';
   if(MG.fase==='sel'){const ev=smEval();
     h+=`<div class="pick"><button class="chip" data-sm="modo" data-v="sigpac" aria-pressed="${MG.modo==='sigpac'}">Tocar un recinto SIGPAC</button><button class="chip" data-sm="modo" data-v="dibujo" aria-pressed="${MG.modo==='dibujo'}">Dibujar la zona</button></div>`;
@@ -8559,9 +8567,10 @@ function smPanel(){const el=document.getElementById('smpanel');if(!el||!MG)retur
     const tipos=r.bajo?[['color','Color real']]:[['ndvi','Vigor'],['rel','Diferencias dentro'],['color','Color real']];
     h+=`<div class="row"><span class="pill ${est[0]}">${esc(est[1])}</span><span class="note">${fmt(r.ha,2)} ha</span></div>
       <div class="pick">${tipos.map(([k,t])=>`<button class="chip" data-sm="tipo" data-v="${k}" aria-pressed="${MG.tipo===k}">${t}</button>`).join('')}</div>
-      <div class="field"><label for="sm_f">Fecha de la imagen</label><div class="inp"><select id="sm_f" data-smf="fecha">${fe.map(f=>{const x=r.serie.find(v=>v.f===f);return `<option value="${f}" ${f===MG.fecha?'selected':''}>${fFecha(f)} ${f.slice(0,4)}${x?' · vigor '+fmt(x.n,2):''}</option>`}).join('')}</select></div></div>`;
+      <div class="field"><label for="sm_f">Fecha de la imagen</label><div class="inp"><select id="sm_f" data-smf="fecha">${fe.map(f=>{const x=r.serie.find(v=>v.f===f);return `<option value="${f}" ${f===MG.fecha?'selected':''}>${fFecha(f)} ${f.slice(0,4)}${x?' · vigor '+fmt(x.n,2)+(x.w!=null?' · humedad '+fmt(x.w,2):''):''}</option>`}).join('')}</select></div></div>`;
     h+=im&&im.cargando?'<div class="note">Pidiendo la imagen al satélite…</div>':im&&im.err?`<div class="note">${esc(im.err==='copernicus_400'?'Ese día no hay imagen del satélite sobre la zona.':satErrTxt(im.err))}</div>`:'';
-    h+=(SAT_LEY[MG.tipo]||'')+(r.bajo?'':smSpark(r.serie));
+    h+=(SAT_LEY[MG.tipo]||'')+(r.bajo?'':smSpark(r.serie,'n','Vigor'));
+    if(!r.bajo){const hu=smHum(r.serie);if(hu)h+=`<div class="smhum"><div class="row"><b>Humedad de la hoja (NDMI)</b></div><span class="pill ${hu[0]}">${esc(hu[1])}</span>${smSpark(r.serie,'w','Humedad','var(--accent2,#2f80ed)')}<div class="note">Mide el agua que lleva la copa, no la del suelo. Lo que cuenta es la tendencia y compararla con otra parcela del mismo cultivo.</div></div>`}
     if(!r.bajo&&!r.serie.length)h+='<div class="note">No hay imágenes sin nubes en los últimos 100 días sobre esta zona; se puede ver la imagen en color.</div>';
     h+=`<div class="row">${MG.p?`<button class="btn pri" data-sm="ficha">Abrir la ficha</button>`:gest?'<button class="btn pri" data-sm="guardar">Guardar como parcela</button>':''}<button class="btn" data-sm="otra">${MG.p?'Analizar otra zona':'Cambiar la zona'}</button></div>`}
   el.innerHTML=h}
