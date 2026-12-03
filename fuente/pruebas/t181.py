@@ -1,5 +1,6 @@
-"""v244: variante de Paloma — la carpeta de los partes en el PC está en la pestaña «Parte» (allí no hay Ajustes para el personal) y,
-al guardar el día, el parte de cada cabezal con datos se escribe solo en la carpeta (por mes y cabezal), sin descargar nada.
+"""v245: variante de Paloma — la carpeta de los partes en el PC está en la pestaña «Parte» (allí no hay Ajustes para el personal), una carpeta
+por cabezal (cada cabezal solo escribe en la suya, dentro por mes) y, al guardar el día, el parte de cada cabezal con datos se escribe solo en su
+carpeta, sin descargar nada. Un cabezal sin carpeta elegida no escribe en ninguna otra.
 Sin carpeta elegida: no hace nada. La app completa no cambia (sin esa sección en Parte, sin guardado automático)."""
 import asyncio, os, subprocess, time
 from playwright.async_api import async_playwright
@@ -12,7 +13,7 @@ FAKE = """(()=>{const fs={};window.__fs=fs;window.__perm='granted';window.__dl=0
   const dir=(ruta)=>({kind:'directory',name:ruta.split('/').pop(),queryPermission:async()=>window.__perm,requestPermission:async()=>window.__perm,
     getDirectoryHandle:async(n)=>dir(ruta+'/'+n),
     getFileHandle:async(n)=>({createWritable:async()=>{let b=null;return{write:async x=>{b=x},close:async()=>{fs[ruta+'/'+n]=b.size}}}})});
-  const mem={grande:dir('Partes Paloma')};window.idbGet=async x=>mem[x]||null;window.idbSet=async(x,v)=>{if(v==null)delete mem[x];else mem[x]=v;return true};
+  const mem={'grande|fra':dir('Franco'),'grande|pla':dir('Planos')};window.idbTodo=async()=>({...mem});window.idbGet=async x=>mem[x]||null;window.idbSet=async(x,v)=>{if(v==null)delete mem[x];else mem[x]=v;return true};
   window.saveBlob=async()=>{window.__dl++}})()"""
 def ok(c, m):
     if not c: raise AssertionError(m)
@@ -23,7 +24,7 @@ async def entra(ctx, url):
     await pg.reload(); await pg.wait_for_timeout(600)
     await pg.fill('#nb_em', 'juanjo.serrano3@gmail.com'); await pg.fill('#nb_pw', 'admin123'); await pg.click('#nb_go'); await pg.wait_for_timeout(3500)
     return pg, errs
-DATO = "(()=>{const b=bidonesDe('fra').find(x=>x.cabezales.length===1)||bidonesDe('fra')[0];st.reg.cm[b.id]=12;st.regMod.add('cm.'+b.id);st.dirtyReg=true})()"
+DATO = "(()=>{for(const cab of ['fra','pla','gas']){const b=bidonesDe(cab).find(x=>x.cabezales.length===1)||bidonesDe(cab)[0];st.reg.cm[b.id]=12;st.regMod.add('cm.'+b.id)}st.dirtyReg=true})()"
 async def main():
     try:
         async with async_playwright() as p:
@@ -35,24 +36,26 @@ async def main():
             await pg.evaluate(FAKE)
             await pg.evaluate("st.carp=null;carpCargar()"); await pg.wait_for_timeout(300)
             await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='fra';st.tab='parte';renderAll()"); await pg.wait_for_timeout(600)
-            # 1) la sección de carpetas está en «Parte»
-            ok(await pg.locator('h3:text-is("Carpetas de los partes en este ordenador")').count() == 1, 'sección de carpetas en Parte')
-            ok(await pg.locator('[data-act="carp-elegir"][data-t="grande"]').count() == 1, 'botón elegir carpeta')
-            ok('Partes Paloma' in await pg.text_content('#main'), 'muestra la carpeta elegida')
-            # 2) al guardar el día se escribe el parte solo, y no se descarga nada
-            await pg.evaluate(DATO); await pg.click('[data-act="save-reg"]') if await pg.locator('[data-act="save-reg"]').count() else await pg.evaluate('saveReg()')
-            await pg.wait_for_timeout(6000)
+            # 1) la sección de carpetas está en «Parte», una por cabezal
+            ok(await pg.locator('h3:text-is("Carpeta de los partes de cada cabezal")').count() == 1, 'sección de carpetas en Parte')
+            ok(await pg.locator('[data-act="carp-elegir"]').count() >= 10, 'una carpeta por cabezal y tipo: ' + str(await pg.locator('[data-act="carp-elegir"]').count()))
+            ok('Franco' in await pg.text_content('#main') and 'Planos' in await pg.text_content('#main'), 'muestra las carpetas elegidas')
+            # 2) al guardar el día cada parte va solo a la carpeta de su cabezal (sin subcarpeta de cabezal), y no se descarga nada
+            await pg.evaluate(DATO); await pg.evaluate('saveReg()'); await pg.wait_for_timeout(7000)
             fs = await pg.evaluate('window.__fs'); print('archivos:', fs, 'descargas:', await pg.evaluate('window.__dl'))
-            ok(len(fs) >= 1 and all(v > 1000 for v in fs.values()), 'se escribió el parte en la carpeta')
-            ruta = list(fs)[0]; print(ruta)
-            ok(ruta.startswith('Partes Paloma/') and '/Franco/' in ruta + '/' or '/Franco' in ruta or 'Fran' in ruta, 'por mes y cabezal: ' + ruta)
+            ok(len(fs) == 2 and all(v > 1000 for v in fs.values()), 'dos partes: ' + str(list(fs)))
+            rutas = sorted(fs)
+            ok(rutas[0].startswith('Franco/2026-') and 'Control de riegos Franco' in rutas[0], rutas[0])
+            ok(rutas[1].startswith('Planos/2026-') and 'Control de riegos Planos' in rutas[1], rutas[1])
+            ok(all(r.count('/') == 2 for r in rutas), 'solo carpeta/mes/archivo: ' + str(rutas))
+            ok(not any('Gasolinera' in r for r in rutas), 'Gasolinera no tiene carpeta: no escribe en ninguna otra')
             ok(await pg.evaluate('window.__dl') == 0, 'no descarga nada')
-            ok('guardado' in (await pg.evaluate("document.body.innerText")).lower(), 'avisa')
+            tx = (await pg.evaluate("document.body.innerText")).lower(); ok('guardado' in tx, 'avisa')
             # 3) sin permiso: avisa y no descarga
             await pg.evaluate("window.__fs={};window.__perm='prompt';window.__dl=0"); await pg.evaluate(DATO); await pg.evaluate('saveReg()'); await pg.wait_for_timeout(5000)
             ok(await pg.evaluate('Object.keys(window.__fs).length') == 0 and await pg.evaluate('window.__dl') == 0, 'sin permiso: nada escrito ni descargado')
             # 4) sin carpeta elegida: no hace nada
-            await pg.evaluate("window.__perm='granted';st.carp.grande=null;st.carp.pequeno=null;window.__dl=0"); await pg.evaluate(DATO); await pg.evaluate('saveReg()'); await pg.wait_for_timeout(4000)
+            await pg.evaluate("window.__perm='granted';for(const k of Object.keys(st.carp))st.carp[k]=null;window.__dl=0"); await pg.evaluate(DATO); await pg.evaluate('saveReg()'); await pg.wait_for_timeout(4000)
             ok(await pg.evaluate('window.__dl') == 0 and await pg.evaluate('Object.keys(window.__fs).length') == 0, 'sin carpeta: no hace nada')
             ok(not errs, str(errs)); await pg.close()
             # 5) la app completa no cambia
