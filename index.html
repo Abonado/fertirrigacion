@@ -639,7 +639,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .smv{background:none;border:0}.smv i{display:block;width:18px;height:18px;margin:8px;border-radius:50%;background:#fff;border:4px solid #A2DB75;box-shadow:0 0 0 2px rgba(31,37,39,.65);cursor:grab}
 .smnom{background:rgba(31,37,39,.72);color:#fff;border:0;box-shadow:none;font:600 12px var(--f-body);padding:2px 6px}.smnom:before{display:none}
 .smov{image-rendering:pixelated}
-.smspark{width:100%;height:46px;display:block}
+.smspark{width:100%;height:46px;display:block;flex:none}.smcmpg{height:96px}.smvb i{border-color:#E8833A}
+.smlegs{display:flex;flex-wrap:wrap;gap:6px 14px}.smleg{display:inline-flex;align-items:center;gap:6px;font-size:13px}.smleg i{display:inline-block;width:24px;height:0;border-top:4px solid #5FA832}.smleg i.b{border-top:4px dashed #E8833A}
 .smhum{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}.smhum .pill{white-space:normal;border-radius:10px;align-self:flex-start}
 .satbox{position:relative;width:100%;border-radius:10px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line);margin:8px 0}
 .satbox>img,.satbox>svg{position:absolute;left:0;top:0;width:100%;height:100%}
@@ -8520,7 +8521,7 @@ function satConexionHTML(){const adm=window.NUBE&&NUBE.user&&NUBE.user.admin;if(
 let MG=null;
 const SM_PNOA='https://www.ign.es/wmts/pnoa-ma?layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/jpeg&TileMatrix={z}&TileCol={x}&TileRow={y}';
 const SM_OSM='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const SM_EST={color:'#A2DB75',weight:3,fillColor:'#A2DB75',fillOpacity:.18};
+const SM_EST={color:'#A2DB75',weight:3,fillColor:'#A2DB75',fillOpacity:.18},SM_EST_B={color:'#E8833A',weight:3,fillColor:'#E8833A',fillOpacity:.18};
 const mercLL=([x,y])=>[x/SR*180/Math.PI,(2*Math.atan(Math.exp(y/SR))-Math.PI/2)*180/Math.PI];
 async function smLib(){if(window.L&&L.map)return;
   if(!document.getElementById('lfcss')){const l=document.createElement('link');l.id='lfcss';l.rel='stylesheet';l.href='leaflet.css';l.onerror=()=>{l.onerror=null;l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'};document.head.appendChild(l)}
@@ -8547,15 +8548,30 @@ function smHum(s){const v=s.filter(x=>x.w!=null);if(v.length<3)return null;const
   if(cw>=0.05&&cn<0.05)return['warn',`Humedad de la hoja bajando: ${fmt(u.w,2)} (antes ${fmt(bw,2)}) sin que baje el vigor. Es la señal típica de falta de agua incipiente: compruébalo en el suelo`];
   if(cw>=0.05)return['warn',`Bajan la humedad de la hoja (${fmt(u.w,2)}, antes ${fmt(bw,2)}) y el vigor a la vez. Puede ser la época o falta de agua: compáralo con una parcela vecina`];
   return['ok',`Humedad de la hoja estable: ${fmt(u.w,2)} (antes ${fmt(bw,2)})`]}
+/* Comparar dos zonas: curvas de A y B, diferencia y, si se da la fecha del tratamiento, cuánto cambia esa diferencia (antes/después) */
+const smSig=d=>(d>=0?'+':'−')+fmt(Math.abs(d),2);
+function smCmpCalc(a,b,k,ft){const mb=new Map(b.filter(x=>x[k]!=null).map(x=>[x.f,x[k]])),g=a.filter(x=>x[k]!=null&&mb.has(x.f)).map(x=>({f:x.f,a:x[k],b:mb.get(x.f),d:x[k]-mb.get(x.f)})),
+  med=v=>{const q=v.slice().sort((x,y)=>x-y),n=q.length;return n?(n%2?q[(n-1)/2]:(q[n/2-1]+q[n/2])/2):null},r={g,n:g.length,u:g[g.length-1]||null,med:med(g.map(x=>x.d))};
+  if(ft){const pre=g.filter(x=>x.f<ft),post=g.filter(x=>x.f>=ft);r.pre=pre.length;r.post=post.length;if(pre.length>=2&&post.length>=2){r.mpre=med(pre.map(x=>x.d));r.mpost=med(post.map(x=>x.d));r.cambio=r.mpost-r.mpre}}return r}
+function smCmpChart(a,b,k,ft){a=a.filter(x=>x[k]!=null);b=b.filter(x=>x[k]!=null);if(a.length<2&&b.length<2)return '';const all=a.concat(b),ts=all.map(x=>Date.parse(x.f)),t0=Math.min(...ts),t1=Math.max(...ts),v=all.map(x=>x[k]),mn=Math.min(...v),mx=Math.max(...v),r=Math.max(.1,mx-mn),W=300,H=96,
+  X=f=>((Date.parse(f)-t0)/Math.max(1,t1-t0)*W).toFixed(1),Y=y=>(H-4-(y-mn)/r*(H-8)).toFixed(1),
+  pl=(s,st)=>s.length<2?'':`<polyline points="${s.map(x=>X(x.f)+','+Y(x[k])).join(' ')}" fill="none" ${st} stroke-width="2.5" vector-effect="non-scaling-stroke"/>`,
+  lt=ft&&Date.parse(ft)>t0&&Date.parse(ft)<t1?`<line x1="${X(ft)}" x2="${X(ft)}" y1="0" y2="${H}" stroke="#8a9496" stroke-width="1.5" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`:'',nom=k==='n'?'Vigor':'Humedad de la hoja';
+  return `<svg class="smspark smcmpg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${nom}: zona A y zona B en los últimos meses">${lt}${pl(b,'stroke="#E8833A" stroke-dasharray="6 4"')}${pl(a,'stroke="#5FA832"')}</svg><div class="note">${nom} del ${fFecha(new Date(t0).toISOString().slice(0,10))} al ${fFecha(new Date(t1).toISOString().slice(0,10))}: entre ${fmt(mn,2)} y ${fmt(mx,2)}${lt?'. La línea gris marca el tratamiento':''}</div>`}
+function smCmpTxt(c,ft){if(c.n<2)return `<div class="note">Solo hay ${c.n} fecha${c.n===1?'':'s'} con imagen limpia en las dos zonas a la vez: todavía no se puede comparar.</div>`;
+  const u=c.u;let h=`<div class="smhum"><span class="pill nd">El ${fFecha(u.f)}: A ${fmt(u.a,2)} · B ${fmt(u.b,2)}. A está ${u.d>=0?'por encima':'por debajo'} de B en ${fmt(Math.abs(u.d),2)}</span><div class="note">Diferencia media (A menos B) en las ${c.n} fechas con imagen en las dos zonas: ${smSig(c.med)}.</div>`;
+  if(ft){if(c.cambio!=null){const z=Math.abs(c.cambio)<0.03;h+=`<span class="pill ${z?'nd':c.cambio>0?'ok':'warn'}">Antes del tratamiento, A estaba ${smSig(c.mpre)} respecto a B; después, ${smSig(c.mpost)}. La diferencia ha cambiado ${smSig(c.cambio)}: ${z?'está dentro del ruido (menos de 0,03), no se aprecia efecto':c.cambio>0?'A ha mejorado respecto a B (indicio de efecto en A)':'A ha empeorado respecto a B'}</span>`}
+    else h+=`<div class="note">Con esa fecha hacen falta al menos 2 imágenes comunes antes y 2 después (hay ${c.pre} antes y ${c.post} después).</div>`}
+  return h+'</div>'}
 function smPanel(){const el=document.getElementById('smpanel');if(!el||!MG)return;let h='';const gest=esGestor()&&Store.mode==='fb';
   if(MG.fase==='sel'){const ev=smEval();
     h+=`<div class="pick"><button class="chip" data-sm="modo" data-v="sigpac" aria-pressed="${MG.modo==='sigpac'}">Tocar un recinto SIGPAC</button><button class="chip" data-sm="modo" data-v="dibujo" aria-pressed="${MG.modo==='dibujo'}">Dibujar la zona</button></div>`;
     let t;if(MG.modo==='sigpac')t=MG.busca?'Buscando el recinto…':MG.sel?`SIGPAC ${refTxt(MG.sel.ref)} · ${usoTxt(MG.sel.uso)} · ${fmt(ev.ha,2)} ha`:'Toca sobre una parcela del mapa y se marca su recinto SIGPAC.';
     else t=MG.pts.length<3?`Toca en el mapa para poner las esquinas de la zona (${MG.pts.length} de 3 como mínimo). Arrastra una esquina para ajustarla.`:`Zona de ${fmt(ev.ha,2)} ha. Arrastra las esquinas para ajustarla o toca para añadir más.`;
-    h+=`<div class="smhint" aria-live="polite">${esc(t)}</div>`;
+    h+=(MG.cmp?`<div class="note">Comparando con la zona A (${fmt(MG.A.ha,2)} ha, en verde). Elige la zona B: saldrá en naranja.</div>`:'')+`<div class="smhint" aria-live="polite">${esc(t)}</div>`;
     if(MG.sel&&MG.sel.uso==='IV'&&MG.modo==='sigpac')h+='<div class="note">SIGPAC la tiene como invernadero: el satélite verá el plástico, no el cultivo (solo imagen en color).</div>';
     if(ev.msg)h+=`<div class="banner">${esc(ev.msg)}</div>`;if(MG.err)h+=`<div class="banner">${esc(MG.err)}</div>`;
-    h+=`<div class="row"><button class="btn pri" data-sm="analizar" ${ev.ok?'':'disabled'}>Analizar esta zona</button>${MG.modo==='dibujo'?`<button class="btn" data-sm="deshacer" ${MG.pts.length?'':'disabled'}>Deshacer</button><button class="btn" data-sm="borrar" ${MG.pts.length?'':'disabled'}>Borrar</button>`:MG.sel?'<button class="btn" data-sm="borrar">Quitar</button>':''}</div>`}
+    h+=`<div class="row"><button class="btn pri" data-sm="analizar" ${ev.ok?'':'disabled'}>${MG.cmp?'Comparar con la zona A':'Analizar esta zona'}</button>${MG.cmp?'<button class="btn" data-sm="cmp-a">Volver a la zona A</button>':''}${MG.modo==='dibujo'?`<button class="btn" data-sm="deshacer" ${MG.pts.length?'':'disabled'}>Deshacer</button><button class="btn" data-sm="borrar" ${MG.pts.length?'':'disabled'}>Borrar</button>`:MG.sel?'<button class="btn" data-sm="borrar">Quitar</button>':''}</div>`}
   else if(MG.fase==='busy')h+='<div class="smhint">Pidiendo las imágenes al satélite… puede tardar unos segundos.</div>';
   else if(MG.fase==='guardar'){const f=MG.form,fs=fincasVis();
     h+=`<div class="smhint"><b>Guardar como parcela</b> · ${fmt(MG.res.ha,2)} ha</div><div class="frm"><div class="field"><label for="smf_n">Nombre</label><div class="inp"><input id="smf_n" data-smf="nombre" style="width:100%;text-align:left" value="${esc(f.nombre||'')}" placeholder="Ej.: Limoneros de la Rambla" autocomplete="off"></div></div>
@@ -8572,11 +8588,19 @@ function smPanel(){const el=document.getElementById('smpanel');if(!el||!MG)retur
     h+=(SAT_LEY[MG.tipo]||'')+(r.bajo?'':smSpark(r.serie,'n','Vigor'));
     if(!r.bajo){const hu=smHum(r.serie);if(hu)h+=`<div class="smhum"><div class="row"><b>Humedad de la hoja (NDMI)</b></div><span class="pill ${hu[0]}">${esc(hu[1])}</span>${smSpark(r.serie,'w','Humedad','var(--accent2,#2f80ed)')}<div class="note">Mide el agua que lleva la copa, no la del suelo. Lo que cuenta es la tendencia y compararla con otra parcela del mismo cultivo.</div></div>`}
     if(!r.bajo&&!r.serie.length)h+='<div class="note">No hay imágenes sin nubes en los últimos 100 días sobre esta zona; se puede ver la imagen en color.</div>';
-    h+=`<div class="row">${MG.p?`<button class="btn pri" data-sm="ficha">Abrir la ficha</button>`:gest?'<button class="btn pri" data-sm="guardar">Guardar como parcela</button>':''}<button class="btn" data-sm="otra">${MG.p?'Analizar otra zona':'Cambiar la zona'}</button></div>`}
+    h+=`<div class="row">${MG.p?`<button class="btn pri" data-sm="ficha">Abrir la ficha</button>`:gest?'<button class="btn pri" data-sm="guardar">Guardar como parcela</button>':''}${!r.bajo&&r.serie.length>=2?'<button class="btn" data-sm="comparar">Comparar con otra zona</button>':''}<button class="btn" data-sm="otra">${MG.p?'Analizar otra zona':'Cambiar la zona'}</button></div>`}
+  else if(MG.fase==='cmp'&&MG.cmp&&MG.cmp.B){const A=MG.A,B=MG.cmp.B,k=MG.cmp.k||'n',ft=MG.cmp.ft||'',c=smCmpCalc(A.serie,B.serie,k,ft);
+    h+=`<div class="smlegs"><span class="smleg"><i></i>Zona A · ${fmt(A.ha,2)} ha</span><span class="smleg"><i class="b"></i>Zona B · ${fmt(B.ha,2)} ha</span></div>
+      <div class="pick"><button class="chip" data-sm="cmpk" data-v="n" aria-pressed="${k==='n'}">Vigor</button><button class="chip" data-sm="cmpk" data-v="w" aria-pressed="${k==='w'}">Humedad de la hoja</button></div>
+      ${smCmpChart(A.serie,B.serie,k,ft)}
+      <div class="field"><label for="sm_ft">Fecha del tratamiento en A (opcional)</label><div class="inp"><input id="sm_ft" type="date" data-smf="ftrat" value="${esc(ft)}" max="${hoy()}"></div></div>
+      ${smCmpTxt(c,ft)}
+      <div class="note">Es un indicio, no una prueba: solo vale si las dos zonas son del mismo cultivo, suelo y variedad y están cerca. Una diferencia que ya había antes del tratamiento no cuenta como efecto.</div>
+      <div class="row"><button class="btn" data-sm="cmp-b">Cambiar la zona B</button><button class="btn pri" data-sm="cmp-a">Volver a la zona A</button></div>`}
   el.innerHTML=h}
-function smPintaSel(){if(MG.capaSel){MG.capaSel.remove();MG.capaSel=null}if(MG.sel)MG.capaSel=L.geoJSON(MG.sel.geom,{style:SM_EST,interactive:false}).addTo(MG.mp)}
-function smPoli(){const ll=MG.pts.map(p=>[p[1],p[0]]);if(!MG.poli)MG.poli=L.polygon(ll,{...SM_EST,interactive:false}).addTo(MG.mp);else MG.poli.setLatLngs(ll)}
-function smVert(p){const m=L.marker([p[1],p[0]],{draggable:true,keyboard:false,icon:L.divIcon({className:'smv',html:'<i></i>',iconSize:[34,34]})}).addTo(MG.mp);
+function smPintaSel(){if(MG.capaSel){MG.capaSel.remove();MG.capaSel=null}if(MG.sel)MG.capaSel=L.geoJSON(MG.sel.geom,{style:MG.cmp?SM_EST_B:SM_EST,interactive:false}).addTo(MG.mp)}
+function smPoli(){const ll=MG.pts.map(p=>[p[1],p[0]]);if(!MG.poli)MG.poli=L.polygon(ll,{...(MG.cmp?SM_EST_B:SM_EST),interactive:false}).addTo(MG.mp);else MG.poli.setLatLngs(ll)}
+function smVert(p){const m=L.marker([p[1],p[0]],{draggable:true,keyboard:false,icon:L.divIcon({className:MG.cmp?'smv smvb':'smv',html:'<i></i>',iconSize:[34,34]})}).addTo(MG.mp);
   m.on('drag',e=>{const q=e.target.getLatLng(),k=MG.vert.indexOf(m);if(k<0)return;MG.pts[k]=[+q.lng.toFixed(6),+q.lat.toFixed(6)];smPoli();smPanel()});MG.vert.push(m)}
 function smLimpia(){if(MG.capaSel){MG.capaSel.remove();MG.capaSel=null}if(MG.poli){MG.poli.remove();MG.poli=null}MG.vert.forEach(m=>m.remove());MG.vert=[];MG.pts=[];MG.sel=null;MG.err=null;MG.nreq++;MG.busca=false}
 async function smRecinto(lat,lng){MG.busca=true;MG.err=null;const n=++MG.nreq;smPanel();
@@ -8596,6 +8620,13 @@ async function smAnalizar(){const ev=smEval();if(!ev.ok||MG.fase!=='sel')return;
     if(!MG)return;MG.res={geom:g,serie,bajo,ha:ev.ha};MG.img={};MG.tipo=bajo||!serie.length?'color':'ndvi';MG.fecha=smFechas()[0]||null;MG.fase='res'}
   catch(e){if(!MG)return;MG.fase='sel';MG.err=satErrTxt(e&&e.code)}
   smPanel();if(MG.fase==='res')smImagen()}
+async function smCompara(){const ev=smEval();if(!ev.ok||MG.fase!=='sel'||!MG.cmp)return;const g=smGeom();
+  if(MG.modo==='sigpac'&&MG.sel&&MG.sel.uso==='IV'){MG.err='Esa zona está como invernadero: el satélite vería el plástico y no el cultivo, así que no sirve para comparar.';smPanel();return}
+  MG.fase='busy';MG.err=null;smPanel();
+  try{const d=new Date();d.setDate(d.getDate()-100);const j=await satApi('serie',{geom:g,desde:isoD(d),hasta:hoy()});const serie=(j.puntos||[]).filter(x=>x&&x.n!=null).sort((a,b)=>a.f<b.f?-1:1);
+    if(!MG||!MG.cmp)return;MG.cmp.B={geom:g,serie,ha:ev.ha};MG.fase='cmp'}
+  catch(e){if(!MG)return;MG.fase='sel';MG.err=satErrTxt(e&&e.code)}
+  smPanel()}
 function smResetSel(){MG.res=null;MG.p=null;MG.fase='sel';MG.img={};if(MG.ov){MG.ov.remove();MG.ov=null}MG.err=null;smPanel()}
 async function smGuardar(){const f=MG.form,r=MG.res,nom=(f.nombre||'').trim();if(!nom){toast('Ponle un nombre a la parcela');return}
   const sel=MG.modo==='sigpac'?MG.sel:null;if(sel&&sel.ref&&(st.sat||[]).some(p=>refTxt(p.ref)===refTxt(sel.ref))){toast('Ese recinto ya está en seguimiento');return}
@@ -8642,15 +8673,20 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   else if(a==='modo'&&MG.fase==='sel'&&v!==MG.modo){smLimpia();MG.modo=v;smPanel()}
   else if(a==='deshacer'&&MG.pts.length){MG.pts.pop();const m=MG.vert.pop();m&&m.remove();smPoli();MG.err=null;smPanel()}
   else if(a==='borrar'){smLimpia();smPanel()}
-  else if(a==='analizar')smAnalizar();
+  else if(a==='analizar')MG.cmp?smCompara():smAnalizar();
   else if(a==='tipo'){MG.tipo=v;smPanel();smImagen()}
   else if(a==='otra')smResetSel();
+  else if(a==='comparar'&&MG.fase==='res'&&MG.res&&!MG.res.bajo){const r=MG.res;MG.A={sel:MG.sel,modo:MG.modo,pts:MG.pts.slice(),geom:r.geom,serie:r.serie,ha:r.ha};smLimpia();if(MG.ov){MG.ov.remove();MG.ov=null}
+    if(MG.capaA)MG.capaA.remove();MG.capaA=L.geoJSON(r.geom,{style:SM_EST,interactive:false}).addTo(MG.mp);MG.cmp={ft:'',k:'n',B:null};if(MG.modo==='ver')MG.modo='sigpac';MG.fase='sel';smPanel()}
+  else if(a==='cmpk'&&MG.cmp){MG.cmp.k=v;smPanel()}
+  else if(a==='cmp-b'&&MG.cmp){MG.cmp.B=null;smLimpia();MG.fase='sel';smPanel()}
+  else if(a==='cmp-a'&&MG.A){const A=MG.A;smLimpia();if(MG.capaA){MG.capaA.remove();MG.capaA=null}MG.cmp=null;MG.A=null;MG.sel=A.sel;MG.modo=A.modo;MG.pts=A.pts.slice();if(MG.modo==='dibujo'){smPoli();MG.pts.forEach(q=>smVert(q))}else smPintaSel();MG.fase='res';MG.err=null;smPanel();smImagen()}
   else if(a==='res'){MG.fase='res';smPanel()}
   else if(a==='guardar'){const fs=fincasVis();MG.form={nombre:'',cultivo:'',finca:st.finca||((fs[0]||{}).id)||'',bajo:!!MG.res.bajo};MG.fase='guardar';smPanel();setTimeout(()=>{const i=document.getElementById('smf_n');i&&i.focus()},50)}
   else if(a==='guardar-si')smGuardar();
   else if(a==='ficha'&&MG.p){const id=MG.p.id;smCerrar();st.satSel=id;renderMain();window.scrollTo(0,0)}});
 document.addEventListener('submit',e=>{if(e.target.matches&&e.target.matches('#smap [data-sm-form]')){e.preventDefault();smBuscaLugar()}});
-const smIn=e=>{const t=e.target,k=t.dataset&&t.dataset.smf;if(!k||!MG)return;if(k==='fecha'){MG.fecha=t.value;smImagen();return}if(!MG.form)return;MG.form[k]=k==='bajo'?t.checked:t.value};
+const smIn=e=>{const t=e.target,k=t.dataset&&t.dataset.smf;if(!k||!MG)return;if(k==='ftrat'){if(MG.cmp){MG.cmp.ft=t.value||'';smPanel()}return}if(k==='fecha'){MG.fecha=t.value;smImagen();return}if(!MG.form)return;MG.form[k]=k==='bajo'?t.checked:t.value};
 document.addEventListener('input',smIn);document.addEventListener('change',smIn);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MG)smCerrar()});
 function satNuevoHTML(){const n=st.satNew,fs=fincasVis();
@@ -9157,7 +9193,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v241';
+window.APP_V='abonado-v242';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
