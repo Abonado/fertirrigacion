@@ -1,14 +1,13 @@
 """Gasto por día del almacén (v204): lo que ha salido cada día al llenar los bidones de una zona, este mes. Si un llenado no se
 guardó se añade a mano en su día, y si la cantidad no es la buena se corrige; lo que queda en el almacén se recalcula."""
-import asyncio, sys, datetime
+import asyncio, sys
 from playwright.async_api import async_playwright
 MOCK = open('mock-firebase.js').read()
 src = open('pruebas/t141.py').read(); exec(src[src.index('async def abrir'):src.index('async def main')])
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        # reloj a día 15 del mes: el día 1 o 2 «ayer» y «hace 3 días» caen en el mes anterior y la tabla del mes no los enseña
-        hoy0 = datetime.date.today(); pg, errs, ctx = await abrir(b, 1280, 900, reloj=datetime.datetime(hoy0.year, hoy0.month, 15, 10, 0))
+        pg, errs, ctx = await abrir(b, 1280, 900)
         # un llenado de ayer en un bidón de Gasolinera: 40 kg de su primer abono
         B = await pg.evaluate("""(async()=>{const b=st.cfg.bidones.find(x=>x.cabezales.includes('gas')&&x.productos.some(y=>y.dosis>0)),p=b.productos.find(y=>y.dosis>0).p,
           d=n=>{const x=new Date();x.setDate(x.getDate()-n);return isoD(x)},a=almAct();let i=0;for(const m of st.alm){if(!m.id){m.id='m'+(i++);await Store.setCol('almacen',m.id,m)}}

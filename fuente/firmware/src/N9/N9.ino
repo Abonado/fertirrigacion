@@ -62,6 +62,7 @@ float amperios() {                   // valor eficaz de unas 10 ondas de 50 Hz
 }
 void setup() {
   inicio("N9");
+  pinMode(36, OUTPUT); digitalWrite(36, LOW); delay(300);   // enciende Vext (Ve): alimenta la placa de polarización de la pinza
   float a = amperios();
   af("pinza=ok"); af("amp=" + String(a, 1));
   radioIni();

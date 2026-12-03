@@ -7,6 +7,12 @@ cd "$(dirname "$0")"
 python3 pruebas/todas.py || { echo '✗ Las pruebas fallan: NO se publica nada.'; exit 1; }
 REPO="$(cd .. && pwd)"
 cp -r netlify/abonado/. "$REPO"/
+# Variantes de clientes (variantes/*.json): cada una va a su carpeta dentro de la misma web (…/fertirrigacion/<carpeta>/)
+for f in variantes/*.json; do
+  n="$(basename "$f" .json)"; c="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('carpeta',''))" "$f")"
+  [ -n "$c" ] || continue
+  VARIANTE="$n" python3 build.py >/dev/null && rm -rf "$REPO/$c" && mkdir -p "$REPO/$c" && cp -r "netlify/$n/." "$REPO/$c/"
+done
 cd "$REPO"
 git add -A
 git commit -q -m "$1"

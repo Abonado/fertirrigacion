@@ -1,0 +1,18 @@
+{
+  "nombre": "Abonado · Riego",
+  "corto": "Riego",
+  "salida": "netlify/paloma-riego",
+  "lite": {
+    "tabs": [
+      "cuentas",
+      "rellenar",
+      "drenaje",
+      "receta",
+      "parte",
+      "partes"
+    ],
+    "inicio": "cuentas",
+    "espe": true
+  },
+  "carpeta": "riego"
+}
