@@ -6,6 +6,7 @@ from playwright.async_api import async_playwright
 MOCK = open('mock-firebase.js').read()
 async def abrir(b, w, h):
     ctx = await b.new_context(service_workers='block', viewport={'width': w, 'height': h}, locale='es-ES', timezone_id='Europe/Madrid')
+    await ctx.clock.set_system_time(__import__('datetime').datetime.now().replace(day=15, hour=10, minute=0))   # a mitad de mes: no depende del día en que se pasa la prueba
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await ctx.route('https://www.gstatic.com/**', lambda r: r.fulfill(content_type='application/javascript', body=MOCK if 'app-compat' in r.request.url else ''))
     await ctx.route('https://api.open-meteo.com/**', lambda r: r.abort())

@@ -99,13 +99,13 @@ N.ready=()=>new Promise(res=>{let listo=false;
     if(!u){mostrarLogin();return}
     const email=(u.email||'').toLowerCase(),admin=email===ADMIN;
     capa(`${CAB}<div class="sub">Comprobando acceso…</div>`);
-    let acc=await leerAcceso();
+    let sinRed=false;let acc=await Promise.race([leerAcceso(),new Promise(r=>setTimeout(()=>{sinRed=true;r(undefined)},8000))]);   // si la nube no contesta en 8 s, se entra con lo guardado en el dispositivo
     if(admin&&(acc===null||(acc&&!(acc.emails||[]).includes(ADMIN)))){acc=acc||{emails:[],info:{}};acc.emails=[...new Set([...(acc.emails||[]),ADMIN])];acc.info={...(acc.info||{}),[ADMIN]:{nombre:nombreLocal()||'Juanjo',alta:new Date().toISOString(),admin:true}};await espera(ACC().set(acc))}
     const ok=admin||acc===undefined||(acc&&(acc.emails||[]).includes(email));
     if(!ok){mostrarSinAcceso(email);return}
     const inf=(acc&&acc.info&&acc.info[email])||{};let cache='';try{cache=localStorage.getItem('abono.nombre.'+email)||''}catch(e){}
     N.user={email,admin,nombre:inf.nombre||cache||email.split('@')[0],fincas:Array.isArray(inf.fincas)?inf.fincas:null,encargado:!!inf.encargado,areas:Array.isArray(inf.areas)?inf.areas:null,cabs:Array.isArray(inf.cabs)?inf.cabs:null};try{if(inf.nombre)localStorage.setItem('abono.nombre.'+email,inf.nombre)}catch(e){}N.acc=acc||null;N.db=DB;listo=true;
-    quitarCapa();res();if(admin)cargarAcc()})});
+    quitarCapa();res();if(sinRed)setTimeout(()=>aviso('Sin conexión con la nube: trabajas con lo guardado en este dispositivo'),600);if(admin)cargarAcc()})});
 
 N.salir=()=>N.auth.signOut();
 

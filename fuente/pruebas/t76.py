@@ -5,6 +5,7 @@ MOCK = open('mock-firebase.js').read()
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); ctx = await b.new_context(service_workers='block', viewport={'width': 430, 'height': 900}, locale='es-ES', timezone_id='Europe/Madrid', accept_downloads=True)
+        await ctx.clock.set_system_time(__import__('datetime').datetime.now().replace(day=15, hour=10, minute=0))   # a mitad de mes: no depende del día en que se pasa la prueba
         pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await ctx.route('https://www.gstatic.com/**', lambda r: r.fulfill(content_type='application/javascript', body=MOCK if 'app-compat' in r.request.url else ''))
         await ctx.route('https://api.open-meteo.com/**', lambda r: r.abort())
