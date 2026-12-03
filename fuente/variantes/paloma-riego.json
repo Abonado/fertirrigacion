@@ -12,7 +12,8 @@
       "partes"
     ],
     "inicio": "cuentas",
-    "espe": true
+    "espe": true,
+    "parteCarpeta": true
   },
   "carpeta": "riego"
 }

@@ -5557,6 +5557,7 @@ const diaRiego=f=>{if(!f)return f;const d=new Date(f+'T12:00:00');d.setDate(d.ge
 async function enviarPartes(f,reg){if(Store.mode!=='fb'||!window.NUBE||!NUBE.user)return;f=f||st.fecha;reg=reg||st.reg;const ts=new Date().toISOString();
   const cabs=conDia(f,reg,()=>st.cfg.cabezales.filter(c=>cabConDatos(c.id)));await Promise.all(cabs.map(c=>radCargar(c.id,f)));
   const docs=conDia(f,reg,()=>cabs.map(c=>{const d=parteData(c.id);d.provisional=false;return{c,d,doc:{fecha:f,cab:c.id,finca:d.fincaId,ts,por:yoNombre(),porEmail:miEmail(),d:JSON.parse(JSON.stringify(d))}}}));
+  if(CARP_LITE())parteCarpetaAuto(docs.map(x=>x.d)).catch(e=>console.warn('parte carpeta',e));
   for(const{c,d,doc}of docs){
     try{await NUBE.db.collection('partes').doc(f+'_'+c.id).merge({...doc,mod:ahoraISO()})}catch(e){console.warn('parte',e);continue}
     let para=encargadosDe(d.fincaId);if(!para.length)para=adminsEmails();
@@ -5613,7 +5614,7 @@ function vParte(){if(st.cfg.cabezales.length&&!cabById(st.cab))return '';const d
     ${d.recetaDia?'':`<div class="note">${d.fecha<hoy()?'Este día se guardó antes de que la app apuntara la receta de cada día: sale la receta actual.':'La receta queda apuntada con el parte al guardar el día.'}</div>`}
     ${['grande','pequeno'].map(t=>{const K=PTIPO[t];return `<div class="ptipo"><div><b>${K.corto}</b> <span class="note">· hoja «${K.titulo}»${t==='pequeno'?' (Anexo XI)':''}</span></div>
       <div class="row"><button class="btn pri" data-act="parte-pdf" data-tipo="${t}">${K.corto} (PDF) · ${esc(d.cab)}</button><button class="btn" data-act="parte-xlsx" data-tipo="${t}">Excel</button>${nCab>1?`<button class="btn" data-act="parte-pdf" data-tipo="${t}" data-todos="1">Todos los cabezales de ${esc(fs?fs.nombre:'la finca')} (PDF)</button>`:''}</div></div>`}).join('')}
-    <div class="note">Los dos salen en las hojas de la empresa (PR101 / Ed.05) con los datos del día. El parte lleva la fecha del día del riego (el anterior a la fecha de arriba, que es cuando se apunta). Para otro día, cambia la fecha arriba. Para otro cabezal, tócalo arriba.</div></section>`+parteFijosInfo(st.cab)+hojaRecetaHTML();
+    <div class="note">Los dos salen en las hojas de la empresa (PR101 / Ed.05) con los datos del día. El parte lleva la fecha del día del riego (el anterior a la fecha de arriba, que es cuando se apunta). Para otro día, cambia la fecha arriba. Para otro cabezal, tócalo arriba.</div></section>`+(CARP_LITE()?carpetasHTML():'')+parteFijosInfo(st.cab)+hojaRecetaHTML();
   h+=parteCuerpo(d);
   return h+'</div>'}
 function parteCuerpo(d){let h='';
@@ -8247,14 +8248,14 @@ function xlsxVerde(files){const f=files.find(z=>z.name==='xl/styles.xml');if(!f)
   est.fin=()=>{if(!nuevos.length)return;t=t.replace(m[0],m[0].replace(/<\/fonts>$/,nfu.join('')+'</fonts>').replace(/count="\d+"/,`count="${nf+nfu.length}"`));
     t=t.replace(cx[0],cx[0].replace(/<\/cellXfs>$/,nuevos.join('')+'</cellXfs>').replace(/count="\d+"/,`count="${xfs.length+nuevos.length}"`));f.data=new TextEncoder().encode(t)};
   return est}
-async function parteHojaXlsx(d,nombre,tipo){tipo=tipo||'grande';const K=PTIPO[tipo];let T;try{T=await parteTpl(tipo)}catch(e){toast('Hace falta conexión a internet para crear el Excel');return}
+async function parteHojaXlsx(d,nombre,tipo,auto){tipo=tipo||'grande';const K=PTIPO[tipo];let T;try{T=await parteTpl(tipo)}catch(e){if(!auto)toast('Hace falta conexión a internet para crear el Excel');return false}
   let x=T.xlsx.sheet;const V=d[K.hoja]||{};const files=T.xlsx.files.map(([n,b])=>({name:n,data:b64u8(b)})),est=xlsxVerde(files);
   const setC=(ref,val,verde)=>{const re=new RegExp(`<c r="${ref}"([^>]*?)(?:/>|>[\\s\\S]*?</c>)`);x=x.replace(re,(m,at)=>{let s=(/ s="\d+"/.exec(at)||[''])[0];if(verde&&est){const k=+((/\d+/.exec(s)||['0'])[0]);s=` s="${est(k)}"`};
     if(val==null||val==='')return `<c r="${ref}"${s}/>`;return typeof val==='number'?`<c r="${ref}"${s}><v>${val}</v></c>`:`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xe(val)}</t></is></c>`})};
   for(const k of ptCover(tipo,V))setC(k.split(':')[0],null);
   for(const[k,o]of Object.entries(V))if(k[0]!=='_')setC(k,k===K.cab?K.cabPre+o.v:o.v,o.verde);if(est)est.fin();
   const i=files.findIndex(z=>z.name==='xl/workbook.xml');files.splice(i+1,0,{name:'xl/worksheets/sheet1.xml',data:x});
-  await guardarParte(zipStore(files),nombre+'.xlsx',tipo,d)}
+  return await guardarParte(zipStore(files),nombre+'.xlsx',tipo,d,auto)}
 const parteNombre=(d,tipo)=>`${PTIPO[tipo||'grande'].titulo} ${d.cab} ${fD(diaRiego(d.fecha)).replace(/\//g,'-')}`;
 
 /* ---------- Parte pequeño: hoja «Control de aportes» (Anexo XI, PR101 / Ed.05) ---------- */
@@ -9010,13 +9011,16 @@ function idbAbrir(){return new Promise((res,rej)=>{const r=indexedDB.open('abono
 async function idbGet(k){try{const db=await idbAbrir();return await new Promise(res=>{const q=db.transaction('h').objectStore('h').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
 async function idbSet(k,v){try{const db=await idbAbrir();return await new Promise(res=>{const t=db.transaction('h','readwrite'),o=t.objectStore('h');if(v==null)o.delete(k);else o.put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false)})}catch(e){return false}}
 st.carp=null;
-async function carpCargar(){st.carp={grande:await idbGet('grande'),pequeno:await idbGet('pequeno')};await carpEstado();if(st.tab==='ajustes')renderMain()}
+async function carpCargar(){st.carp={grande:await idbGet('grande'),pequeno:await idbGet('pequeno')};await carpEstado();if(st.tab==='ajustes'||(CARP_LITE()&&st.tab==='parte'))renderMain()}
 async function carpEstado(){st.carpEst={};for(const t of ['grande','pequeno']){const h=st.carp&&st.carp[t];if(h)try{st.carpEst[t]=await h.queryPermission({mode:'readwrite'})}catch(e){st.carpEst[t]='prompt'}}}
 const carpOk=()=>typeof window.showDirectoryPicker==='function';
+const CARP_LITE=()=>!!(LITE&&LITE.parteCarpeta),CARP_DONDE=()=>CARP_LITE()?'la pestaña Parte':'Ajustes → Cultivo y partes';
 if(carpOk())setTimeout(()=>{if(st.carp===null)carpCargar().catch(()=>{})},0);
 /* Permiso pedido en el clic: se guarda la promesa y el guardado la espera */
 const carpPerm={};
 function carpPedir(tipo){const h=carpOk()&&st.carp&&st.carp[tipo];if(!h||(st.carpEst&&st.carpEst[tipo]==='granted'))return;try{carpPerm[tipo]=h.requestPermission({mode:'readwrite'}).then(r=>r==='granted',()=>null)}catch(e){carpPerm[tipo]=Promise.resolve(null)}}
+/* Variante con carpeta: el permiso de la carpeta se pide en el mismo clic de «Guardar día» (el navegador solo lo deja con un clic) */
+document.addEventListener('click',e=>{if(CARP_LITE()&&e.target.closest&&e.target.closest('[data-act="save-reg"]'))['grande','pequeno'].forEach(carpPedir)},true);
 function carpetasHTML(){if(!carpOk())return '';if(st.carp===null){carpCargar();return ''}
   return `<section class="card"><div><h3>Carpetas de los partes en este ordenador</h3><div class="sub">Al descargar un parte en Excel se guarda solo en su carpeta, por mes y cabezal</div></div>
     ${['grande','pequeno'].map(t=>{const h=st.carp[t];return `<div class="carpr"><div><b>${PTIPO[t].titulo}</b><small>${h?'Carpeta: '+esc(h.name)+' · dentro, por mes y cabezal'+(st.carpEst&&st.carpEst[t]==='granted'?' · con permiso':st.carpEst&&st.carpEst[t]?' · falta dar permiso':''):'Sin elegir: se descarga en Descargas'}</small></div><div class="row">${h&&st.carpEst&&st.carpEst[t]&&st.carpEst[t]!=='granted'?`<button class="btn pri" data-act="carp-permiso" data-t="${t}">Dar permiso</button>`:''}<button class="btn${h?'':' pri'}" data-act="carp-elegir" data-t="${t}">${h?'Cambiar':'Elegir carpeta'}</button>${h?`<button class="btn" data-act="carp-quitar" data-t="${t}">Quitar</button>`:''}</div></div>`}).join('')}
@@ -9026,16 +9030,25 @@ async function carpPermiso(h,tipo){const o={mode:'readwrite'};try{if(await h.que
   const pp=carpPerm[tipo];delete carpPerm[tipo];if(pp){const r=await pp;if(r!=null)return r}
   try{return await h.requestPermission(o)==='granted'}catch(e){return null}}
 /* Guarda el parte en su carpeta; si no hay carpeta o algo falla, se descarga como siempre */
-async function guardarParte(blob,name,tipo,d){const h=carpOk()?(st.carp?st.carp[tipo]:await idbGet(tipo)):null;
+async function guardarParte(blob,name,tipo,d,auto){const h=carpOk()?(st.carp?st.carp[tipo]:await idbGet(tipo)):null;if(auto&&!h)return false;
   if(h){try{const ok=await carpPermiso(h,tipo);if(ok){const f=diaRiego(d.fecha),mes=f.slice(0,7)+' '+MESES[+f.slice(5,7)-1].replace(/^./,x=>x.toUpperCase()),cab=carpNom(d.cab);
         const dm=await h.getDirectoryHandle(mes,{create:true}),dc=await dm.getDirectoryHandle(cab,{create:true}),base=carpNom(name),ext=(/\.[^.]+$/.exec(base)||[''])[0],raiz=base.slice(0,base.length-ext.length);
         for(let i=1;i<=6;i++){const nm=i===1?base:`${raiz} (${i})${ext}`;try{const fh=await dc.getFileHandle(nm,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();st.carpEst=st.carpEst||{};st.carpEst[tipo]='granted';
-            toast(i===1?`Guardado en ${h.name} / ${mes} / ${cab}`:`El parte estaba abierto (en Excel): guardado como «${nm}» en ${h.name} / ${mes} / ${cab}`,6000);return}
+            if(!auto)toast(i===1?`Guardado en ${h.name} / ${mes} / ${cab}`:`El parte estaba abierto (en Excel): guardado como «${nm}» en ${h.name} / ${mes} / ${cab}`,6000);return true}
           catch(e){if(!e||!['NoModificationAllowedError','InvalidStateError','InvalidModificationError'].includes(e.name))throw e}}
         throw new Error('bloqueado')}
-      toast(ok===false?'No diste permiso para la carpeta: se descarga en Descargas. Puedes darlo en Ajustes → Cultivo y partes.':'Hay que dar permiso a la carpeta otra vez (Ajustes → Cultivo y partes → «Dar permiso»). De momento se descarga en Descargas.',7000)}
-    catch(e){console.warn('carpeta',e);toast(e&&e.name==='NotFoundError'?'La carpeta ya no existe o se movió: elígela otra vez en Ajustes. Se descarga en Descargas.':'No se pudo guardar en la carpeta ('+((e&&e.name)||'error')+'): se descarga en Descargas',7000)}}
+      if(auto)return 'permiso';
+      toast(ok===false?'No diste permiso para la carpeta: se descarga en Descargas. Puedes darlo en '+CARP_DONDE()+'.':'Hay que dar permiso a la carpeta otra vez ('+CARP_DONDE()+' → «Dar permiso»). De momento se descarga en Descargas.',7000)}
+    catch(e){console.warn('carpeta',e);if(auto)return 'error';toast(e&&e.name==='NotFoundError'?'La carpeta ya no existe o se movió: elígela otra vez en '+CARP_DONDE()+'. Se descarga en Descargas.':'No se pudo guardar en la carpeta ('+((e&&e.name)||'error')+'): se descarga en Descargas',7000)}}
   await saveBlob(blob,name)}
+/* Variante con carpeta (parteCarpeta): al guardar el día, el parte de cada cabezal con datos se escribe solo en su carpeta (por mes y cabezal).
+   Solo si hay carpeta elegida y permiso; nunca descarga nada. Si el mismo día se guarda otra vez, el archivo se sustituye. */
+async function parteCarpetaAuto(ds){if(!CARP_LITE()||!carpOk()||!ds||!ds.length)return;if(st.carp===null)await carpCargar();
+  let n=0,mal=null,carp='';for(const t of ['grande','pequeno']){const h=st.carp&&st.carp[t];if(!h)continue;carp=carp||h.name;
+    for(const d of ds){let r;try{r=await parteHojaXlsx(d,parteNombre(d,t),t,true)}catch(e){console.warn('parte auto',e);r='error'}if(r===true)n++;else if(r)mal=mal||r}}
+  if(mal==='permiso')toast('Los partes no se han guardado en la carpeta: falta dar permiso (pestaña Parte → «Dar permiso»)',8000);
+  else if(mal)toast('No se pudieron guardar todos los partes en la carpeta',7000);
+  else if(n)toast(`${n===1?'Parte guardado':'Partes guardados'} en la carpeta ${carp}`,5000)}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^="carp-"]');if(!b||!b.closest('#main'))return;const t=b.dataset.t;
   if(b.dataset.act==='carp-elegir'){try{const h=await window.showDirectoryPicker({id:'partes-'+t,mode:'readwrite'});await idbSet(t,h);st.carp=st.carp||{};st.carp[t]=h;await carpEstado();renderMain();toast('Carpeta para el '+PTIPO[t].corto.toLowerCase()+': '+h.name)}catch(e){if(!e||e.name!=='AbortError')toast('No se pudo elegir la carpeta')}}
   else if(b.dataset.act==='carp-quitar'){await idbSet(t,null);if(st.carp)st.carp[t]=null;renderMain()}
@@ -9193,7 +9206,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v243';
+window.APP_V='abonado-v244';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
