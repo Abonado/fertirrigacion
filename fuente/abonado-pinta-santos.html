@@ -741,6 +741,7 @@ body.scrolled .top{box-shadow:0 8px 18px -12px rgba(15,30,40,.4)}
 .cmbt th small{display:block;font-weight:500;color:var(--muted)}.cmbt td,.cmbt th{text-align:right;white-space:nowrap}.cmbt td:first-child,.cmbt th:first-child{text-align:left}.cmbt tr.hoyf td{background:var(--ok-bg,#e6f2ea)}.cmbt tr.tot td{border-top:2px solid var(--line)}
 .cmbf .cmbw{grid-column:1/-1}.cmbant{display:grid;align-content:center;min-height:42px}.cmbant b{font-size:16px}.cmbant small{color:var(--muted);text-transform:none}
 .cmbcu{font-size:13px;text-transform:none;background:var(--surface-2,#eef1ee);border-radius:8px;padding:7px 9px;color:var(--ink)}.cmbcu.bad{background:#fbeceb;color:var(--bad)}.cmbt small.lec{display:block;color:var(--muted);font-size:10.5px}
+.pltab td small{text-transform:none}.plpaso{margin:10px 0}.plpaso ol,.plol{margin:4px 0 0;padding-left:20px;text-transform:none;font-size:13.5px;line-height:1.5}.plpaso li,.plol li{margin:3px 0}.plres{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.plprop{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.plprop span{font-size:12px;color:var(--muted,#667)}.plprop b{font-size:17px}
 .mezav{border-radius:10px;padding:9px 11px;font-size:13.5px;text-transform:none;margin-top:8px}.mezav ul{margin:4px 0 0;padding-left:18px}.mezav.bad{background:#fbeceb;color:var(--bad)}.mezav.warn{background:#fdf5e6;color:#8a5a00}.mezav.ok{background:var(--ok-bg,#e6f2ea);color:var(--ok)}
 .mezt{border-collapse:collapse;font-size:11.5px}.mezt th,.mezt td{border:1px solid #fff;padding:3px 5px;text-align:center}.mezt tbody th{text-align:left;white-space:nowrap;font-weight:600;text-transform:none}
 .mezt thead th{vertical-align:bottom;height:120px;padding:2px}.mezt thead th span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-weight:600;text-transform:none}
@@ -2918,8 +2919,116 @@ function vReceta(){const c=cabById(st.cab);if(esSuelo(c))return recetaSuelo(c);l
     b.productos.forEach((x,i)=>{h+=`<tr><td>${esc(prod(x.p).n)}</td><td><div class="inp sm" style="display:inline-flex"><input id="ds_${b.id}_${i}" data-k="cfg.dosis.${b.id}.${i}" inputmode="decimal" autocomplete="off" value="${inVal(x.dosis)}"><span class="u">${uDosis(x.p)}</span></div></td>
       <td data-out="c1_${b.id}_${i}">${x.dosis?fmt(conc(b,x),2)+' '+uCant(x.p):'—'}</td><td data-out="c2_${b.id}_${i}">${x.dosis?fmt(conc(b,x)*b.capacidad/1000,1)+' '+uCant(x.p):'—'}</td><td data-out="c3_${b.id}_${i}">${x.dosis&&conc(b,x)?fmt(1000/conc(b,x),1):'—'}</td></tr>`});
     h+=`</tbody></table></div><div data-out="mez_${b.id}">${mezAvisoHTML(b)}</div>${b.principal==='kno3'?`<div data-out="suma_${b.id}">${sumaPotHTML(b)}</div>`:''}</section>`}
+  h+=plHTML(c);
   h+=mezTablaHTML();
   return h+`<div class="note">Cada receta que se guarda queda apuntada en la hoja mensual «Cambios de receta» (Riego → Parte diario).</div>`}
+/* ---------- Qué recibe la planta (Receta): lo que lleva cada m³ de riego con la receta de los depósitos, con las cuentas
+   paso a paso, y un simulador para subir o bajar un nutriente: propone el producto, la dosis, los kg del depósito y lo que
+   cambia de paso, y lo pasa a la receta (luego se revisa y se pulsa Guardar).
+   Riquezas de los sólidos: las del saco (K₂O × 0,83 = K; P₂O₅ × 0,436 = P). Los líquidos (ácidos y solución cálcica) usan
+   las mismas riquezas que «Solución nutritiva» (se cambian allí). No cuenta lo que ya trae el agua. */
+const PL_EL={N:['Nitrógeno',14.007],P:['Fósforo',30.97],K:['Potasio',39.10],Ca:['Calcio',40.08],S:['Azufre',32.06],Fe:['Hierro',55.85],Zn:['Zinc',65.38],Mn:['Manganeso',54.94],Na:['Sodio',22.99],Cl:['Cloro',35.45]};
+const PL_ORD=['N','P','K','Ca','S','Fe','Zn','Mn','Na','Cl'];
+/* Sólidos: % de cada elemento y de dónde sale (lo que pone el saco) */
+const PL_SOL={kno3:{N:[13.5,'N 13,5 %'],K:[38.2,'K₂O 46 % × 0,83']},k2so4:{K:[42.3,'K₂O 51 % × 0,83'],S:[17.5,'azufre del sulfato']},
+  kcl:{K:[49.8,'K₂O 60 % × 0,83'],Cl:[47.6,'cloruro']},mkp:{P:[22.7,'P₂O₅ 52 % × 0,436'],K:[28.2,'K₂O 34 % × 0,83']},nacl:{Na:[39.3,'sodio'],Cl:[60.7,'cloruro']},
+  zn:{Zn:[35,'monohidrato, ~35 %'],S:[17.5,'azufre del sulfato']},mn:{Mn:[31,'monohidrato, ~31 %'],S:[18,'azufre del sulfato']},
+  trad:{Ca:[10,'calcio quelatado, ~10 %']},fe:{Fe:[6,'Fe-EDDHA 6 %, de él 4,5 % orto-orto']}};
+function plRiq(cab){return{...NU_RIQ,...(((st.cfg.nutri||{})[cab]||{}).riq||{})}}
+/* Lo que da 1 unidad de dosis (1 g/hL o 1 cc/hL) de cada producto: ppm de cada elemento y cómo se calcula */
+function plComp(p,cab){const R=plRiq(cab),s=PL_SOL[p];
+  if(s){const o={};for(const[e,[pc,de]]of Object.entries(s))o[e]={ppm:pc/10,pc,de};return o}
+  if(p==='h3po4'){const g=R.h3po4D*R.h3po4P/100*30.97/97.99;return{P:{ppm:g*10,gml:g,de:`densidad ${fmt(R.h3po4D,2)} kg/L × riqueza ${fmt(R.h3po4P,0)} % × 0,316`}}}
+  if(p==='hno3'){const g=R.hno3D*R.hno3P/100*14.007/63.01;return{N:{ppm:g*10,gml:g,de:`densidad ${fmt(R.hno3D,2)} kg/L × riqueza ${fmt(R.hno3P,0)} % × 0,222`}}}
+  if(p==='ca'){const gc=R.caD*R.caCaO/100*0.7147,gn=R.caD*R.caN/100;return{Ca:{ppm:gc*10,gml:gc,de:`densidad ${fmt(R.caD,2)} kg/L × CaO ${fmt(R.caCaO,1)} % × 0,715`},N:{ppm:gn*10,gml:gn,de:`densidad ${fmt(R.caD,2)} kg/L × N ${fmt(R.caN,1)} %`}}}
+  return null}
+const plMm=(e,ppm)=>ppm/PL_EL[e][1];
+const plD=v=>fmt(v,Number.isInteger(+(+v).toFixed(2))?0:Math.abs(v)<10?2:1);
+const plF=(v,d)=>fmt(v,v!=null&&Math.abs(v)<10&&d==null?2:d==null?1:d);
+/* Todo lo que lleva la receta de este cabezal */
+function plTotal(cab){const T={},por={},sin=[];
+  for(const b of bidonesDe(cab))for(const x of b.productos){if(!x.dosis)continue;const C=plComp(x.p,cab);if(!C){sin.push(pn(x.p));continue}
+    for(const[e,v]of Object.entries(C)){const q=v.ppm*x.dosis;T[e]=(T[e]||0)+q;(por[e]=por[e]||[]).push([x.p,q])}}
+  return{T,por,sin}}
+function plTablaHTML(c){const{T,por,sin}=plTotal(c.id),els=PL_ORD.filter(e=>T[e]>0.005);
+  if(!els.length)return '<div class="note">La receta de este cabezal no tiene dosis todavía.</div>';
+  return `<div class="tbl"><table class="pltab"><thead><tr><th>Nutriente</th><th>ppm</th><th>mmol/L</th><th>De dónde viene (ppm)</th></tr></thead><tbody>
+    ${els.map(e=>`<tr><td><b>${PL_EL[e][0]}</b></td><td><b>${plF(T[e])}</b></td><td>${['N','P','K','Ca','S'].includes(e)?fmt(plMm(e,T[e]),2):'—'}</td><td><small>${por[e].sort((a,b)=>b[1]-a[1]).map(([p,q])=>esc(pn(p))+' '+plF(q)).join(' · ')}</small></td></tr>`).join('')}
+    <tr><td><b>Magnesio</b></td><td>0</td><td>0</td><td><small>La receta no lleva magnesio: tiene que venir del agua (míralo en el análisis)</small></td></tr></tbody></table></div>
+    <div class="note">ppm = gramos por m³ de riego = mg por litro. No cuenta lo que ya trae el agua. Boro, cobre y molibdeno no los lleva ningún producto de la receta.${sin.length?' Sin datos de: '+esc(sin.join(', '))+'.':''}</div>`}
+/* Las cuentas de un producto, paso a paso */
+function plPasos(b,x,cab){const pr=prod(x.p),C=plComp(x.p,cab),q=x.dosis*10,L=[];if(!C)return [];
+  L.push(pr.liq?`${plD(x.dosis)} cc/hL × 10 = <b>${plD(q)} mL</b> en cada m³ de riego (1 hL = 100 L y 1 m³ = 1000 L)`:`${plD(x.dosis)} g/hL × 10 = <b>${plD(q)} g</b> en cada m³ de riego (1 hL = 100 L y 1 m³ = 1000 L)`);
+  for(const[e,v]of Object.entries(C)){const ppm=v.ppm*x.dosis;
+    L.push(pr.liq?`${PL_EL[e][0]}: ${plD(q)} mL × ${fmt(v.gml,3)} g/mL = <b>${plF(ppm)} ppm</b>${['N','P','K','Ca','S'].includes(e)?` → ÷ ${fmt(PL_EL[e][1],1)} = ${fmt(plMm(e,ppm),2)} mmol/L`:''} <small class="note">(${esc(v.de)})</small>`
+      :`${PL_EL[e][0]}: ${plD(q)} g × ${fmt(v.pc,1)} % = <b>${plF(ppm)} ppm</b>${['N','P','K','Ca','S'].includes(e)?` → ÷ ${fmt(PL_EL[e][1],1)} = ${fmt(plMm(e,ppm),2)} mmol/L`:''} <small class="note">(${esc(v.de)})</small>`)}
+  const k=conc(b,x);if(k)L.push(`En el depósito: <b>${fmt(k,2)} ${uCant(x.p)} por cada 1000 L</b> → ${fmt(k*b.capacidad/1000,1)} ${uCant(x.p)} en los ${fmt(b.capacidad,0)} L (cada 1000 L de depósito dan para ${fmt(factor(b)?factor(b)*100:null,0)} m³ de riego)`);
+  return L}
+function plCuentasHTML(c){const B=bidonesDe(c.id);let h='';
+  for(const b of B)for(const x of b.productos){if(!x.dosis)continue;const P=plPasos(b,x,c.id);if(!P.length)continue;
+    h+=`<div class="plpaso"><b>${esc(pn(x.p))}</b> <small class="sub">${esc(b.nombre)}</small><ol>${P.map(s=>`<li>${s}</li>`).join('')}</ol></div>`}
+  return h||'<div class="note">Sin dosis en la receta.</div>'}
+/* ---- Simulador: subir o bajar un nutriente ---- */
+st.pl={n:'K',v:0.5,u:'mmol',p:null};
+const PL_NUT=['K','N','P','Ca','Fe','Zn','Mn'];
+/* Productos de este cabezal que llevan ese nutriente (los cloruros solo si ya se usan: al tomate no le conviene el cloro) */
+function plCands(cab,e){const out=[];for(const b of bidonesDe(cab))for(const x of b.productos){const C=plComp(x.p,cab);if(C&&C[e]&&!(['kcl','nacl'].includes(x.p)&&!x.dosis)&&!out.some(o=>o.x.p===x.p))out.push({b,x,C})}return out}
+function plRecom(c,e,cands,baja){const tiene=p=>cands.find(o=>o.x.p===p),phS=(st.reg.phS||{})[c.id];
+  const r=(p,por)=>tiene(p)?{p,por}:null;
+  if(e==='K')return r('k2so4',baja?'Para bajar el potasio sin tocar el nitrógeno se baja el sulfato potásico.':'El sulfato potásico sube el potasio sin meter nitrógeno: lo normal en engorde y maduración, en invierno o con la planta muy vegetativa. Si la planta está floja y además le falta nitrógeno, elige nitrato potásico.')||r('kno3','Es el único producto con potasio de este cabezal.');
+  if(e==='N')return r('kno3',baja?'Para bajar el nitrógeno se baja el nitrato potásico. Ojo: también baja el potasio; si no quieres perderlo, sube después el sulfato potásico lo mismo en potasio.':'El nitrato potásico sube el nitrógeno y algo de potasio. Si lo que falta es calcio y nitrógeno, elige la solución cálcica.')||r('ca','Sube el nitrógeno y el calcio.');
+  if(e==='P'){if(phS!=null&&phS>6&&tiene('h3po4'))return{p:'h3po4',por:`El pH del riego de hoy está en ${fmt(phS,1)}: el ácido fosfórico aporta fósforo y además baja el pH.`};
+    return r('mkp',phS!=null?`El pH del riego de hoy está en ${fmt(phS,1)}: el fosfato monopotásico aporta fósforo sin acidificar más.`:'El fosfato monopotásico aporta fósforo sin acidificar más. Si el pH del riego está alto, elige el ácido fosfórico (apunta el pH de salida en Drenaje y la app lo tiene en cuenta).')||r('h3po4','Es el único producto con fósforo de este cabezal.')}
+  if(e==='Ca')return r('ca','La solución cálcica es la fuente de calcio. El Tradecorp a dosis de riego aporta muy poco.')||r('trad','Es el único producto con calcio de este cabezal.');
+  const u={Fe:'fe',Zn:'zn',Mn:'mn'}[e];return r(u,'Es el producto de este cabezal que lleva '+PL_EL[e][0].toLowerCase()+'.')}
+function plCalc(c){const S=st.pl,e=S.n,cands=plCands(c.id,e);if(!cands.length)return{e,cands,err:`Ningún depósito de ${c.nombre} lleva ${PL_EL[e][0].toLowerCase()}.`};
+  const v=+S.v;if(!v)return{e,cands,err:'Escribe cuánto quieres subir (o bajar, en negativo).'};
+  const baja=v<0,rec=plRecom(c,e,cands,baja),sel=cands.find(o=>o.x.p===S.p)||cands.find(o=>rec&&o.x.p===rec.p)||cands[0];
+  const ppE=sel.C[e].ppm,dppm=S.u==='mmol'?v*PL_EL[e][1]:v;let dd=dppm/ppE;const ant=sel.x.dosis||0;let tope=false;
+  if(ant+dd<0){dd=-ant;tope=true}const nueva=+(ant+dd).toFixed(ant+dd<10?2:1),real=nueva-ant;
+  const b=sel.b,bx={...b,productos:b.productos.map(y=>y===sel.x?{...y,dosis:nueva}:{...y})},xi=b.productos.indexOf(sel.x);
+  const kA=conc(b,sel.x),kN=conc(bx,bx.productos[xi]);
+  const otros=b.productos.map((y,i)=>[y,conc(b,y),conc(bx,bx.productos[i])]).filter(([y,a,n])=>y!==sel.x&&y.dosis&&Math.abs(n-a)>0.005);
+  const efe=Object.entries(sel.C).map(([el,o])=>[el,o.ppm*real]).filter(([el,q])=>el!==e&&Math.abs(q)>0.005);
+  const dCE=real*(prod(sel.x.p).ce||0)/0.9*10;
+  return{e,cands,rec,sel,ppE,dppm,dd:real,ant,nueva,tope,b,kA,kN,otros,efe,dCE,baja}}
+function plNutHTML(){return `<div class="pick">${PL_NUT.map(e=>`<button class="chip" data-pln="${e}" aria-pressed="${st.pl.n===e}">${PL_EL[e][0]}</button>`).join('')}</div>`}
+function plUHTML(){const sm=['Fe','Zn','Mn'].includes(st.pl.n);if(sm&&st.pl.u==='mmol')st.pl.u='ppm';
+  return `<div class="pick">${sm?'':`<button class="chip" data-plu="mmol" aria-pressed="${st.pl.u==='mmol'}">mmol/L</button>`}<button class="chip" data-plu="ppm" aria-pressed="${st.pl.u==='ppm'}">ppm</button></div>`}
+function plProdHTML(c){const R=plCalc(c);if(!R.cands.length)return '';
+  return `<div class="lbl">Con qué producto</div><div class="pick">${R.cands.map(o=>`<button class="chip" data-plp="${o.x.p}" aria-pressed="${R.sel?R.sel.x.p===o.x.p:false}">${esc(pn(o.x.p))}${R.rec&&R.rec.p===o.x.p?' · recomendado':''}</button>`).join('')}</div>`}
+function plResHTML(c){const R=plCalc(c);if(R.err)return `<div class="note">${esc(R.err)}</div>`;
+  const e=R.e,x=R.sel.x,pr=prod(x.p),u=uDosis(x.p),n=PL_EL[e][0].toLowerCase(),uC=uCant(x.p),ed=esGestor(),cap=R.b.capacidad;
+  const P=[];
+  P.push(st.pl.u==='mmol'?`Quieres ${R.baja?'bajar':'subir'} ${fmt(Math.abs(st.pl.v),2)} mmol/L de ${n}: ${fmt(Math.abs(st.pl.v),2)} × ${fmt(PL_EL[e][1],1)} = <b>${plF(Math.abs(R.dppm))} ppm</b>`:`Quieres ${R.baja?'bajar':'subir'} <b>${plF(Math.abs(R.dppm))} ppm</b> de ${n}`);
+  P.push(`Cada ${u} de ${esc(pn(x.p))} da <b>${fmt(R.ppE,2)} ppm</b> de ${n} <small class="note">(${esc(R.sel.C[e].de)}${pr.liq?'':' ÷ 10'})</small>`);
+  P.push(`${plF(Math.abs(R.dppm))} ÷ ${fmt(R.ppE,2)} = <b>${fmt(Math.abs(R.dd),2)} ${u} ${R.baja?'menos':'más'}</b> → de ${plD(R.ant)} a <b>${plD(R.nueva)} ${u}</b>`);
+  const prin=R.b.principal===x.p;
+  P.push(prin?`En el depósito: el ${esc(pn(x.p))} es el que manda en el ${esc(R.b.nombre.toLowerCase())}, así que se queda en <b>${fmt(R.kN,2)} ${uC} por 1000 L</b>; lo que cambia es cuánto concentrado se inyecta${R.otros.length?', y por eso cambian los kg de los demás: '+R.otros.map(([y,a,nn])=>`${esc(pn(y.p))} ${fmt(a,2)} → ${fmt(nn,2)} ${uCant(y.p)}`).join(' · '):''}`
+    :`En el depósito: ${fmt(R.kA,2)} → <b>${fmt(R.kN,2)} ${uC} por cada 1000 L</b> (${R.kN>=R.kA?'+':''}${fmt(R.kN-R.kA,2)}) → ${fmt(R.kN*cap/1000,1)} ${uC} en los ${fmt(cap,0)} L`);
+  P.push(`También cambia: ${R.efe.length?R.efe.map(([el,q])=>`${PL_EL[el][0].toLowerCase()} ${q>0?'+':''}${plF(q)} ppm`).join(' · ')+' · ':''}CE del riego ≈ ${R.dCE>=0?'+':''}${fmt(R.dCE,0)} µS/cm`);
+  P.push('Después: mira el drenaje durante 5–7 días antes de volver a tocar. La receta la confirma el técnico.');
+  const comp=R.b.cabezales.length>1?`<div class="banner">Ojo: el ${esc(R.b.nombre.toLowerCase())} es compartido con ${esc(R.b.cabezales.filter(y=>y!==c.id).map(cabNombre).join(', '))}: también les cambia a ellos.</div>`:'';
+  return `<div class="plres"><div class="plprop"><span>Propuesta</span><b>${esc(pn(x.p))}: ${plD(R.ant)} → ${plD(R.nueva)} ${u}</b></div>
+    ${R.rec&&R.rec.p===x.p?`<div class="note"><b>Por qué este producto:</b> ${esc(R.rec.por)}</div>`:R.rec?`<div class="note">Has elegido otro producto; el recomendado es ${esc(pn(R.rec.p))}: ${esc(R.rec.por)}</div>`:''}
+    ${R.tope?`<div class="banner">No se puede bajar tanto con ${esc(pn(x.p))}: como mucho, hasta 0.</div>`:''}
+    <div class="lbl">La cuenta, paso a paso</div><ol class="plol">${P.map(s=>`<li>${s}</li>`).join('')}</ol>${comp}
+    ${ed?`<div class="row"><button class="btn pri" data-act="pl-aplicar">Pasar a la receta</button></div><div class="note">Cambia la dosis en pantalla; revisa los kg de arriba y pulsa «Guardar».</div>`:'<div class="note">Solo el encargado o el administrador pueden cambiar la receta.</div>'}</div>`}
+function plHTML(c){return `<section class="card" id="pl_card"><div><h3>Qué recibe la planta</h3><div class="sub">${esc(c.nombre)} · lo que lleva cada m³ de riego con esta receta, y las cuentas</div></div>
+  <div data-out="pl_tabla">${plTablaHTML(c)}</div>
+  <details class="tv"><summary>Ver las cuentas, producto por producto</summary><div data-out="pl_cuentas">${plCuentasHTML(c)}</div></details>
+  <h4 style="margin:14px 0 2px">Subir o bajar un nutriente</h4><div class="sub">Dime cuánto y la app te dice qué producto tocar, cuánto y cómo lo ha calculado</div>
+  <div data-out="pl_nut">${plNutHTML()}</div>
+  <div class="row" style="align-items:center;flex-wrap:wrap"><div class="field"><label for="pl_v">Cuánto (en negativo para bajar)</label><div class="inp sm"><input id="pl_v" data-pl="v" inputmode="decimal" autocomplete="off" value="${inVal(st.pl.v)}"></div></div><div data-out="pl_u">${plUHTML()}</div></div>
+  <div data-out="pl_prod">${plProdHTML(c)}</div>
+  <div data-out="pl_res">${plResHTML(c)}</div></section>`}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.pl!=='v'||st.tab!=='receta')return;st.pl.v=num(t.value);softUpdate()});
+document.addEventListener('click',e=>{if(st.tab!=='receta')return;const b=e.target.closest&&e.target.closest('[data-pln],[data-plu],[data-plp],[data-act="pl-aplicar"]');if(!b)return;
+  if(b.dataset.pln){st.pl.n=b.dataset.pln;st.pl.p=null;if(['Fe','Zn','Mn'].includes(st.pl.n)){st.pl.u='ppm';st.pl.v=0.2}softUpdate();return}
+  if(b.dataset.plu){st.pl.u=b.dataset.plu;softUpdate();return}
+  if(b.dataset.plp){st.pl.p=b.dataset.plp;softUpdate();return}
+  if(!esGestor())return;const c=cabById(st.cab),R=plCalc(c);if(R.err)return;R.sel.x.dosis=R.nueva;st.dirtyCfg=true;
+  renderMain();renderSave();toast(`${pn(R.sel.x.p)}: ${plD(R.ant)} → ${plD(R.nueva)} ${uDosis(R.sel.x.p)}. Revisa y pulsa Guardar`)});
 /* ---------- Mezclas: qué abonos se pueden echar juntos en el mismo bidón ----------
    Tabla de compatibilidad de fertilizantes (la del tablón de la finca, de Paloma Grupo Hortofrutícola): C compatibles,
    R se reduce la solubilidad, I incompatibles. Cada producto de la app tiene su tipo en la tabla (se cambia en Receta → Tabla de mezclas).
