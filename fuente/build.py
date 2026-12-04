@@ -113,6 +113,7 @@ if not VARI:
 shutil.copy('plantilla/parte-tpl.js', out/'parte-tpl.js')
 shutil.copy('plantilla2/parte-tpl-p.js', out/'parte-tpl-p.js')
 import zipfile
+shutil.copy('alta.js', out/'alta.js')              # Alta guiada de una empresa nueva (solo el administrador; se carga al abrirla; también en las versiones por cliente)
 if not VARI:
     with zipfile.ZipFile(out/'lector-clima.zip','w',zipfile.ZIP_DEFLATED) as z:   # Lector del clima (extensión de Edge para el PC del controlador)
         for f in sorted(pathlib.Path('lector-clima').iterdir()): z.write(f, 'lector-clima/'+f.name)
