@@ -2919,7 +2919,7 @@ function vReceta(){const c=cabById(st.cab);if(esSuelo(c))return recetaSuelo(c);l
     b.productos.forEach((x,i)=>{h+=`<tr><td>${esc(prod(x.p).n)}</td><td><div class="inp sm" style="display:inline-flex"><input id="ds_${b.id}_${i}" data-k="cfg.dosis.${b.id}.${i}" inputmode="decimal" autocomplete="off" value="${inVal(x.dosis)}"><span class="u">${uDosis(x.p)}</span></div></td>
       <td data-out="c1_${b.id}_${i}">${x.dosis?fmt(conc(b,x),2)+' '+uCant(x.p):'—'}</td><td data-out="c2_${b.id}_${i}">${x.dosis?fmt(conc(b,x)*b.capacidad/1000,1)+' '+uCant(x.p):'—'}</td><td data-out="c3_${b.id}_${i}">${x.dosis&&conc(b,x)?fmt(1000/conc(b,x),1):'—'}</td></tr>`});
     h+=`</tbody></table></div><div data-out="mez_${b.id}">${mezAvisoHTML(b)}</div>${b.principal==='kno3'?`<div data-out="suma_${b.id}">${sumaPotHTML(b)}</div>`:''}</section>`}
-  h+=plHTML(c);
+  if(esAdminU())h+=plHTML(c);   // de momento solo lo ve el administrador
   h+=mezTablaHTML();
   return h+`<div class="note">Cada receta que se guarda queda apuntada en la hoja mensual «Cambios de receta» (Riego → Parte diario).</div>`}
 /* ---------- Qué recibe la planta (Receta): lo que lleva cada m³ de riego con la receta de los depósitos, con las cuentas
@@ -3027,7 +3027,7 @@ document.addEventListener('click',e=>{if(st.tab!=='receta')return;const b=e.targ
   if(b.dataset.pln){st.pl.n=b.dataset.pln;st.pl.p=null;if(['Fe','Zn','Mn'].includes(st.pl.n)){st.pl.u='ppm';st.pl.v=0.2}softUpdate();return}
   if(b.dataset.plu){st.pl.u=b.dataset.plu;softUpdate();return}
   if(b.dataset.plp){st.pl.p=b.dataset.plp;softUpdate();return}
-  if(!esGestor())return;const c=cabById(st.cab),R=plCalc(c);if(R.err)return;R.sel.x.dosis=R.nueva;st.dirtyCfg=true;
+  if(!esAdminU())return;const c=cabById(st.cab),R=plCalc(c);if(R.err)return;R.sel.x.dosis=R.nueva;st.dirtyCfg=true;
   renderMain();renderSave();toast(`${pn(R.sel.x.p)}: ${plD(R.ant)} → ${plD(R.nueva)} ${uDosis(R.sel.x.p)}. Revisa y pulsa Guardar`)});
 /* ---------- Mezclas: qué abonos se pueden echar juntos en el mismo bidón ----------
    Tabla de compatibilidad de fertilizantes (la del tablón de la finca, de Paloma Grupo Hortofrutícola): C compatibles,

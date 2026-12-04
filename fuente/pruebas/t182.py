@@ -1,7 +1,8 @@
 """v246: Receta → «Qué recibe la planta»: lo que lleva cada m³ de riego con la receta (ppm y mmol/L, de dónde viene), las cuentas
 paso a paso de cada producto y el simulador «Subir o bajar un nutriente», que recomienda el producto (potasio sin nitrógeno →
 sulfato potásico; fósforo con pH alto → ácido fosfórico), calcula la dosis nueva, los kg del depósito y lo que cambia de paso,
-y lo pasa a la receta sin guardar. No se puede bajar por debajo de 0."""
+y lo pasa a la receta sin guardar. No se puede bajar por debajo de 0.
+v247: de momento solo lo ve el administrador."""
 import asyncio, sys
 from playwright.async_api import async_playwright
 MOCK = open('mock-firebase.js').read()
@@ -55,9 +56,10 @@ async def main():
         res = await pg.text_content('[data-out="pl_res"]'); ok('→ 0 g/hL' in res and 'hasta 0' in res, res[:300])
         ok(await pg.locator('[data-plu="mmol"]').count() == 0, 'micros solo en ppm')
         # 6) un trabajador ve las cuentas pero no puede pasarlas a la receta
-        await pg.evaluate("NUBE.user.admin=false;NUBE.user.encargado=false;st.tab='receta';renderMain()"); await pg.wait_for_timeout(300)
-        ok(await pg.evaluate("esGestor()") is False, 'rol trabajador')
-        if await pg.locator('#pl_card').count():
-            ok(await pg.locator('[data-act="pl-aplicar"]').count() == 0 and 'Solo el encargado' in await pg.text_content('#pl_card'), 'trabajador')
+        # 6) v247: solo lo ve el administrador (ni el encargado ni el trabajador)
+        await pg.evaluate("NUBE.user.admin=false;NUBE.user.encargado=true;st.tab='receta';renderMain()"); await pg.wait_for_timeout(300)
+        ok(await pg.evaluate("esGestor()") is True and await pg.locator('#pl_card').count() == 0, 'el encargado no lo ve')
+        await pg.evaluate("NUBE.user.encargado=false;st.tab='receta';renderMain()"); await pg.wait_for_timeout(300)
+        ok(await pg.locator('#pl_card').count() == 0, 'el trabajador no lo ve')
         print('errs', errs)
 asyncio.run(main())
