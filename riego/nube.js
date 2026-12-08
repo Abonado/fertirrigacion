@@ -105,7 +105,7 @@ N.ready=()=>new Promise(res=>{let listo=false;
     if(!ok){mostrarSinAcceso(email);return}
     const inf=(acc&&acc.info&&acc.info[email])||{};let cache='';try{cache=localStorage.getItem('abono.nombre.'+email)||''}catch(e){}
     N.user={email,admin,nombre:inf.nombre||cache||email.split('@')[0],fincas:Array.isArray(inf.fincas)?inf.fincas:null,encargado:!!inf.encargado,areas:Array.isArray(inf.areas)?inf.areas:null,cabs:Array.isArray(inf.cabs)?inf.cabs:null};try{if(inf.nombre)localStorage.setItem('abono.nombre.'+email,inf.nombre)}catch(e){}N.acc=acc||null;N.db=DB;listo=true;
-    quitarCapa();res();if(sinRed)setTimeout(()=>aviso('Sin conexión con la nube: trabajas con lo guardado en este dispositivo'),600);if(admin)cargarAcc()})});
+    quitarCapa();res();if(sinRed)setTimeout(()=>aviso('Sin conexión con la nube: trabajas con lo guardado en este dispositivo'),600);if(admin)cargarAcc();else if(sinRed)reintentarAcceso()})});
 
 N.salir=()=>N.auth.signOut();
 
@@ -250,10 +250,14 @@ N.ia={nombre:()=>{if(!iaUrl())return 'Gemini';iaSondear();return iaProv()||'la I
     catch(e){console.error('IA',m,e);ult=iaCode(e);if(ult!=='ia_modelo')throw{code:ult}}}
   throw{code:ult||'ia_error'}}};
 
-window.addEventListener('online',()=>{if(N.user&&N.user.admin)cargarAcc()});
+window.addEventListener('online',()=>{if(!N.user)return;if(N.user.admin)cargarAcc();else refrescarAcceso()});
 /* Si el administrador cambia el nombre, se actualiza al volver a la app */
-document.addEventListener('visibilitychange',async()=>{if(document.hidden||!N.user)return;const a=await leerAcceso(true);if(!a)return;N.acc=a;const i=(a.info||{})[N.user.email];
+/* Vuelve a leer del servidor los permisos de esta persona (nombre, fincas, zonas, encargado). Se usa al volver a la app, al recuperar la red
+   y tras entrar con la nube lenta: sin esto, un encargado que entraba con más de 8 s de espera se quedaba de trabajador hasta recargar */
+async function refrescarAcceso(){if(!N.user)return false;const a=await leerAcceso(true);if(!a||!N.user)return false;N.acc=a;const i=(a.info||{})[N.user.email];
   if(i&&i.nombre&&i.nombre!==N.user.nombre){N.user.nombre=i.nombre;try{localStorage.setItem('abono.nombre.'+N.user.email,i.nombre);st.autor=i.nombre;renderMain()}catch(e){}}
-  const nf=i&&Array.isArray(i.fincas)?i.fincas:null,ne=!!(i&&i.encargado),na=i&&Array.isArray(i.areas)?i.areas:null,nz=i&&Array.isArray(i.cabs)?i.cabs:null;if(JSON.stringify(nf)!==JSON.stringify(N.user.fincas)||ne!==N.user.encargado||JSON.stringify(na)!==JSON.stringify(N.user.areas)||JSON.stringify(nz)!==JSON.stringify(N.user.cabs)){N.user.fincas=nf;N.user.encargado=ne;N.user.areas=na;N.user.cabs=nz;try{st.partes=null;permisosCambiados();loadPartes()}catch(e){}}});
+  const nf=i&&Array.isArray(i.fincas)?i.fincas:null,ne=!!(i&&i.encargado),na=i&&Array.isArray(i.areas)?i.areas:null,nz=i&&Array.isArray(i.cabs)?i.cabs:null;if(JSON.stringify(nf)!==JSON.stringify(N.user.fincas)||ne!==N.user.encargado||JSON.stringify(na)!==JSON.stringify(N.user.areas)||JSON.stringify(nz)!==JSON.stringify(N.user.cabs)){N.user.fincas=nf;N.user.encargado=ne;N.user.areas=na;N.user.cabs=nz;try{st.partes=null;permisosCambiados();loadPartes()}catch(e){}}return true}
+function reintentarAcceso(n){n=n||0;setTimeout(async()=>{if(!N.user||N.user.admin)return;const ok=await refrescarAcceso();if(!ok&&n<8)reintentarAcceso(n+1)},n<3?4000:15000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescarAcceso()});
 N.cargarAcc=cargarAcc;
 })();
