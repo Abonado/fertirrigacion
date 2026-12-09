@@ -13,7 +13,8 @@
     ],
     "inicio": "cuentas",
     "espe": true,
-    "parteCarpeta": true
+    "parteCarpeta": true,
+    "incaj": true
   },
   "carpeta": "riego"
 }

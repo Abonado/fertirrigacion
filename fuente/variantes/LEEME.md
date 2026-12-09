@@ -15,5 +15,6 @@ Construir una variante (desde `fuente/`):
 - `lite.tabs`: pestañas que se pueden abrir (las de `TABS` en el HTML). Los grupos del menú están en `GRUPOS_LITE`.
 - `lite.inicio`: pestaña de inicio.
 - `lite.espe`: activa «Abonos especiales» (dosis por hectárea × hectáreas) en Cuentas del día.
+- `lite.incaj`: activa «Ajustar el incremento» en Cuentas del día (en la app completa sale siempre).
 
 Sin `VARIANTE`, `python3 build.py` construye la app completa como siempre.

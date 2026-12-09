@@ -2580,7 +2580,7 @@ function vCuentas(){const c=cabById(st.cab);let h=banner()+`<div data-out="pend"
       <div data-out="lec_${b.id}">${lecturaHTML(b)}</div>
       <div class="row"><button class="btn" data-act="llenar-arriba" data-id="${b.id}">He llenado hasta arriba</button></div>
       <div data-out="t_${b.id}">${esSuelo(c)?sueloCuentas(b,c):tankDose(b,c)}</div></section>`}
-  if(!LITE&&!esSuelo(c)&&esAdminU())h+=incAjHTML(c);
+  if((!LITE||LITE.incaj)&&!esSuelo(c))h+=incAjHTML(c);
   if(LITE&&LITE.espe)h+=espeHTML(c);
   return h}
 /* ---------- Abonos especiales: cantidad por hectárea × hectáreas ----------
@@ -2630,14 +2630,16 @@ function tankDose(b,c){const shared=b.cabezales.length>1,cm=cmCab(b,c.id),L=litr
    · Si salen distintos (uno bajo y otro bien), el incremento solo no lo arregla: se reparten los venturis (cada depósito × deseada ÷ real,
      sin cambiar la suma) y el incremento se ajusta con la nueva media.
    No cuentan los depósitos que se han quedado vacíos (no han podido meter) ni los de ácido (los manda el pH). Es una aproximación: la CE no
-   sube exactamente en proporción al abono; se ajusta y se mira en las cuentas del día siguiente. Fase de pruebas: solo el administrador. */
+   sube exactamente en proporción al abono; se ajusta y se mira en las cuentas del día siguiente. La ven todos los que ven las cuentas (desde v252;
+   en las variantes, si su ficha lleva lite.incaj). Los venturis los guardan el administrador y los encargados (con la configuración); un regador
+   puede probar otros, pero solo en su pantalla. */
 st.incAj=st.incAj||{};
 const incR5=v=>Math.round(v*20)/20;
 /* Incremento de partida: el que se escriba aquí; si no, el «Incremento salida» de Drenaje de hoy o del último día apuntado */
 function incUlt(cab){const r=(st.reg.inc||{})[cab];if(r!=null)return{v:r,f:st.fecha};const h=(st.hist||[]).filter(x=>x&&x.fecha<st.fecha&&(x.inc||{})[cab]!=null).sort((a,b)=>a.fecha<b.fecha?1:-1)[0];return h?{v:h.inc[cab],f:h.fecha}:null}
 function incDeps(c){return bidonesDe(c.id).map(b=>{const rs=b.productos.filter(x=>x.dosis>0).map(x=>{const r=dosisReal(b,x,c.id);return r!=null?r/x.dosis:null}).filter(v=>v!=null),r=rs.length?esMedia(rs):null;
   const acido=b.reparto===false||['hno3','h3po4'].includes(b.principal);let n=null;try{n=nivel(b)}catch(e){}const vacio=!!(n&&n.rest!=null&&n.rest<=0.5);
-  const nv=Math.max(1,b.venturis||1),V0=((st.cfg.venturi||{})[c.id]||{})[b.id]||[],V=Array.from({length:nv},(_,i)=>V0[i]>0?V0[i]:null);
+  const nv=Math.max(1,b.venturis||1),V0=((st.incAj[c.id]||{}).V||{})[b.id]||((st.cfg.venturi||{})[c.id]||{})[b.id]||[],V=Array.from({length:nv},(_,i)=>V0[i]>0?V0[i]:null);
   return{b,r,acido,vacio,V,vOk:V.every(v=>v>0),cuenta:r!=null&&!acido&&!vacio}})}
 function incCalc(c){const D=incDeps(c),U=D.filter(d=>d.cuenta),a=st.incAj[c.id],I=a&&a.inc!=null?{v:a.inc,f:null,aqui:true}:incUlt(c.id),o={D,U,I};if(!U.length)return o;
   o.Rm=esMedia(U.map(d=>d.r));o.sp=Math.max(...U.map(d=>d.r))-Math.min(...U.map(d=>d.r));o.bien=Math.abs(o.Rm-1)<=0.05&&o.sp<=0.10;
@@ -2665,14 +2667,15 @@ function incResHTML(c){const o=incCalc(c),f2=v=>fmt(v,2);let h=`<div class="tbl"
   if(Math.abs(o.Rm-1)>0.20)h+=`<div class="note"><b>Más de un 20 % de diferencia.</b> Antes de tocar nada, mira que no haya un venturi o un filtro atascado, que ningún depósito se haya vaciado y que los cm y los m³ estén bien apuntados.</div>`;
   return h+`<div class="note">Es aproximado: la CE no sube justo en proporción al abono. Cámbialo en el equipo y mira las cuentas de mañana; si aún no sale clavado, vuelve a calcular.${o.I.aqui?'':o.I.f===st.fecha?' Incremento de partida: el «Incremento salida» de hoy (Drenaje).':` Incremento de partida: el apuntado el ${esc(fCorta(o.I.f))} en Drenaje.`}</div>`}
 function incAjHTML(c){const o=incCalc(c),a=st.incAj[c.id]||{},P=o.D.filter(d=>!d.acido),alerta=o.U.length&&!o.bien;
-  return `<section class="card${alerta?' incalerta':''}" id="incaj"><div><h3>Ajustar el incremento</h3><div class="sub">${esc(c.nombre)} · cuando el abono sale bajo o alto · pruebas: solo el administrador</div></div>
+  return `<section class="card${alerta?' incalerta':''}" id="incaj"><div><h3>Ajustar el incremento</h3><div class="sub">${esc(c.nombre)} · cuando el abono sale bajo o alto</div></div>
     <div class="frm"><div class="field"><label for="incaj_v">Incremento puesto en el equipo</label><div class="inp"><input id="incaj_v" data-incaj="inc" inputmode="decimal" autocomplete="off" placeholder="${o.I&&!o.I.aqui?esc(inVal(o.I.v)):''}" value="${a.inc!=null?esc(inVal(a.inc)):''}"><span class="u nt">mS/cm</span></div></div></div>
     <div data-out="incaj_res">${incResHTML(c)}</div>
     <div class="lbl" style="margin-top:12px">Venturis (solo hacen falta si un depósito sale distinto de los demás)</div>
     <div class="frm">${P.map(d=>d.V.map((v,i)=>`<div class="field"><label for="incv_${d.b.id}_${i}">Venturi ${esc(incNom(d.b).toLowerCase())}${d.V.length>1?' '+(i+1):''}</label><div class="inp sm"><input id="incv_${d.b.id}_${i}" data-incv="${d.b.id}|${i}" inputmode="decimal" autocomplete="off" value="${v!=null?esc(inVal(v)):''}"><span class="u">%</span></div></div>`).join('')).join('')}</div>
-    <div class="note">Pon el % de cada venturi como lo tiene el equipo. Se guardan con «Guardar receta y ajustes».</div></section>`}
-document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||st.tab!=='cuentas'||!esAdminU())return;const c=cabById(st.cab);if(!c)return;
+    <div class="note">Pon el % de cada venturi como lo tiene el equipo. ${esGestor()?'Se guardan con «Guardar receta y ajustes».':'Lo que cambies aquí solo sirve para tu cálculo: los venturis que se guardan los pone el encargado.'}</div></section>`}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||st.tab!=='cuentas')return;const c=cabById(st.cab);if(!c)return;
   if(t.dataset.incaj==='inc'){const v=num(t.value);st.incAj[c.id]={...(st.incAj[c.id]||{}),inc:v>0?v:null};softUpdate()}
+  else if(t.dataset.incv&&!esGestor()){const[bid,i]=t.dataset.incv.split('|'),v=num(t.value),a=st.incAj[c.id]={...(st.incAj[c.id]||{})},V=a.V={...(a.V||{})},b=bidonesDe(c.id).find(x=>x.id===bid),L=[...(V[bid]||((st.cfg.venturi||{})[c.id]||{})[bid]||Array(Math.max(1,(b&&b.venturis)||1)).fill(null))];L[+i]=v>0?v:null;V[bid]=L;softUpdate()}
   else if(t.dataset.incv){const[bid,i]=t.dataset.incv.split('|'),v=num(t.value),V=st.cfg.venturi={...(st.cfg.venturi||{})},C=V[c.id]={...(V[c.id]||{})},L=[...(C[bid]||[])];L[+i]=v>0?v:null;C[bid]=L;st.dirtyCfg=true;renderSave();softUpdate()}});
 
 /* ---------- Instalación y sensores ----------
@@ -9647,7 +9650,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v251';
+window.APP_V='abonado-v252';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;

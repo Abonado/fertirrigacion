@@ -1,4 +1,4 @@
-"""v250: Cuentas del día → «Ajustar el incremento» (solo el administrador, fase de pruebas).
+"""v250: Cuentas del día → «Ajustar el incremento». v252: la ven todos los que ven las cuentas (y la app de Paloma); los venturis los guarda el encargado.
 Con las desviaciones de cada depósito sale el incremento nuevo (actual × deseada ÷ real), sin contar los depósitos vacíos ni el ácido
 (lo manda el pH); si los depósitos salen distintos, reparte los venturis manteniendo la suma y ajusta el incremento. Casos reales de
 Juanjo: a 1,8 salía potásico −14 %, calcio −19 %, Microstep −12 % → 2,10; a 2,1 salió +2 % / −3 % con el Microstep vacío → no tocar."""
@@ -47,7 +47,14 @@ async def main():
         # 4) escribir el incremento a mano manda sobre el de Drenaje
         await pg.evaluate(PON + "({kno3:.9,ca:.9,fe:.9,hno3:1},[],1.8)"); await pg.fill('#incaj_v', '2'); await pg.wait_for_timeout(300)
         t = await pg.inner_text('#incaj'); ok('Pon el incremento a 2,20' in t, t)
-        # 5) quien no es administrador no la ve
-        r = await pg.evaluate("NUBE.user.admin=false;NUBE.user.encargado=true;renderMain();!!document.querySelector('#incaj')"); ok(not r, 'el encargado no la ve')
+        # 5) v252: la ven todos. El encargado guarda los venturis; el regador solo los prueba en su pantalla (no toca la configuración)
+        r = await pg.evaluate("NUBE.user.admin=false;NUBE.user.encargado=true;st.dirtyCfg=false;renderMain();!!document.querySelector('#incaj')"); ok(r, 'el encargado la ve')
+        r = await pg.evaluate("NUBE.user.encargado=false;st.cfg.venturi={};st.dirtyCfg=false;st.incAj={};renderMain();[!!document.querySelector('#incaj'),rolDe()]"); print('regador:', r); ok(r[0] and r[1] == 'trabajador', r)
+        await pg.evaluate(PON + "({kno3:1.02,ca:.80,fe:1,hno3:1},[],2.1)")
+        for pr, bid, n in ids:
+            for i in range(n): await pg.fill(f'#incv_{bid}_{i}', str(val[pr][i])); await pg.wait_for_timeout(80)
+        t = await pg.inner_text('#incaj'); print('--- regador\n' + t)
+        r = await pg.evaluate("[st.dirtyCfg,JSON.stringify(st.cfg.venturi),incCalc(cabById('gas')).incV]"); print(r)
+        ok(r[0] is False and r[1] == '{}' and r[2] == 2.2 and 'Incremento: 2,20' in t and 'solo sirve para tu cálculo' in t, r)
         print('errs', errs); await b.close(); sys.exit(1 if errs else 0)
 asyncio.run(main())
