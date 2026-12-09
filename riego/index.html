@@ -274,9 +274,11 @@ td.u{color:var(--muted);font-size:12px}
 .chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
 
 .savebar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--navy);color:var(--bg);padding-bottom:env(safe-area-inset-bottom,0px)}
-.savebar .wrap{padding-block:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.savebar .btn{border-color:transparent}
-.savebar .msg{font-size:14px}
+.savebar .wrap{padding-block:5px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.savebar .btn{border-color:transparent;padding:7px 14px;font-size:14px}
+.savebar .msg{font-size:13px}
+/* Encima del menú de abajo, la barra de guardar va pegada a él y fina: el hueco del borde del iPhone ya lo lleva el menú */
+@media (max-width:899px){body.conbn .savebar{padding-bottom:0}}
 .afb{padding:12px 0;border-top:1px solid var(--line)}.afb:first-of-type{border-top:0}.afh small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.afp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:8px}.afq label{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--muted)}.afq .inp input{width:100%;min-width:0}.afq.fuera .inp{border-color:#c0392b;background:#fbeceb}.afq.fuera .inp input{color:#b03a2e;font-weight:700}.afq .afc{display:none;font-size:12px;margin-top:4px;color:var(--ink)}.afq.fuera .afc{display:flex}.afr{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.afcam{width:100%;font-weight:700;font-size:13px}.afcam.bad{color:#b03a2e}.afcam.ok{color:#1e7a4c}.afap{width:100%}.afsum{gap:6px;flex-wrap:wrap}@media (max-width:640px){.afp{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .insvg{cursor:pointer}.insvg.inpon{cursor:crosshair}.insvg .inel.sel circle{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}.indot{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 4px;border-radius:13px;color:#fff;font-size:11px;font-weight:800;margin-right:8px;vertical-align:middle;letter-spacing:0}.indot.sm{min-width:20px;height:20px;font-size:9.5px;margin-right:5px}.insw{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}.inley{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--muted)}.inley span{display:inline-flex;align-items:center}.inley i{width:14px;height:14px;border-radius:4px;display:inline-block;margin-right:5px}.inpt{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(220px,2fr) minmax(170px,1.2fr);gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.inrow{gap:8px;flex-wrap:wrap;align-items:center}.inrow .inp{width:110px}.ult{font-size:12px;color:var(--muted)}.inrg{display:flex;gap:6px;align-items:center}.inrg .inp{width:76px}.inpn .inp input{width:100%}.insec{margin-top:10px}.insech{display:flex;align-items:center;font-size:15px;margin-bottom:4px}.lnk{background:none;border:0;padding:4px 0;display:inline-flex;align-items:center;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-align:left}@media (max-width:640px){.inpt{grid-template-columns:1fr}.inrg .inp{width:90px}}
 .infwrap #infsvg{max-height:74vh}.infwrap .mapin{text-align:center}.inback{font-size:13px;color:var(--muted);margin-bottom:4px}.infbtns{flex-wrap:wrap;gap:8px;margin-top:10px}#infsvg .infcab{cursor:pointer}#infsvg .infcab:hover polygon{fill-opacity:.8}.ininc{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.ininc .lnk{display:flex;gap:6px;font-weight:500;text-transform:none}.inbd{flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.insec .insech h3{margin:0}.insec .lbl{margin-top:12px}.inpn small{display:block;color:var(--muted);font-size:11.5px}
@@ -876,7 +878,7 @@ body.scrolled .top{box-shadow:0 8px 18px -12px rgba(15,30,40,.4)}
 .ajv-t{flex:1;min-width:0;display:grid;gap:2px}.ajv-k{font-size:.72rem;font-weight:800;letter-spacing:.06em;opacity:.85}.ajv-t b{font-size:1.15rem;line-height:1.2}.ajv.on small{color:#e3f6eb}.ajv-h{font-size:.8rem;opacity:.85;flex:none}
 .ajv-bar{height:6px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:4px}.ajv-bar i{display:block;height:100%;background:#fff;border-radius:4px}
 @media (prefers-reduced-motion:reduce){.ajv.on .ajv-dot{animation:none}}.ajr-cola{color:#8a5a00}.ajr-av{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;display:grid;gap:6px}.ajr-big small.ok{color:#2f7a52;font-weight:600}.ajr-big small.bad{color:#b3261e;font-weight:600}
-body.teclado .bnav,body.teclado .agbtn{display:none!important}body.teclado.conbn .savebar{bottom:0}
+body.teclado .bnav,body.teclado .agbtn,body.teclado .savebar{display:none!important}body.teclado.conbn .savebar{bottom:0}
 .bnav,.savebar,.agbtn{translate:0 var(--vvfix,0px)}
 
 .cc-ch{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.cc-ch .chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -7264,17 +7266,19 @@ async function recargarApp(){const b=$('#recargar');if((st.dirtyReg||st.dirtyCfg
   st.dirtyReg=false;st.dirtyCfg=false;location.reload()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#recargar');if(b)recargarApp()});
 /* iPhone: Safari a veces deja lo fijo de abajo (menú, barra de guardar, AGRO) a media pantalla (al cerrar el teclado, al volver a la app, tras el dictado…).
-   Con el teclado abierto se esconden el menú y AGRO. Además se MIDE dónde está de verdad lo que va pegado abajo (una marca invisible fija con bottom:0)
+   Con el teclado abierto se esconden el menú, la barra de guardar y AGRO (al cerrarlo vuelven abajo). Además se MIDE dónde está de verdad lo que va pegado abajo (una marca invisible fija con bottom:0)
    y se compara con el borde inferior de la parte visible: si no cuadra, se baja (o sube) a su sitio. Se vuelve a medir al volver a la app, al tocar/desplazar
    y cada segundo, así que no depende de que Safari avise. */
-(function(){const vv=window.visualViewport,esCampo=e=>!!e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)&&!/^(checkbox|radio|button|submit|range|color|file)$/i.test(e.type||'');
+(function(){const esIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),vv=window.visualViewport,esCampo=e=>!!e&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)&&!/^(checkbox|radio|button|submit|range|color|file)$/i.test(e.type||'');
   let sonda=null,pend=null,puesto=0;
   const mide=()=>{if(!vv||(vv.scale&&Math.abs(vv.scale-1)>.02))return null;
     if(!sonda){sonda=document.createElement('div');sonda.id='fixsonda';sonda.setAttribute('aria-hidden','true');sonda.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:1px;visibility:hidden;pointer-events:none';document.body.appendChild(sonda)}
     const d=Math.round(vv.offsetTop+vv.height-sonda.getBoundingClientRect().bottom);return Math.abs(d)>1&&Math.abs(d)<700?d:0};
   const aj=()=>{const b=document.body;if(!b)return;const foco=esCampo(document.activeElement);let gap=0,fix=0;
     if(vv){const vis=vv.height+vv.offsetTop;gap=window.innerHeight-vis;fix=!foco&&vis-window.innerHeight>1?Math.round(vis-window.innerHeight):0}
-    b.classList.toggle('teclado',foco&&gap>120);
+    /* Teclado abierto: en el iPhone, siempre que se escribe en un campo (Safari mueve la parte visible y «gap» puede salir pequeño);
+       en el resto, si la parte visible es bastante más baja que la pantalla */
+    const alto=vv?window.innerHeight-vv.height:0;b.classList.toggle('teclado',foco&&(esIOS||gap>120||alto>120));
     if(!foco&&!fix){const m=mide();if(m){const t=Date.now();if(pend&&Math.abs(pend.v-m)<=2&&t-pend.t>=250)fix=m;else{if(!pend||Math.abs(pend.v-m)>2)pend={v:m,t};setTimeout(aj,300);fix=puesto}}else pend=null}
     puesto=fix;document.documentElement.style.setProperty('--vvfix',fix+'px')};
   window.ajustaFijos=aj;
@@ -9644,7 +9648,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v250-paloma-riego';
+window.APP_V='abonado-v251-paloma-riego';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;

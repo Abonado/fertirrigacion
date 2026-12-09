@@ -1,5 +1,6 @@
 """iPhone: con el teclado abierto se esconden el menú de abajo y AGRO; al cerrarlo, si Safari deja la parte visible más grande que la que usa
-para lo fijo (el fallo de «la barra se queda a media pantalla»), el menú, la barra de guardar y AGRO se bajan a su sitio."""
+para lo fijo (el fallo de «la barra se queda a media pantalla»), el menú, la barra de guardar y AGRO se bajan a su sitio.
+v251: la barra de guardar también se esconde con el teclado, va pegada encima del menú y más fina."""
 import asyncio, sys
 from playwright.async_api import async_playwright
 MOCK = open('mock-firebase.js').read()
@@ -19,11 +20,21 @@ async def main():
         await pg.fill('#nb_em', 'juanjo.serrano3@gmail.com'); await pg.fill('#nb_pw', 'admin123'); await pg.click('#nb_go'); await pg.wait_for_timeout(3500)
         await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='gas';st.tab='drenaje';renderAll()"); await pg.wait_for_timeout(400)
         assert await pg.locator('#grupos').is_visible()
+        # v251: la barra de guardar va justo encima del menú, fina y sin el hueco del borde del iPhone
+        await pg.fill('#main input[inputmode="decimal"]', '5'); await pg.evaluate("document.activeElement.blur()"); await pg.wait_for_timeout(300)
+        g = await pg.evaluate("(()=>{const s=document.getElementById('savebar').getBoundingClientRect(),n=document.getElementById('grupos').getBoundingClientRect();return[Math.round(s.bottom-n.top),Math.round(s.height)]})()")
+        print('barra de guardar: separación con el menú', g[0], 'alto', g[1]); assert abs(g[0]) <= 1 and g[1] <= 56, g
         # se abre el teclado: la parte visible baja 300 px
         await pg.focus('#main input[inputmode="decimal"]')
         await pg.evaluate("window._vv.height=544;window._vv.dispatchEvent(new Event('resize'))"); await pg.wait_for_timeout(450)
         assert await pg.evaluate("document.body.classList.contains('teclado')"), 'con teclado'
         assert await pg.locator('#grupos').is_hidden() and await pg.locator('#agbtn').is_hidden(), 'el menú y AGRO se esconden con el teclado'
+        # v251: la barra de guardar también se esconde mientras se escribe
+        assert await pg.locator('#savebar').is_hidden(), 'la barra de guardar se esconde con el teclado'
+        # v251: Safari desplaza la parte visible hasta el campo (offsetTop): sigue contando como teclado abierto
+        await pg.evaluate("window._vv.offsetTop=280;window._vv.dispatchEvent(new Event('scroll'))"); await pg.wait_for_timeout(450)
+        assert await pg.evaluate("document.body.classList.contains('teclado')"), 'con teclado y la parte visible desplazada'
+        await pg.evaluate("window._vv.offsetTop=0")
         # se cierra el teclado pero Safari se queda con lo fijo 300 px más arriba (la parte visible es más grande que la que usa)
         await pg.evaluate("Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>544});window._vv.height=844;document.activeElement.blur()"); await pg.wait_for_timeout(700)
         assert not await pg.evaluate("document.body.classList.contains('teclado')")
