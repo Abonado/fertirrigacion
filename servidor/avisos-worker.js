@@ -9,7 +9,9 @@
 const PROYECTO = 'fertirrigacion-cabezales';
 const ORIGENES = ['https://abonado.github.io', 'https://agrofly-abonado.pages.dev', 'https://agro-fly.netlify.app'];
 // Copia de la app en Cloudflare Pages (agrofly-abonado.pages.dev y sus vistas previas) mientras GitHub no vuelva
-const okOrigen = o => ORIGENES.includes(o) || /^https:\/\/([a-z0-9-]+\.)?agrofly-abonado(-[a-z0-9]+)?\.pages\.dev$/.test(o || '');
+// Dominio propio (dic 2026): fieldanddata.com y sus subdominios (app., y uno por cliente: paloma., …)
+const okOrigen = o => ORIGENES.includes(o) || /^https:\/\/([a-z0-9-]+\.)?agrofly-abonado(-[a-z0-9]+)?\.pages\.dev$/.test(o || '')
+  || /^https:\/\/([a-z0-9-]+\.)?fieldanddata\.com$/.test(o || '');
 const SUB_VAPID = 'https://abonado.github.io/fertirrigacion/';
 const VAPID_PUBLICA = 'BH8Jm5HP_bXDhFs4e9_lwXiJ7n9YcmHtWzkjqKSx15ySOHDuYFgU2NXji0kaft9Orq4aOHqCYnoLveltvsOcc0I';
 const VAPID_PRIVADA_EN_CODIGO = '';   // la clave privada; también vale como secreto VAPID_PRIVADA

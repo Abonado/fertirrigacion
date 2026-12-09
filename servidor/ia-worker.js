@@ -19,7 +19,9 @@
 const PROYECTO = 'fertirrigacion-cabezales';           // proyecto de Firebase
 const ORIGENES = ['https://abonado.github.io', 'https://agrofly-abonado.pages.dev', 'https://agro-fly.netlify.app'];          // desde dónde se puede usar
 // Copia de la app en Cloudflare Pages (agrofly-abonado.pages.dev y sus vistas previas) mientras GitHub no vuelva
-const okOrigen = o => ORIGENES.includes(o) || /^https:\/\/([a-z0-9-]+\.)?agrofly-abonado(-[a-z0-9]+)?\.pages\.dev$/.test(o || '');
+// Dominio propio (dic 2026): fieldanddata.com y sus subdominios (app., y uno por cliente: paloma., …)
+const okOrigen = o => ORIGENES.includes(o) || /^https:\/\/([a-z0-9-]+\.)?agrofly-abonado(-[a-z0-9]+)?\.pages\.dev$/.test(o || '')
+  || /^https:\/\/([a-z0-9-]+\.)?fieldanddata\.com$/.test(o || '');
 const MODELO = 'claude-haiku-5-5';          // solo texto: barato y suficiente
 const MODELO_FOTOS = 'claude-sonnet-5-5';   // con fotos: aquí sí compensa el modelo bueno
 const MODELO_RAPIDO = 'claude-haiku-5-5';
