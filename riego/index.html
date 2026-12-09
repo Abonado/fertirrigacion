@@ -119,6 +119,7 @@ h1{font-size:28px;line-height:1;color:var(--navy);font-weight:700}
 .plr{list-style:none;margin:0;padding:0;display:grid;gap:8px}.plr li{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:10px 12px;display:grid;gap:4px}
 .plh{display:flex;align-items:center;gap:8px}.plh i{width:12px;height:12px;border-radius:50%;background:var(--c)}.plh b{flex:1;font-size:15px}.plh em{font-style:normal;font-size:11px;font-weight:800;color:var(--c);letter-spacing:.05em}
 .plr span{font-size:13px}.plr .plp{font-weight:700;color:var(--ink)}.plr small{font-size:12.5px;color:var(--muted);line-height:1.4}
+.rgd{display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--c);vertical-align:middle}.rgsum th,.rgsum td{text-align:center}.rgsum th:first-child,.rgsum td:first-child{text-align:left}.rgrow{cursor:pointer}.rgrow.on td{background:rgba(46,139,87,.12)}.rgtx{text-transform:none}.rgwhy{font-size:12px;color:var(--muted);text-transform:none}.rgwhy summary{cursor:pointer;font-weight:700}.rgwhy div{margin-top:3px;line-height:1.4}.rglist{display:grid;gap:8px}.rgobs{display:grid;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.rgrev{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:4px 0}
 .esajb{all:unset;cursor:pointer;display:grid;gap:2px;width:100%}.esajb h3::after{content:' ▾';font-size:.8em}.esajb[aria-expanded="true"] h3::after{content:' ▴'}
 .ajg{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
 .ajh{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer}.ajh:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
@@ -1140,7 +1141,7 @@ function kgDia(cab){const o={};for(const b of bidonesDe(cab)){const L=litros(b,c
 function dosisPrincipales(cab){const out={};for(const b of bidonesDe(cab)){const x=b.productos.find(p=>p.p===b.principal);if(!x||!x.dosis)continue;out[b.id]={real:dosisReal(b,x,cab),des:x.dosis}}return out}
 
 /* ---------- Vistas ---------- */
-const TABS=[['hoy','Hoy'],['mas','Más'],['choy','Hoy'],['cmas','Más'],['ccamp','Campaña'],['notas','Mis notas'],['cnotas','Mis notas'],['cuentas','Cuentas del día'],['cmbid','CM de bidones'],['drenaje','Drenaje'],['rellenar','Rellenar depósito'],['receta','Receta'],['aforo','Cálculo del aforo'],['instal','Mapa de la finca'],['planriego','Planos de riego'],['diseno','Diseño a mano'],['estres','Clima y estrés'],['plagas','Plagas'],['solucion','Solución nutritiva'],['parte','Parte diario'],['partes','Partes recibidos'],['global','Datos totales'],['ubic','Fichar y ubicación'],['cubic','Fichar y ubicación'],['mapa','Mapa de naves'],['vivo','Finca en vivo'],['cvivo','Finca en vivo'],['tareas','Tareas'],['almacen','Almacén'],['material','Material'],['montaje','Montaje con IA'],['cultivo','Crecimiento'],['historial','Historial'],['graficas','Gráficas'],['informe','Informe'],['cuaderno','Cuaderno de explotación'],['diagnostico','IA incidencias'],['chatia','Asistente IA'],['mensajes','Mensajes'],['consultas','Consultas al técnico'],['casist','Asistencia'],['cincid','Incidencias'],['ctareas','Tareas'],['otrat','Tratamientos'],['cotrat','Tratamientos'],['corend','Rendimiento'],['coparte','Parte del día'],['cmensajes','Mensajes'],['ctiempo','Tiempo'],['cajustes','Ajustes'],['cogente','Collas y gente'],['qrtaller','Entrada al taller'],['cqrtaller','Entrada al taller'],['tiempo','Tiempo'],['climanv','Clima de las naves'],['m3mes','M³ del mes'],['ajriego','Ajuste del riego'],['calcriego','Calculadora de riego'],['satelite','Satélite'],['ajustes','Ajustes'],['estructura','Fincas y cabezales'],['catalogo','Catálogo'],['taller','Taller de sensores'],['robolab','RoboLab XXI'],['aparatos','Mis aparatos'],['cajon','Cajón y compra']];
+const TABS=[['hoy','Hoy'],['mas','Más'],['choy','Hoy'],['cmas','Más'],['ccamp','Campaña'],['notas','Mis notas'],['cnotas','Mis notas'],['cuentas','Cuentas del día'],['cmbid','CM de bidones'],['drenaje','Drenaje'],['rellenar','Rellenar depósito'],['receta','Receta'],['aforo','Cálculo del aforo'],['instal','Mapa de la finca'],['planriego','Planos de riego'],['diseno','Diseño a mano'],['estres','Clima y estrés'],['plagas','Plagas'],['riesgo','Riesgo de plagas'],['solucion','Solución nutritiva'],['parte','Parte diario'],['partes','Partes recibidos'],['global','Datos totales'],['ubic','Fichar y ubicación'],['cubic','Fichar y ubicación'],['mapa','Mapa de naves'],['vivo','Finca en vivo'],['cvivo','Finca en vivo'],['tareas','Tareas'],['almacen','Almacén'],['material','Material'],['montaje','Montaje con IA'],['cultivo','Crecimiento'],['historial','Historial'],['graficas','Gráficas'],['informe','Informe'],['cuaderno','Cuaderno de explotación'],['diagnostico','IA incidencias'],['chatia','Asistente IA'],['mensajes','Mensajes'],['consultas','Consultas al técnico'],['casist','Asistencia'],['cincid','Incidencias'],['ctareas','Tareas'],['otrat','Tratamientos'],['cotrat','Tratamientos'],['corend','Rendimiento'],['coparte','Parte del día'],['cmensajes','Mensajes'],['ctiempo','Tiempo'],['cajustes','Ajustes'],['cogente','Collas y gente'],['qrtaller','Entrada al taller'],['cqrtaller','Entrada al taller'],['tiempo','Tiempo'],['climanv','Clima de las naves'],['m3mes','M³ del mes'],['ajriego','Ajuste del riego'],['calcriego','Calculadora de riego'],['satelite','Satélite'],['ajustes','Ajustes'],['estructura','Fincas y cabezales'],['catalogo','Catálogo'],['taller','Taller de sensores'],['robolab','RoboLab XXI'],['aparatos','Mis aparatos'],['cajon','Cajón y compra']];
 /* ---------- Fincas ---------- */
 /* Qué fincas ve cada persona (lo decide el administrador en Ajustes) */
 /* …y qué zonas (cabezales) de cada finca: si de una finca no tiene ninguna elegida, ve todas las de esa finca */
@@ -1286,7 +1287,7 @@ function navGuarda(){try{const raiz=!$('#fincas').hidden&&st.ov==='fincas';if(ra
 window.addEventListener('popstate',()=>{try{if(volver())navGuarda()}catch(e){console.warn('atrás',e)}});
 /* Menú en 5 apartados */
 const IC_HOY='<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',IC_MAS='<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>';
-const GRUPOS_RIEGO=[{id:'hoy',n:'Hoy',tabs:['hoy'],ic:IC_HOY},{id:'riego',n:'Riego',tabs:['cuentas','cmbid','drenaje','ajriego','calcriego','rellenar','receta','aforo','instal','planriego','diseno','mapa','vivo','estres','plagas','solucion','parte','partes','global'],ic:'<path d="M12 3c3 4 6 7.2 6 10.5A6 6 0 0 1 6 13.5C6 10.2 9 7 12 3z"/>'},
+const GRUPOS_RIEGO=[{id:'hoy',n:'Hoy',tabs:['hoy'],ic:IC_HOY},{id:'riego',n:'Riego',tabs:['cuentas','cmbid','drenaje','ajriego','calcriego','rellenar','receta','aforo','instal','planriego','diseno','mapa','vivo','estres','plagas','riesgo','solucion','parte','partes','global'],ic:'<path d="M12 3c3 4 6 7.2 6 10.5A6 6 0 0 1 6 13.5C6 10.2 9 7 12 3z"/>'},
   {id:'equipo',n:'Equipo',tabs:['tareas','otrat','mensajes','consultas','ubic','qrtaller'],ic:'<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.4c2.6-.3 4.6 1.3 5 4.1"/>'},
   {id:'almacen',n:'Almacén',tabs:['almacen','material','montaje'],ic:'<path d="M3.5 8.5 12 4l8.5 4.5V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M8 20v-6h8v6M8 17h8"/>'},
   {id:'datos',n:'Datos',tabs:['m3mes','climanv','cultivo','historial','graficas','informe','cuaderno','diagnostico','chatia','tiempo','satelite'],ic:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'},
@@ -1313,9 +1314,9 @@ const GRUPOS_LITE=[{id:'cuentas',n:'Cuentas',tabs:['cuentas'],ic:IC_CUE},{id:'re
 const areaDe=t=>LITE?'riego':CAMPO.has(t)?'campo':'riego';
 function gruposAct(){if(LITE)return GRUPOS_LITE.filter(g=>g.tabs.some(tabPermitida));if(areaDe(st.tab)!=='campo')return GRUPOS_RIEGO.filter(g=>g.id!=='lab'||tabPermitida('taller'));const G=GRUPOS_CAMPO.filter(g=>g.tabs.some(tabPermitida));return G.length?G:[GRUPOS_CAMPO[0]]}
 /* Mapa de la finca: incidencias, en vivo e instalación en una sola pantalla */
-const MF_VISTAS=['mapa','vivo','instal','planriego','diseno','estres','plagas'];
+const MF_VISTAS=['mapa','vivo','instal','planriego','diseno','estres','plagas','riesgo'];
 function mfHead(){const n=(()=>{try{return incAbiertas().filter(i=>i.cab===st.cab).length}catch(e){return 0}})(),a=(()=>{try{return inAlertas(st.cab)}catch(e){return 0}})();
-  return `<div data-out="mfsel">${plzBanner(((fincaAct()||{}).cabezales||[]).length?fincaAct().cabezales:[st.cab])}<div class="mfsel" role="tablist" aria-label="Mapa de la finca">${[['mapa','Incidencias',n],['vivo','En vivo',0],['instal','Instalación',a],['planriego','Planos de riego',0],['diseno','Diseño a mano',0],['estres','Clima y estrés',(()=>{try{return esZonas(st.cab).zs.filter(z=>{const R=esCalc(esDato(st.cab,z.k),esU());return R&&R.niv===2}).length}catch(e){return 0}})()],['plagas','Plagas',(()=>{try{return esZonas(st.cab).zs.filter(z=>plMax(st.cab,z)===2).length}catch(e){return 0}})()]].filter(([k])=>tabPermitida(k)).map(([k,t,c])=>`<button class="mfb" role="tab" data-tab="${k}" aria-selected="${st.tab===k}">${t}${c?`<i>${c}</i>`:''}</button>`).join('')}</div></div>`}
+  return `<div data-out="mfsel">${plzBanner(((fincaAct()||{}).cabezales||[]).length?fincaAct().cabezales:[st.cab])}<div class="mfsel" role="tablist" aria-label="Mapa de la finca">${[['mapa','Incidencias',n],['vivo','En vivo',0],['instal','Instalación',a],['planriego','Planos de riego',0],['diseno','Diseño a mano',0],['estres','Clima y estrés',(()=>{try{return esZonas(st.cab).zs.filter(z=>{const R=esCalc(esDato(st.cab,z.k),esU());return R&&R.niv===2}).length}catch(e){return 0}})()],['plagas','Plagas',(()=>{try{return esZonas(st.cab).zs.filter(z=>plMax(st.cab,z)===2).length}catch(e){return 0}})()],['riesgo','Riesgo',((st.rg&&st.rg.rojos)||{})[st.cab]||0]].filter(([k])=>tabPermitida(k)).map(([k,t,c])=>`<button class="mfb" role="tab" data-tab="${k}" aria-selected="${st.tab===k}">${t}${c?`<i>${c}</i>`:''}</button>`).join('')}</div></div>`}
 const grupoDe=tab=>{const G=gruposAct();return G.find(g=>g.tabs.includes(tab))||G[0]};
 st.ultTab=st.ultTab||{};
 function insignias(){const n={};try{n.riego=depsBajos().length}catch(e){}try{if(ptRevisa()&&st.partes)n.riego=(n.riego||0)+ptPend().length}catch(e){}
@@ -3212,7 +3213,7 @@ function vHistorial(){if(st.hist===null){loadHist();return '<div class="card"><d
   return h+`</section>`}
 let histLoading=false;
 async function loadHist(){if(histLoading)return;histLoading=true;await loadHist_();histLoading=false;refreshTab();almAutoLimpia()}
-function refreshTab(){spRes();try{renderGrupos()}catch(e){}if(!$('#fincas').hidden)renderFincas();avisosLlenado();if(['historial','graficas','almacen','informe','rellenar','cultivo'].includes(st.tab))renderMain();else if(st.tab==='cuentas')softUpdate()}
+function refreshTab(){spRes();try{renderGrupos()}catch(e){}if(!$('#fincas').hidden)renderFincas();avisosLlenado();if(['historial','graficas','almacen','informe','rellenar','cultivo','riesgo'].includes(st.tab))renderMain();else if(st.tab==='cuentas')softUpdate()}
 async function loadHist_(){try{const[a,b]=await Promise.all([Store.listRegs(),Store.listCambios()]);st.hist=a;st.cambios=b}catch(e){st.hist=[];st.cambios=[];toast('No se pudo leer el historial')}}
 
 /* ---------- Adjuntos (fotos y archivos) ---------- */
@@ -3345,7 +3346,7 @@ const rolDe=()=>{const u=window.NUBE&&NUBE.user;if(!window.NUBE)return 'admin';i
 const esGestor=()=>rolDe()!=='trabajador';
 const ROL_TXT={admin:'Administrador',encargado:'Encargado',trabajador:'Trabajador'};
 const SOLO_GESTOR=new Set(['graficas','informe','cuaderno','global']);
-function tabPermitida(k){if(LITE){if(k==='estructura')return esAdminU();if(k==='ajustes')return esGestor();if(!LITE.tabs.includes(k))return false}if(k==='consultas')return esAdminU()&&veRiego();if(k==='diseno')return veRiego()&&esAdminU();if(k==='planriego')return veRiego()&&prHay();if(!CAMPO.has(k)&&!veRiego())return false;if(k==='partes')return puedePartes();if(['casist','cincid','ctareas','corend','coparte','cmensajes'].includes(k))return puedeCollas();if(k==='cogente')return esGestor()&&veCampo();if(k==='ctiempo'||k==='cajustes'||k==='cubic'||k==='cqrtaller'||k==='cvivo'||k==='choy'||k==='cmas'||k==='ccamp')return veCampo();if(k==='estructura')return esAdminU();if(SOLO_GESTOR.has(k))return esGestor();return true}
+function tabPermitida(k){if(LITE){if(k==='estructura')return esAdminU();if(k==='ajustes')return esGestor();if(!LITE.tabs.includes(k))return false}if(k==='riesgo')return esAdminU()&&veRiego();if(k==='consultas')return esAdminU()&&veRiego();if(k==='diseno')return veRiego()&&esAdminU();if(k==='planriego')return veRiego()&&prHay();if(!CAMPO.has(k)&&!veRiego())return false;if(k==='partes')return puedePartes();if(['casist','cincid','ctareas','corend','coparte','cmensajes'].includes(k))return puedeCollas();if(k==='cogente')return esGestor()&&veCampo();if(k==='ctiempo'||k==='cajustes'||k==='cubic'||k==='cqrtaller'||k==='cvivo'||k==='choy'||k==='cmas'||k==='ccamp')return veCampo();if(k==='estructura')return esAdminU();if(SOLO_GESTOR.has(k))return esGestor();return true}
 let mLoading=false;
 async function loadMat(){if(mLoading)return;mLoading=true;try{st.mat=await Store.listCol('material',1000)}catch(e){st.mat=st.mat||[]}mLoading=false;renderGrupos();avisosMat();spRes();if(!$('#fincas').hidden)renderFincas();if(st.tab==='material')renderMain()}
 const mVisible=m=>!restringido()||m.pideEmail===miEmail()||m.para===miEmail()||(fincasVis().some(f=>f.id===m.finca)&&cabOk(m.cab));
@@ -4398,6 +4399,275 @@ document.addEventListener('click',e=>{if(st.tab!=='plagas')return;const g=e.targ
   const a=e.target.closest&&e.target.closest('[data-plara]');if(a){const i=+a.dataset.plara;plPon(st.cab,st.es.z,d=>{if(d.ara===i)delete d.ara;else d.ara=i});renderMain();renderSave();return}
   const l=e.target.closest&&e.target.closest('[data-plrl]');if(l){const v=l.dataset.plrl;plPon(st.cab,st.es.z,d=>{if(v==='')delete d.rl;else d.rl=+v});renderMain();renderSave();return}
   const b=e.target.closest&&e.target.closest('[data-plact]');if(b&&b.dataset.plact==='aj'){st.pl.aj=!st.pl.aj;renderMain()}});
+/* ---------- Riesgo de plagas y enfermedades por sector · FASE DE PRUEBAS: solo lo ve el administrador ----------
+   Por cada sector dice qué factores favorecen cada problema con: el clima por hora del uCrop (media de los compartimentos de sus naves;
+   si no hay, lo apuntado a mano en Clima y estrés), el riego (drenaje y CE de drenaje frente al objetivo de Ajuste del riego y de la
+   Calculadora), la receta (relación N/K/Ca), los datos fijos del sector (plantación, sustrato) y las trampas apuntadas en «Plagas».
+   No diagnostica y no recomienda productos (Gestión Integrada de Plagas, RD 1311/2012): solo qué revisar, medidas culturales, control
+   biológico y, con riesgo alto, consultar con el técnico. Cada día se guarda en «riesgo» (cabezal_fecha) lo que salió en cada sector, con
+   la regla y los datos que lo dispararon y su clima por hora: así hay histórico y, al final de la campaña, se comparan los avisos con lo
+   que se vio en campo (incidencias y «¿se vio?») para ajustar los umbrales de cada finca. */
+const RG_DEF={hrAlta:90,botH:6,botHRojo:9,botTmin:15,botTmax:25,botDpv:.3,milH:6,milHRojo:10,milTmin:10,milTmax:25,oiTmin:20,oiTmax:30,oiHr:70,oiDias:3,oiDiasRojo:5,
+  araT:29,araHr:50,araDias:2,araDiasRojo:4,mbTmin:25,mbTmax:30,mbDias:3,mbAm:20,mbRojo:60,triAm:15,triRojo:40,tutaBase:7.8,tutaGen:478,tutaAm:1,tutaRojo:30,
+  raizMargen:5,raizDias:3,raizDiasRojo:5,nubPct:60,ceMargen:1000,dpvAlto:1.5,dpvDias:3,dpvDiasRojo:5,nkMax:.8,nMax:220};
+const RG_CAMPOS=[['Humedad alta',[['hrAlta','Humedad alta: por encima de','%']]],
+  ['Botritis',[['botH','Horas seguidas de noche (medio)','h'],['botHRojo','Horas seguidas (alto)','h'],['botTmin','Temperatura desde','°C'],['botTmax','Temperatura hasta','°C'],['botDpv','Sube si el DPV medio baja de','kPa']]],
+  ['Mildiu',[['milH','Horas seguidas de noche (medio)','h'],['milHRojo','Horas seguidas (alto)','h'],['milTmin','Temperatura desde','°C'],['milTmax','Temperatura hasta','°C']]],
+  ['Oídio',[['oiTmin','Temperatura de día desde','°C'],['oiTmax','Temperatura de día hasta','°C'],['oiHr','Humedad de día por debajo de','%'],['oiDias','Días secos seguidos (medio)','días'],['oiDiasRojo','Días secos seguidos (alto)','días']]],
+  ['Araña roja',[['araT','Máxima por encima de','°C'],['araHr','Humedad de día por debajo de','%'],['araDias','Días seguidos (medio)','días'],['araDiasRojo','Días seguidos (alto)','días']]],
+  ['Mosca blanca y trips',[['mbTmin','Temperatura de día desde','°C'],['mbTmax','Temperatura de día hasta','°C'],['mbDias','Días así en la última semana','días'],['mbAm','Mosca blanca: medio desde','por placa'],['mbRojo','Mosca blanca: alto desde','por placa'],['triAm','Trips: medio desde','por placa'],['triRojo','Trips: alto desde','por placa']]],
+  ['Tuta absoluta',[['tutaBase','Temperatura base (confirmar con el técnico)','°C'],['tutaGen','Grados-día por generación','GD'],['tutaAm','Capturas: medio desde','nº'],['tutaRojo','Capturas: alto desde','nº']]],
+  ['Hongos de raíz',[['raizMargen','Drenaje por encima del objetivo en más de','puntos'],['raizDias','Días seguidos (medio)','días'],['raizDiasRojo','Días seguidos (alto)','días'],['nubPct','Día nublado: sol por debajo del','% del mejor día']]],
+  ['Planta debilitada',[['ceMargen','CE de drenaje por encima del objetivo en más de','µS/cm'],['dpvAlto','DPV de mediodía por encima de','kPa'],['dpvDias','Días seguidos (medio)','días'],['dpvDiasRojo','Días seguidos (alto)','días']]],
+  ['Exceso de nitrógeno en la receta',[['nkMax','Relación N/K (ppm) por encima de',''],['nMax','o nitrógeno por encima de','ppm']]]];
+const RG_P=[['bot','Botritis','Bot.'],['mil','Mildiu','Mil.'],['oid','Oídio','Oíd.'],['ara','Araña roja','Ara.'],['mb','Mosca blanca','M.bl.'],['tri','Trips','Tri.'],['tuta','Tuta absoluta','Tuta'],['raiz','Hongos de raíz','Raíz'],['deb','Planta debilitada','Déb.']];
+const RG_T=Object.fromEntries(RG_P.map(p=>[p[0],p[1]]));
+const RG_GRIS='#9aa3a8',rgCol=n=>n==null?RG_GRIS:ES_COL[n],rgNiv=n=>n==null?'Sin datos':['Bajo','Medio','Alto'][n];
+const RG_SUS={suelo:'Suelo',arena:'Arena',coco:'Coco'};
+const RG_TEC='Riesgo alto: consulta con el técnico.';
+/* Palabras para saber de qué problema es una incidencia (el administrador lo puede corregir) */
+const RG_KW=[['bot',/botr|moho gris/i],['mil',/mild/i],['oid',/o[ií]dio|ceniza|leveillula/i],['ara',/ara[ñn]a|[áa]caro|tetranych/i],['mb',/mosca blanca|bemisia|trialeur/i],['tri',/trips|thrips|frankliniella/i],['tuta',/tuta|polilla del tomate/i],['raiz',/pythium|fusari|phytophth|ra[ií]z|cuello|podred/i]];
+st.rg=st.rg||{sid:null,aj:false,hist:null,map:{},dia:{},firma:{},rel:{},tg:{},rojos:{}};
+const rgCfg=()=>(st.cfg&&st.cfg.riesgo)||{};
+const rgU=()=>({...RG_DEF,...(rgCfg().u||{})});
+const rgSec=sid=>(rgCfg().sec||{})[sid]||{};
+const rgR1=v=>v==null||!isFinite(v)?null:Math.round(v*10)/10;
+function rgClasif(i){const c=(rgCfg().clas||{})[i.id];if(c!==undefined)return c;const s=[i.txt,i.ia&&i.ia.nombre].filter(Boolean).join(' ');const m=RG_KW.find(([,r])=>r.test(s));return m?m[0]:''}
+/* Historial de riesgo guardado (un documento por cabezal y día) */
+function rgIdx(){st.rg.map={};for(const d of st.rg.hist||[])if(d&&d.cab&&d.fecha)st.rg.map[d.cab+'_'+d.fecha]=d;st.rg.histT=Date.now()}
+const rgDoc=(cab,f)=>(st.rg.map||{})[cab+'_'+f]||null;
+function rgPonDoc(d){st.rg.hist=(st.rg.hist||[]).filter(x=>x.id!==d.id);st.rg.hist.unshift(d);rgIdx()}
+function rgCargar(){if(st.rg.carg||st.rg.hist)return;st.rg.carg=1;Store.listCol('riesgo',300).then(l=>{st.rg.hist=l||[];rgIdx();st.rg.carg=0;if(st.tab==='riesgo')renderMain()},()=>{st.rg.hist=st.rg.hist||[];rgIdx();st.rg.carg=0})}
+let rgDCache=null;function rgDias(){if(rgDCache&&Date.now()-rgDCache.t<1500)return rgDCache.v;const v=plDias();rgDCache={t:Date.now(),v};return v}
+/* Naves de un sector (según Instalación). Si no hay ninguna asignada, todas las del cabezal */
+function rgNaves(cab,sid){let zs=[];try{zs=esZonas(cab).zs.filter(x=>x.z.nave!=null)}catch(e){}
+  const m=zs.filter(x=>{try{return esSids(cab,x.z).includes(sid)}catch(e){return false}}).map(x=>x.k);return m.length?{ks:m,todo:false}:{ks:zs.map(x=>x.k),todo:true}}
+/* Compartimentos del uCrop de un sector: los de sus naves si el controlador está emparejado nave a nave; si no, todos los del cabezal */
+function rgComps(cab,sid){const all=[...new Set((st.lec||[]).filter(d=>d&&d.nodo==='UC'&&d.cab===cab&&d.comp).map(d=>+d.comp))].sort((a,b)=>a-b);if(!all.length)return{cs:[],todo:true};
+  const M=ucComp(),N=rgNaves(cab,sid);if(M.cab!==cab||M.modo==='media'||N.todo)return{cs:all,todo:true};
+  const nv=((MAPAS[cab]||{}).naves||[]).length||6,cs=N.ks.map(k=>{const n=+String(k).slice(1);return M.inv?nv+1-n:n}).filter(n=>all.includes(n));return cs.length?{cs,todo:false}:{cs:all,todo:true}}
+/* Media por hora (0-23) de temperatura y humedad de unos compartimentos */
+function rgHoras(cab,cs,f){const sT=Array(24).fill(0),nT=Array(24).fill(0),sH=Array(24).fill(0),nH=Array(24).fill(0);
+  for(const c of cs)for(const p of ucPuntos(cab,c,f)){const h=new Date(p.t).getHours();if(typeof p.v.ta==='number'){sT[h]+=p.v.ta;nT[h]++}if(typeof p.v.hr==='number'){sH[h]+=p.v.hr;nH[h]++}}
+  return{T:sT.map((s,h)=>nT[h]?+(s/nT[h]).toFixed(1):null),H:sH.map((s,h)=>nH[h]?Math.round(s/nH[h]):null)}}
+/* Resumen de un día con sus horas: máxima, mínima, media de día (8-20 h), humedad de día, DPV de mediodía (12-16 h) y medio, horas > humedad alta */
+function rgRes(T,H,U){T=T||[];H=H||[];const tt=T.filter(v=>v!=null);if(tt.length<3)return null;const dp=T.map((t,i)=>t!=null&&H[i]!=null?ccDpv(t,H[i]):null);
+  return{T,H,n:tt.length,tmax:Math.max(...tt),tmin:Math.min(...tt),tmed:esMedia(tt),tdia:esMedia(T.slice(8,20)),hrDia:esMedia(H.slice(8,20)),dpvDia:esMedia(dp.slice(12,17)),dpv24:esMedia(dp),h90:H.filter(v=>v!=null&&v>U.hrAlta).length}}
+/* Clima de un día en un sector: el uCrop; si ya no está en las lecturas, el que se guardó ese día; si no, lo apuntado a mano en Clima y estrés */
+function rgDia(cab,sid,f){const k=cab+'|'+sid+'|'+f,ca=st.rg.dia[k];if(ca&&ca.l===st.lec&&ca.hh===st.hist&&ca.h===(st.rg.histT||0)&&Date.now()-ca.ts<60000)return ca.v;const U=rgU();let v=null;
+  const C=rgComps(cab,sid);if(C.cs.length){const{T,H}=rgHoras(cab,C.cs,f),r=rgRes(T,H,U);if(r)v={...r,src:'ucrop',todo:C.todo}}
+  if(!v){const d=rgDoc(cab,f),cl=d&&d.sec&&d.sec[sid]&&d.sec[sid].cl;if(cl&&cl.T){const r=rgRes(cl.T,cl.H,U);if(r)v={...r,src:'ucrop',todo:!!cl.todo,guardado:true}}
+    else if(cl&&cl.tmax!=null&&cl.tmin!=null)v={src:'manual',T:null,H:null,tmax:cl.tmax,tmin:cl.tmin,tmed:(cl.tmax+cl.tmin)/2,h90:cl.h90??null,guardado:true}}
+  if(!v){const r=rgDias()[f],N=rgNaves(cab,sid),L=N.ks.map(kk=>((r&&r.clima)||{})[cab+':'+kk]).filter(d=>d&&d.tmax!=null&&d.tmin!=null);
+    if(L.length){const tmax=esMedia(L.map(d=>d.tmax)),tmin=esMedia(L.map(d=>d.tmin)),ta=esMedia(L.map(d=>d.ta)),hr=esMedia(L.map(d=>d.hr));
+      v={src:'manual',T:null,H:null,tmax,tmin,tmed:(tmax+tmin)/2,tdia:ta,hrDia:hr,dpvDia:ta!=null&&hr!=null?ccDpv(ta,hr):null,dpv24:null,h90:esMedia(L.map(d=>d.h90)),todo:N.todo}}}
+  st.rg.dia[k]={l:st.lec,hh:st.hist,h:st.rg.histT||0,ts:Date.now(),v};return v}
+/* La noche de un día (de las 18 h del anterior a las 10 h): horas SEGUIDAS con humedad alta dentro de un rango de temperatura.
+   Con datos a mano solo hay «horas por encima del 90 %» del día (no tienen por qué ser seguidas): se usan como aproximación */
+function rgNoche(a,b,U,t0,t1){if(b&&b.T){const S=[];for(let h=18;h<24;h++)S.push(a&&a.T?[a.T[h],a.H[h]]:[null,null]);for(let h=0;h<=10;h++)S.push([b.T[h],b.H[h]]);
+    let best=0,cur=0,hay=0;for(const[t,u]of S){if(u!=null)hay++;if(u!=null&&t!=null&&u>U.hrAlta&&t>=t0&&t<=t1){cur++;if(cur>best)best=cur}else cur=0}return hay>=4?{h:best,aprox:false}:null}
+  if(b&&b.src==='manual'&&b.h90!=null)return{h:b.tmed!=null&&b.tmed>=t0&&b.tmed<=t1?Math.round(b.h90):0,aprox:true};return null}
+/* Días seguidos que cumplen algo, hacia atrás desde F (hoy solo cuenta si ya lleva el día casi entero) */
+function rgSeguidos(cab,sid,F,fn){let n=0,f=F;const d0=rgDia(cab,sid,F);if(F===hoy()&&(!d0||!(d0.n>=16)))f=plAdd(F,-1);
+  for(let i=0;i<30;i++){const d=rgDia(cab,sid,f);if(!d){if(i===0)return null;break}if(!fn(d))break;n++;f=plAdd(f,-1)}return n}
+function rgEnSemana(cab,sid,F,fn){let n=0,con=0;for(let i=0;i<7;i++){const d=rgDia(cab,sid,plAdd(F,-i));if(!d)continue;con++;if(fn(d))n++}return con?{n,con}:null}
+/* Trampas de las naves del sector (las apuntadas en «Plagas»): [[fecha, máximo de las naves], anterior] */
+function rgTramp(cab,ks,campo,F){const D=rgDias(),f0=plAdd(F,-60),L=[];for(const f of Object.keys(D).filter(f=>f>=f0&&f<=F).sort().reverse()){const t=(D[f]||{}).trampa||{};let v=null;
+  for(const k of ks){const x=(t[cab+':'+k]||{})[campo];if(x!=null&&(v==null||x>v))v=x}if(v!=null)L.push([f,v]);if(L.length>=2)break}return L}
+const rgTrTxt=(L,F)=>{const d=diasEntre(L[0][0],F);return `${L[0][1]} el ${plFC(L[0][0])}${L.length>1?` (antes ${L[1][1]})`:''}${plSube(L)?', subiendo':''}${d>14?` · conteo de hace ${d} días`:''}`};
+const rgTrNiv=(L,am,rojo)=>!L.length?null:L[0][1]>=rojo?2:(L[0][1]>=am||plSube(L))?1:0;
+function rgReceta(cab,U){let T={};try{T=plTotal(cab).T||{}}catch(e){}const N=T.N||0,K=T.K||0,Ca=T.Ca||0;if(!(N>0)&&!(K>0))return null;const nk=K>0?N/K:null;return{N,K,Ca,nk,exc:(nk!=null&&nk>U.nkMax)||N>U.nMax}}
+const rgPlant=(cab,sid)=>rgSec(sid).plant||culDe(cab).plantacion||null;
+/* Grados-día desde la plantación (los días sin clima se rellenan con el ritmo de los últimos días medidos) */
+function rgGD(cab,sid,F,U){const P=rgPlant(cab,sid);if(!P||P>F)return null;let s=0,med=0,tot=0;const v=[];
+  for(let f=P;f<=F&&tot<400;f=plAdd(f,1)){tot++;const d=rgDia(cab,sid,f);if(d&&d.tmax!=null&&d.tmin!=null){const g=Math.max(0,(d.tmax+d.tmin)/2-U.tutaBase);s+=g;med++;v.push(g)}}
+  const r=v.length?esMedia(v.slice(-14)):null;if(r!=null)s+=r*(tot-med);return{P,s,med,tot,r}}
+/* Riego del sector: días con drenaje y CE de drenaje (los mismos que Ajuste del riego) y sus objetivos */
+function rgRiego(cab,s,F){let L=[];try{L=ajrDias(cab,s).filter(x=>x.f<=F&&x.f>=plAdd(F,-21))}catch(e){}let obj=25;try{obj=ajrSecCfg(ajrCfg(cab),s.id).dren}catch(e){}
+  let ceObj=null;try{ceObj=ccCfg(cab).ceMax}catch(e){}return{L,obj,ceObj}}
+
+/* Riesgo de cada problema en un sector el día F: {id, t, n (0 bajo, 1 medio, 2 alto, null sin datos), m (motivo), q (qué hacer), r (regla), d (datos)} */
+function rgEval(cab,s,F){const U=rgU(),sid=s.id,N=rgNaves(cab,sid),out=[],D0=rgDia(cab,sid,F),D1=rgDia(cab,sid,plAdd(F,-1)),D2=rgDia(cab,sid,plAdd(F,-2)),Rc=rgReceta(cab,U),nx=!!(Rc&&Rc.exc),S=rgSec(sid);
+  const pon=(id,n,m,q,r,d)=>out.push({id,t:RG_T[id],n,m,q:n?q:'',r,d}),f1=v=>fmt(v,1),hr=U.hrAlta,DR=rgRef(D0,D1);
+  const ap=o=>o&&o.aprox?' (horas apuntadas a mano: no tienen por qué ser seguidas)':'';
+  // Botritis
+  {const no=rgNoche(D1,D0,U,U.botTmin,U.botTmax),pr=rgNoche(D2,D1,U,U.botTmin,U.botTmax),dpv=D1&&D1.dpv24!=null?D1.dpv24:null,r=`Noche (18-10 h) con humedad > ${hr} % ${U.botH} h seguidas o más y entre ${U.botTmin} y ${U.botTmax} °C → medio. Alto con ${U.botHRojo} h o más, o si además el DPV medio de ayer baja de ${fmt(U.botDpv,1)} kPa, hay exceso de nitrógeno o son dos noches seguidas.`;
+    if(!no)pon('bot',null,'Sin datos de humedad de esta noche','',r,{});
+    else{const h=no.h,sube=[];if(h>=U.botH){if(h>=U.botHRojo)sube.push(`${h} h seguidas`);if(dpv!=null&&dpv<U.botDpv)sube.push(`DPV medio de ayer ${fmt(dpv,2)} kPa`);if(nx)sube.push('exceso de nitrógeno en la receta');if(pr&&pr.h>=U.botH)sube.push('dos noches seguidas')}
+      const n=h>=U.botH?(sube.length?2:1):0;
+      pon('bot',n,(n?`${h} h seguidas con humedad > ${hr} % esta noche, entre ${U.botTmin} y ${U.botTmax} °C`+(sube.length&&n===2?' · sube por: '+sube.join(', '):''):`Esta noche ${h} h seguidas con humedad > ${hr} % entre ${U.botTmin} y ${U.botTmax} °C (riesgo desde ${U.botH} h)`)+ap(no),
+        'Ventila al amanecer para quitar la condensación y revisa las hojas bajas, las heridas de poda y los restos de flor. No riegues al final de la tarde.'+(n===2?' Saca del invernadero las hojas y restos con moho gris. '+RG_TEC:''),r,{h,hAnt:pr?pr.h:null,dpv24:dpv!=null?+dpv.toFixed(2):null,nExc:nx,fuente:D0&&D0.src})}}
+  // Mildiu
+  {const no=rgNoche(D1,D0,U,U.milTmin,U.milTmax),pr=rgNoche(D2,D1,U,U.milTmin,U.milTmax),r=`Noche con humedad > ${hr} % ${U.milH} h seguidas o más con temperaturas suaves (${U.milTmin}-${U.milTmax} °C) → medio. Alto con ${U.milHRojo} h o más, o dos noches seguidas.`;
+    if(!no)pon('mil',null,'Sin datos de humedad de esta noche','',r,{});
+    else{const h=no.h,dos=!!(pr&&pr.h>=U.milH),n=h>=U.milH?(h>=U.milHRojo||dos?2:1):0;
+      pon('mil',n,(n?`${h} h seguidas con humedad > ${hr} % y ${U.milTmin}-${U.milTmax} °C esta noche${dos?', y también la anterior':''}`:`Esta noche ${h} h seguidas con humedad alta y temperatura suave (riesgo desde ${U.milH} h)`)+ap(no),
+        'Revisa manchas aceitosas en hojas y tallos y la pelusa blanca del envés al amanecer. Ventila temprano y evita que la hoja amanezca mojada.'+(n===2?' Saca las hojas afectadas. '+RG_TEC:''),r,{h,hAnt:pr?pr.h:null,fuente:D0&&D0.src})}}
+  // Oídio
+  {const c=rgSeguidos(cab,sid,F,d=>d.tdia!=null&&d.hrDia!=null&&d.tdia>=U.oiTmin&&d.tdia<=U.oiTmax&&d.hrDia<U.oiHr),r=`Días seguidos con ${U.oiTmin}-${U.oiTmax} °C de día (8-20 h) y humedad de día por debajo del ${U.oiHr} %: ${U.oiDias} → medio, ${U.oiDiasRojo} → alto.`;
+    if(c==null)pon('oid',null,'Sin datos de clima de día','',r,{});
+    else{const n=c>=U.oiDiasRojo?2:c>=U.oiDias?1:0,d=DR;
+      pon('oid',n,`${c} ${c===1?'día seco seguido':'días secos seguidos'} con ${U.oiTmin}-${U.oiTmax} °C de día${d&&d.tdia!=null?` (último: ${f1(d.tdia)} °C y ${fmt(d.hrDia,0)} % de día)`:''}`,
+        'Revisa manchas blancas o amarillas en el haz y polvillo en el envés de las hojas medias y bajas. Evita el estrés hídrico y los cambios bruscos de humedad.'+(n===2?' Quita las hojas muy afectadas. '+RG_TEC:''),r,{dias:c})}}
+  // Araña roja
+  {const c=rgSeguidos(cab,sid,F,d=>d.tmax!=null&&d.tmax>U.araT&&d.hrDia!=null&&d.hrDia<U.araHr),r=`Días seguidos con máxima por encima de ${U.araT} °C y humedad de día por debajo del ${U.araHr} %: ${U.araDias} → medio, ${U.araDiasRojo} → alto.`;
+    if(c==null)pon('ara',null,'Sin datos de clima de día','',r,{});
+    else{const n=c>=U.araDiasRojo?2:c>=U.araDias?1:0,d=DR;
+      pon('ara',n,`${c} ${c===1?'día seguido':'días seguidos'} de calor seco (más de ${U.araT} °C y menos del ${U.araHr} % de humedad)${d?` · último: máx. ${f1(d.tmax)} °C, ${d.hrDia!=null?fmt(d.hrDia,0)+' % de día':'sin humedad'}`:''}`,
+        'Revisa el envés de las hojas bajas buscando punteado amarillo y telillas. Sube la humedad (nebulizar, mojar pasillos) y sombrea en las horas centrales. Control biológico: sueltas de Phytoseiulus persimilis o Amblyseius californicus.'+(n===2?' '+RG_TEC:''),r,{dias:c})}}
+  // Mosca blanca y trips: días templados + exceso de nitrógeno + trampas
+  const sem=rgEnSemana(cab,sid,F,d=>d.tdia!=null&&d.tdia>=U.mbTmin&&d.tdia<=U.mbTmax),fav=!!(sem&&sem.n>=U.mbDias);
+  for(const[id,campo,am,rojo,placa,q]of[['mb','mb',U.mbAm,U.mbRojo,'placa amarilla','Revisa las placas amarillas y el envés de las hojas jóvenes. Mallas y puertas en buen estado y sin malas hierbas alrededor. Control biológico: Nesidiocoris tenuis, Eretmocerus o Encarsia. Transmite el virus de la cuchara.'],
+    ['tri','tri',U.triAm,U.triRojo,'placa azul','Revisa las placas azules y las flores (sacúdelas sobre un papel blanco). Control biológico: Amblyseius swirskii u Orius. Transmite el bronceado.']]){
+    const L=rgTramp(cab,N.ks,campo,F),tl=rgTrNiv(L,am,rojo),r=`Trampa (${placa}): ${am} → medio, ${rojo} o subiendo mucho → según conteo. Con ${U.mbDias} días o más de ${U.mbTmin}-${U.mbTmax} °C de día en la semana → al menos medio; y si además hay exceso de nitrógeno o la trampa sube → alto.`;
+    if(!sem&&tl==null){pon(id,null,`Sin clima ni conteos de ${placa}`,'',r,{});continue}
+    let n=Math.max(tl||0,fav?1:0);if(fav&&(nx||plSube(L)))n=2;
+    const m=[sem?`${sem.n} de ${sem.con} días con ${U.mbTmin}-${U.mbTmax} °C de día`:'sin clima',L.length?`${placa}: ${rgTrTxt(L,F)}`:`sin conteos de ${placa}`];if(nx)m.push('exceso de nitrógeno en la receta');
+    pon(id,n,m.join(' · '),q+(nx?' El exceso de nitrógeno la favorece: revisa la receta con el técnico.':'')+(n===2?' '+RG_TEC:''),r,{dias:sem?sem.n:null,trampa:L.length?L[0][1]:null,sube:plSube(L),nExc:nx})}
+  // Tuta absoluta: grados-día desde la plantación + trampa de feromona
+  {const G=rgGD(cab,sid,F,U),L=rgTramp(cab,N.ks,'tuta',F),tl=rgTrNiv(L,U.tutaAm,U.tutaRojo),r=`Capturas en la trampa de feromona: ${U.tutaAm} → medio, ${U.tutaRojo} → alto; con riesgo medio y una generación a punto de completarse (7 días) → alto. Grados-día por encima de ${fmt(U.tutaBase,1)} °C desde la plantación, ${U.tutaGen} por generación.`;
+    let gtx='',dias=null;if(G){const gen=Math.floor(G.s/U.tutaGen),falta=U.tutaGen-G.s%U.tutaGen;dias=G.r>0?Math.round(falta/G.r):null;
+      gtx=`${fmt(G.s,0)} grados-día desde la plantación (${plFC(G.P)}): ${gen} ${gen===1?'generación posible':'generaciones posibles'}${dias!=null?`, la siguiente en unos ${dias} días`:''}${G.med<G.tot?` · ${G.med} de ${G.tot} días con clima`:''}`}
+    else gtx='Sin fecha de plantación: ponla en los datos del sector';
+    let n=tl;if(n===1&&dias!=null&&dias<=7)n=2;
+    pon('tuta',n,(L.length?`Trampa: ${rgTrTxt(L,F)}`:'Sin conteos de la trampa de feromona')+' · '+gtx,
+      'Revisa galerías en hojas nuevas, puntas y frutos verdes y retira las hojas con galerías. Mantén las trampas de feromona y las mallas y puertas cerradas. Control biológico: Nesidiocoris tenuis.'+(n===2?' '+RG_TEC:''),r,{trampa:L.length?L[0][1]:null,sube:plSube(L),gd:G?Math.round(G.s):null,diasGen:dias})}
+  // Hongos de raíz: drenaje por encima del objetivo varios días seguidos o días nublados con riego alto; sube con coco reutilizado
+  {const R=rgRiego(cab,s,F),L=R.L.filter(x=>x.D!=null),rmax=Math.max(0,...R.L.map(x=>x.w&&x.w.R||0)),nub=x=>!!(x.w&&x.w.R!=null&&rmax>0&&x.w.R<rmax*U.nubPct/100),
+      malo=x=>x.D>R.obj+U.raizMargen||(nub(x)&&x.D>R.obj),cocoR=S.sus==='coco'&&!!S.reu,r=`Días seguidos con el drenaje más de ${U.raizMargen} puntos por encima del objetivo, o día nublado (sol por debajo del ${U.nubPct} % del mejor día) con el drenaje por encima del objetivo: ${U.raizDias} → medio, ${U.raizDiasRojo} → alto. En coco reutilizado, el medio pasa a alto.`;
+    const ult=L[L.length-1];if(!ult||diasEntre(ult.f,F)>3)pon('raiz',null,'Sin drenajes de los últimos días','',r,{});
+    else{let c=0;for(let i=L.length-1;i>=0&&malo(L[i]);i--)c++;let n=c>=U.raizDiasRojo?2:c>=U.raizDias?1:0;if(n===1&&cocoR)n=2;const ul=L.slice(-4).map(x=>fmt(x.D,0)+' %'+(nub(x)?' (nublado)':'')).join(', ');
+      pon('raiz',n,`${c} ${c===1?'día seguido':'días seguidos'} con drenaje alto (objetivo ${fmt(R.obj,0)} %) · últimos: ${ul}${cocoR?' · coco reutilizado':''}`,
+        'Revisa raíces (marrones o blandas en vez de blancas), el cuello del tallo y plantas que se marchitan a mediodía. Acerca el drenaje al objetivo: menos riegos en días nublados.'+(n===2?' '+RG_TEC:''),r,{dias:c,obj:R.obj,ult:+ult.D.toFixed(1),coco:cocoR})}}
+  // Planta debilitada: CE de drenaje muy alta o aire muy seco varios días
+  {const R=rgRiego(cab,s,F),ce=R.L.filter(x=>x.ceD!=null).slice(-3).map(x=>({f:x.f,v:ccUs(x.ceD)})),lim=R.ceObj!=null?R.ceObj+U.ceMargen:null,alta=lim!=null?ce.filter(x=>x.v>lim).length:0,
+      muy=lim!=null&&ce.length&&ce[ce.length-1].v>lim+U.ceMargen,cd=rgSeguidos(cab,sid,F,d=>d.dpvDia!=null&&d.dpvDia>U.dpvAlto),r=`CE de drenaje más de ${fmt(U.ceMargen,0)} µS/cm por encima del objetivo (CE máxima de la Calculadora de riego): 2 de los 3 últimos días → medio, 3 o el doble de margen → alto. O DPV de mediodía por encima de ${fmt(U.dpvAlto,1)} kPa: ${U.dpvDias} días seguidos → medio, ${U.dpvDiasRojo} → alto.`;
+    if((!ce.length||lim==null)&&cd==null)pon('deb',null,'Sin CE de drenaje ni clima','',r,{});
+    else{const n=(alta>=3||muy||(cd||0)>=U.dpvDiasRojo)?2:(alta>=2||(cd||0)>=U.dpvDias)?1:0,m=[];
+      if(ce.length&&lim!=null)m.push(`CE de drenaje ${ce.map(x=>fmt(x.v,0)).join(', ')} µS/cm (objetivo hasta ${fmt(R.ceObj,0)})`);if(cd!=null)m.push(`${cd} ${cd===1?'día':'días'} seguidos con DPV de mediodía > ${fmt(U.dpvAlto,1)} kPa`);
+      const q=[];if(alta>=2||muy)q.push('Revisa la CE de entrada y la del drenaje en la bandeja; con la CE de drenaje alta, sube algo el drenaje para lavar.');if((cd||0)>=U.dpvDias)q.push('Aire seco a mediodía: nebuliza o moja pasillos y sombrea en las horas centrales.');
+      pon('deb',n,m.join(' · '),q.join(' ')+(n===2?' '+RG_TEC:''),r,{ceD:ce.length?ce[ce.length-1].v:null,ceObj:R.ceObj,dpvDias:cd})}}
+  return out}
+/* El día que se enseña como «último»: hoy si ya lleva casi todo el día medido (o es de los apuntados a mano); si no, ayer */
+const rgRef=(a,b)=>a&&(a.src==='manual'||a.n>=16)?a:b||a;
+const rgMax=R=>{const v=R.map(r=>r.n).filter(n=>n!=null);return v.length?Math.max(...v):null};
+
+/* Guarda lo de un día (sin pisar lo que se marcó como visto en campo). Hoy se guarda si cambia algún nivel o cada 30 min */
+async function rgGuardar(cab,F,RS){if(!esAdminU()||st.hist===null||st.lec==null||!st.rg.hist)return;const id=cab+'_'+F,ant=rgDoc(cab,F),sec={};let hay=false;
+  for(const{s,R}of RS){const d=rgDia(cab,s.id,F);if(d||R.some(r=>r.n!=null))hay=true;
+    sec[s.id]={cl:d&&d.T?{src:'ucrop',todo:!!d.todo,T:d.T,H:d.H}:d?{src:'manual',tmax:rgR1(d.tmax),tmin:rgR1(d.tmin),h90:rgR1(d.h90)}:null,av:R.map(r=>r.n?{id:r.id,n:r.n,m:r.m,r:r.r,d:r.d}:{id:r.id,n:r.n,m:r.m})}}
+  if(!hay)return;const niv=JSON.stringify(RS.map(x=>x.R.map(r=>r.n))),firma=JSON.stringify(sec);
+  if(st.rg.firma[id]===firma)return;if(ant&&JSON.stringify(ant.sec)===firma){st.rg.firma[id]=firma;return}
+  if(ant&&F===hoy()&&ant.niv===niv&&Date.now()-Date.parse(ant.ts||0)<30*60e3)return;
+  st.rg.firma[id]=firma;const doc={ts:new Date().toISOString(),fecha:F,cab,parcial:F===hoy(),niv,sec,rev:(ant&&ant.rev)||{}};
+  try{await Store.setCol('riesgo',id,doc);rgPonDoc({...doc,id})}catch(e){delete st.rg.firma[id]}}
+/* Los días pasados que falten (o se guardaron a medias) se rellenan una vez por sesión con el clima que haya */
+async function rgRellenar(cab){if(st.rg.rel[cab]||st.hist===null||st.lec==null||!st.rg.hist)return;st.rg.rel[cab]=1;const c=cabById(cab);if(!c)return;
+  for(let i=13;i>=1;i--){const F=plAdd(hoy(),-i),d=rgDoc(cab,F);if(d&&!d.parcial)continue;await rgGuardar(cab,F,c.sectores.map(s=>({s,R:rgEval(cab,s,F)})))}}
+/* Telegram (y aviso del móvil) a los administradores cuando un sector pasa a ROJO. Lo manda el servidor de avisos una vez por día y combinación */
+function rgAvisar(cab,F,RS){if(!rgCfg().tg||F!==hoy()||!pushListo())return;
+  for(const{s,R}of RS){const al=R.filter(r=>r.n===2);if(!al.length)continue;const key=cab+'-'+s.id,ref=F+':'+al.map(r=>r.id).join(',');if(st.rg.tg[key]===ref)continue;st.rg.tg[key]=ref;
+    pushApi('programar',{id:'rg-'+key,cuando:Date.now()+20000,ref,para:adminsEmails(),titulo:`Riesgo ALTO · ${cabNombre(cab)} ${s.nombre}`.slice(0,120),
+      cuerpo:al.map(r=>`${r.t}: ${r.m}`).join(' · ').slice(0,290),tag:'riesgo-'+key,tab:'riesgo'}).catch(e=>{delete st.rg.tg[key];console.warn('riesgo aviso',e)})}}
+/* Con la app abierta (aunque no esté en esta pantalla), el administrador guarda el día y avisa cada 20 minutos */
+setInterval(()=>{try{if(!esAdminU()||document.hidden||st.tab==='riesgo')return;rgCargar();lecCargar();if(st.hist===null){loadHist();return}if(st.lec==null||!st.rg.hist)return;
+  const cabs=[...new Set((st.lec||[]).filter(d=>d&&d.nodo==='UC'&&d.cab).map(d=>d.cab))].filter(c=>cabById(c));
+  for(const cab of cabs){const RS=cabById(cab).sectores.map(s=>({s,R:rgEval(cab,s,hoy())}));rgGuardar(cab,hoy(),RS);rgAvisar(cab,hoy(),RS)}}catch(e){console.warn('riesgo',e)}},20*60e3);
+
+/* ---------- Pantalla ---------- */
+function rgPunto(n,tit){return `<i class="rgd" style="--c:${rgCol(n)}" title="${esc(tit||rgNiv(n))}"></i>`}
+function rgGrafica(cab,sid,F){const dias=[],U=rgU();for(let i=6;i>=0;i--){const f=plAdd(F,-i),d=rgDia(cab,sid,f);dias.push({f,d:d&&d.T?d:null})}
+  if(!dias.some(x=>x.d))return '<div class="note rgtx">Sin clima por hora para este sector: hace falta el lector del uCrop de este cabezal (en el PC del controlador de clima).</div>';
+  const T=dias.flatMap(x=>x.d?x.d.T:Array(24).fill(null)),H=dias.flatMap(x=>x.d?x.d.H:Array(24).fill(null)),tv=T.filter(v=>v!=null);
+  const lo=Math.floor(Math.min(...tv)/5)*5,hi=Math.ceil(Math.max(...tv)/5)*5||lo+5,W=340,Hh=170,L=26,R=26,Tp=8,B=20,X=i=>L+i/(T.length-1)*(W-L-R),Yt=v=>Tp+(hi-v)/((hi-lo)||1)*(Hh-Tp-B),Yh=v=>Tp+(100-v)/100*(Hh-Tp-B);
+  const lin=(A,Y,c,w)=>{let s='',seg=[];const fl=()=>{if(seg.length>1)s+=`<polyline fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" points="${seg.join(' ')}"/>`;seg=[]};A.forEach((v,i)=>{if(v==null)fl();else seg.push(X(i).toFixed(1)+','+Y(v).toFixed(1))});fl();return s};
+  let g=`<svg viewBox="0 0 ${W} ${Hh}" class="ucvg" role="img" aria-label="Temperatura y humedad por hora de los últimos 7 días">`;
+  g+=`<rect x="${L}" y="${Tp}" width="${W-L-R}" height="${(Yh(U.hrAlta)-Tp).toFixed(1)}" fill="#1f77b4" opacity=".08"/><line x1="${L}" x2="${W-R}" y1="${Yh(U.hrAlta).toFixed(1)}" y2="${Yh(U.hrAlta).toFixed(1)}" stroke="#1f77b4" stroke-dasharray="3 3"/>`;
+  for(const v of [lo,(lo+hi)/2,hi])g+=`<text x="${L-4}" y="${(Yt(v)+3).toFixed(1)}" text-anchor="end" font-size="9" fill="#e8743a">${fmt(v,0)}°</text>`;
+  for(const v of [0,50,100])g+=`<text x="${W-R+4}" y="${(Yh(v)+3).toFixed(1)}" font-size="9" fill="#1f77b4">${v}%</text>`;
+  dias.forEach((x,j)=>{const xx=X(j*24);g+=`<line x1="${xx.toFixed(1)}" x2="${xx.toFixed(1)}" y1="${Tp}" y2="${Hh-B}" stroke="var(--line)"/><text x="${(X(j*24+12)).toFixed(1)}" y="${Hh-6}" text-anchor="middle" font-size="9" fill="var(--muted)">${+x.f.slice(8)}/${+x.f.slice(5,7)}</text>`});
+  g+=lin(H,Yh,'#1f77b4',1.4)+lin(T,Yt,'#e8743a',1.8)+'</svg>';
+  return g+`<div class="ucley"><span><i style="background:#e8743a"></i>Temperatura (°C)</span><span><i style="background:#1f77b4"></i>Humedad (%)</span><span><i style="background:#1f77b4;opacity:.25"></i>Humedad > ${U.hrAlta} %</span></div>`}
+/* Incidencias de plagas y enfermedades del sector (lo que se ve en campo) */
+function rgIncs(cab,sid,dias){const N=rgNaves(cab,sid),f0=plAdd(hoy(),-(dias||60));return(st.inc||[]).filter(i=>i&&i.cab===cab&&(i.fecha||'')>=f0&&(N.todo||i.nave==null||N.ks.includes('n'+i.nave))&&(['plaga','enfermedad'].includes(i.tipo)||rgClasif(i)))}
+/* ¿Se vio en campo un problema avisado? Marcado a mano, o una incidencia de ese problema en el sector en los 10 días siguientes */
+function rgVisto(cab,sid,f,pid,incs){const d=rgDoc(cab,f),k=sid+':'+pid,v=d&&d.rev?d.rev[k]:undefined;if(v===1||v===0)return{v,auto:false};
+  const i=incs.find(i=>rgClasif(i)===pid&&i.fecha>=f&&i.fecha<=plAdd(f,10));return i?{v:1,auto:true,i}:{v:null}}
+function rgCalib(cab){const c=cabById(cab),T={};for(const[p]of RG_P)T[p]={m:0,a:0,si:0,no:0,sin:0,sinAv:0};
+  for(const s of c.sectores){const incs=rgIncs(cab,s.id,400);
+    for(const d of(st.rg.hist||[]).filter(d=>d.cab===cab&&d.sec&&d.sec[s.id]))for(const a of d.sec[s.id].av||[]){if(!a.n||!T[a.id])continue;const x=T[a.id];a.n===2?x.a++:x.m++;const v=rgVisto(cab,s.id,d.fecha,a.id,incs).v;v===1?x.si++:v===0?x.no++:x.sin++}
+    for(const i of incs){const p=rgClasif(i);if(!T[p])continue;let av=false,hayDoc=false;for(let k=0;k<=7;k++){const d=rgDoc(cab,plAdd(i.fecha,-k)),sx=d&&d.sec&&d.sec[s.id];if(!sx)continue;hayDoc=true;if((sx.av||[]).some(a=>a.id===p&&a.n>=1))av=true}if(hayDoc&&!av)T[p].sinAv++}}
+  return T}
+function rgSecHTML(cab,s){const S=rgSec(s.id),pl=rgPlant(cab,s.id),hered=!S.plant&&pl;
+  return `<section class="card"><div><h3>Datos del sector · ${esc(s.nombre)}</h3><div class="sub">Los pone el administrador. Después pulsa «Guardar receta y ajustes».</div></div>
+    <div class="frm"><div class="field"><label for="rg_pl">Fecha de plantación</label><div class="inp"><input type="date" id="rg_pl" data-rgsec="plant" value="${esc(S.plant||'')}"></div></div></div>
+    ${hered?`<div class="note rgtx">Mientras no la pongas, se usa la del cultivo del cabezal: ${esc(plFC(pl))}.</div>`:''}
+    <div><div class="lbl">Sustrato</div><div class="pick">${Object.entries(RG_SUS).map(([k,t])=>`<button class="chip" type="button" data-rgsus="${k}" aria-pressed="${S.sus===k}">${t}</button>`).join('')}</div></div>
+    <label class="sw"><input type="checkbox" data-rgsec="reu" ${S.reu?'checked':''}> Sustrato reutilizado</label></section>`}
+function rgAjHTML(){const U=rgU(),C=rgCfg();
+  return `<section class="card"><button class="esajb" type="button" data-rgact="aj" aria-expanded="${!!st.rg.aj}"><h3>Umbrales y avisos</h3><span class="sub">Valores de partida orientativos: revísalos con el técnico y ajústalos después de una campaña</span></button>
+    ${st.rg.aj?`${RG_CAMPOS.map(([g,L])=>`<div class="lbl" style="margin-top:10px">${esc(g)}</div><div class="frm">${L.map(([k,l,u])=>`<div class="field"><label for="rgu_${k}">${esc(l)}</label><div class="inp sm"><input id="rgu_${k}" data-rgu="${k}" inputmode="decimal" value="${inVal(U[k])}">${u?`<span class="u">${esc(u)}</span>`:''}</div></div>`).join('')}</div>`).join('')}
+    <label class="sw" style="margin-top:10px"><input type="checkbox" data-rgtg ${C.tg?'checked':''}> Avisar por Telegram (y al móvil) a los administradores cuando un sector pase a ROJO</label>
+    <div class="note rgtx">El aviso sale cuando la app de un administrador calcula el riesgo (al abrir esta pantalla o, con la app abierta, cada 20 minutos), una vez por día y combinación de problemas. Telegram tiene que estar vinculado en Ajustes. Después pulsa «Guardar receta y ajustes».</div>`:''}</section>`}
+function vRiesgo(){if(!esAdminU())return '';const cab=st.cab,c=cabById(cab);if(!c)return '';
+  if(st.hist===null)loadHist();lecCargar();rgCargar();if(st.inc===null)loadInc();
+  if(!c.sectores.find(s=>s.id===st.rg.sid))st.rg.sid=(c.sectores[0]||{}).id||null;const s=c.sectores.find(x=>x.id===st.rg.sid);
+  const F=st.fecha>hoy()?hoy():st.fecha,RS=c.sectores.map(x=>({s:x,R:rgEval(cab,x,F)}));st.rg.rojos[cab]=RS.filter(x=>rgMax(x.R)===2).length;
+  const listo=st.hist!==null&&st.lec!=null&&!!st.rg.hist;if(listo){rgGuardar(cab,F,RS);if(F===hoy())rgAvisar(cab,F,RS);rgRellenar(cab)}
+  const cabs=cabsFinca();
+  let h=`<section class="card"><div><h3>Riesgo de plagas y enfermedades · ${esc(c.nombre)}</h3><div class="sub">${esc(fFecha(F))} · fase de pruebas: solo lo ve el administrador</div></div>
+    ${cabs.length>1?`<div class="pick">${cabs.map(x=>`<button class="chip" type="button" data-cab="${x.id}" aria-pressed="${x.id===cab}">${esc(x.nombre)}</button>`).join('')}</div>`:''}
+    <div class="note rgtx">No diagnostica: avisa de qué factores están a favor de cada problema y qué revisar en campo.${listo?'':' <b>Cargando datos…</b>'}</div>
+    <div style="overflow-x:auto"><table class="uct rgsum"><tr><th>Sector</th>${RG_P.map(p=>`<th title="${esc(p[1])}">${esc(p[2])}</th>`).join('')}</tr>
+    ${RS.map(({s:x,R})=>`<tr class="rgrow${x.id===st.rg.sid?' on':''}" data-rgs="${x.id}"><td><b>${esc(x.nombre)}</b></td>${RG_P.map(([p])=>{const r=R.find(y=>y.id===p);return `<td>${rgPunto(r.n,r.t+': '+rgNiv(r.n))}</td>`}).join('')}</tr>`).join('')}</table></div>
+    <div class="esley">${[0,1,2,null].map(n=>`<span><i style="background:${rgCol(n)};border-radius:50%"></i>${n==null?'Sin datos':['Bajo','Medio','Alto'][n]}</span>`).join('')}</div></section>`;
+  if(!s)return h;const R=RS.find(x=>x.s.id===s.id).R,ord=R.slice().sort((a,b)=>(b.n??-1)-(a.n??-1));
+  h+=`<section class="card"><div><h3>${esc(s.nombre)} · qué vigilar</h3><div class="sub">${esc(c.nombre)} · toca «Por qué» para ver la regla y los datos</div></div>
+    <ul class="plr">${ord.map(r=>`<li style="--c:${rgCol(r.n)}"><div class="plh"><i></i><b>${esc(r.t)}</b><em>${esc(rgNiv(r.n).toUpperCase())}</em></div><span class="rgtx">${esUd(esc(r.m))}</span>${r.q?`<small class="rgtx">${esc(r.q)}</small>`:''}
+      <details class="rgwhy"><summary>Por qué</summary><div>${esc(r.r)}</div>${Object.keys(r.d||{}).length?`<div>Datos: ${esc(Object.entries(r.d).filter(([,v])=>v!=null).map(([k,v])=>k+' '+(v===true?'sí':v===false?'no':typeof v==='number'?fmt(v,2).replace(/,00$/,''):v)).join(' · '))}</div>`:''}</details></li>`).join('')}</ul>
+    <div class="note rgtx">Antes de hacer nada, confírmalo en campo. La app no recomienda productos fitosanitarios: el tratamiento, si hace falta, lo decide el técnico (Gestión Integrada de Plagas, Real Decreto 1311/2012).</div></section>`;
+  // Lo que usa
+  {const D0=rgRef(rgDia(cab,s.id,F),rgDia(cab,s.id,plAdd(F,-1))),N=rgNaves(cab,s.id),C=rgComps(cab,s.id),Rr=rgRiego(cab,s,F),Rc=rgReceta(cab,rgU()),S=rgSec(s.id),ud=Rr.L.filter(x=>x.D!=null).slice(-1)[0];
+    const li=[`<b>Clima:</b> ${!D0?'sin datos':D0.src==='ucrop'?`uCrop, ${C.cs.length?`compartimento${C.cs.length>1?'s':''} ${C.cs.join(', ')}`:'guardado'}${D0.todo||C.todo?' (media de todo el cabezal)':''}`:'apuntado a mano en Clima y estrés (sin horas)'}${D0?` · ${D0.n>=16||D0.src==='manual'?'hoy':'ayer'}: máx. ${fmt(D0.tmax,1)} °C, mín. ${fmt(D0.tmin,1)} °C`:''}`,
+      `<b>Naves:</b> ${N.todo?'ninguna asignada a este sector en Instalación: se usan todas las del cabezal':N.ks.map(k=>k.replace(/^n/,'')).join(', ')}`,
+      `<b>Riego:</b> drenaje objetivo ${fmt(Rr.obj,0)} %${ud?` · último ${fmt(ud.D,0)} % (${plFC(ud.f)})`:' · sin drenajes'}${Rr.ceObj!=null?` · CE de drenaje hasta ${fmt(Rr.ceObj,0)} µS/cm`:''}`,
+      `<b>Receta:</b> ${Rc?`N ${fmt(Rc.N,0)} · K ${fmt(Rc.K,0)} · Ca ${fmt(Rc.Ca,0)} ppm (N/K ${Rc.nk!=null?fmt(Rc.nk,2):'—'})${Rc.exc?' · <b>exceso de nitrógeno</b> para los umbrales':''}`:'sin receta para este cabezal'}`,
+      `<b>Sector:</b> plantado ${rgPlant(cab,s.id)?esc(plFC(rgPlant(cab,s.id))):'—'} · ${S.sus?RG_SUS[S.sus]:'sustrato sin poner'}${S.reu?' reutilizado':''}`];
+    h+=`<section class="card"><div><h3>Datos que usa</h3></div><ul class="plol rgtx">${li.map(x=>`<li>${esUd(x)}</li>`).join('')}</ul>
+      <div class="row"><button class="btn" type="button" data-tab="plagas">Apuntar trampas (Plagas)</button><button class="btn" type="button" data-tab="estres">Clima a mano</button></div></section>`}
+  h+=`<section class="card"><div><h3>Clima de ${esc(s.nombre)} · 7 días</h3><div class="sub">Media por hora del uCrop</div></div>${rgGrafica(cab,s.id,F)}</section>`;
+  // Histórico
+  {const filas=[];for(let i=0;i<45&&filas.length<21;i++){const f=plAdd(F,-i),d=rgDoc(cab,f),sx=d&&d.sec&&d.sec[s.id];if(sx)filas.push({f,sx})}
+    h+=`<section class="card"><div><h3>Histórico de avisos · ${esc(s.nombre)}</h3><div class="sub">Lo que salió cada día (se guarda solo). Toca un punto para ver el motivo</div></div>
+      ${filas.some(x=>x.sx)?`<div style="overflow-x:auto"><table class="uct rgsum"><tr><th>Día</th>${RG_P.map(p=>`<th title="${esc(p[1])}">${esc(p[2])}</th>`).join('')}</tr>${filas.map(({f,sx})=>`<tr><td>${esc(plFC(f))}</td>${sx?RG_P.map(([p])=>{const a=(sx.av||[]).find(y=>y.id===p);return `<td>${a?rgPunto(a.n,RG_T[p]+': '+rgNiv(a.n)+(a.m?' · '+a.m:'')):'—'}</td>`}).join(''):`<td colspan="${RG_P.length}" class="sub">sin guardar</td>`}</tr>`).join('')}</table></div>`:'<div class="note rgtx">Todavía no hay días guardados: se guardan solos desde hoy.</div>'}</section>`}
+  // Visto en campo + calibración
+  {const incs=rgIncs(cab,s.id,60),av=[];for(let i=0;i<30;i++){const f=plAdd(F,-i),d=rgDoc(cab,f),sx=d&&d.sec&&d.sec[s.id];if(sx)for(const a of sx.av||[])if(a.n>=1)av.push({f,a})}
+    h+=`<section class="card"><div><h3>Visto en campo · ${esc(s.nombre)}</h3><div class="sub">Incidencias de plagas y enfermedades de sus naves (60 días). Di de qué problema es cada una para calibrar.</div></div>
+      ${incs.length?`<div class="rglist">${incs.sort((a,b)=>a.fecha<b.fecha?1:-1).map(i=>{const p=rgClasif(i);return `<div class="rgobs"><div><b>${esc(plFC(i.fecha))} · nave ${esc(String(i.nave??'—'))}</b> <span class="sub rgtx">${esc(i.txt||(i.ia&&i.ia.nombre)||'')}</span></div>${adjHTML(i.fotos,false)}
+        <div class="inp sm"><select data-rgcl="${esc(i.id)}" aria-label="Problema"><option value="">Otro / no es de la lista</option>${RG_P.map(([k,t])=>`<option value="${k}" ${p===k?'selected':''}>${t}</option>`).join('')}</select></div></div>`}).join('')}</div>`:'<div class="note rgtx">Sin incidencias de plagas o enfermedades en las naves de este sector.</div>'}
+      <div class="row"><button class="btn pri" type="button" data-rgact="inc">Apuntar lo visto (incidencia con foto)</button></div>
+      ${av.length?`<div class="lbl" style="margin-top:12px">¿Se vio en campo lo que avisó?</div><div class="rglist">${av.map(({f,a})=>{const v=rgVisto(cab,s.id,f,a.id,incs);
+        return `<div class="rgrev"><span>${rgPunto(a.n)} <b>${esc(plFC(f))} · ${esc(RG_T[a.id])}</b> <small class="sub">${esc(rgNiv(a.n).toLowerCase())}</small></span><span class="row" style="gap:6px">${v.auto?'<small class="sub rgtx">Sí (incidencia)</small>':[[1,'Sí'],[0,'No']].map(([x,t])=>`<button class="chip" type="button" data-rgrev="${x}" data-f="${f}" data-p="${a.id}" aria-pressed="${v.v===x}">${t}</button>`).join('')}</span></div>`}).join('')}</div>`:''}</section>`}
+  {const T=rgCalib(cab),fil=RG_P.filter(([p])=>{const x=T[p];return x.m||x.a||x.sinAv});
+    h+=`<section class="card"><div><h3>Calibración · ${esc(c.nombre)}</h3><div class="sub">Avisos guardados frente a lo visto en campo, todos los sectores. Al final de la campaña, ajusta con esto los umbrales.</div></div>
+      ${fil.length?`<div style="overflow-x:auto"><table class="uct"><tr><th>Problema</th><th>Medio</th><th>Alto</th><th>Visto</th><th>No visto</th><th>Sin revisar</th><th>Apareció sin aviso</th></tr>${fil.map(([p,t])=>{const x=T[p];return `<tr><td><b>${esc(t)}</b></td><td>${x.m}</td><td>${x.a}</td><td>${x.si}</td><td>${x.no}</td><td>${x.sin}</td><td>${x.sinAv}</td></tr>`}).join('')}</table></div>
+      <div class="note rgtx">Muchos «No visto» → el umbral avisa de más: súbelo. «Apareció sin aviso» → avisa tarde o poco: bájalo. Mira cada finca por separado.</div>`:'<div class="note rgtx">Aún no hay avisos ni incidencias para comparar.</div>'}</section>`}
+  return h+rgSecHTML(cab,s)+rgAjHTML()}
+function rgPonCfg(fn){const C=st.cfg.riesgo={...(st.cfg.riesgo||{})};fn(C);st.dirtyCfg=true;st.rg.dia={};renderSave()}
+$('#main').addEventListener('input',e=>{const t=e.target;if(st.tab!=='riesgo'||!t.dataset||!esAdminU())return;
+  if(t.dataset.rgu!=null){const v=num(t.value),k=t.dataset.rgu;rgPonCfg(C=>{C.u={...(C.u||{})};if(v==null)delete C.u[k];else C.u[k]=v})}});
+document.addEventListener('change',e=>{const t=e.target;if(st.tab!=='riesgo'||!t.dataset||!esAdminU())return;
+  if(t.dataset.rgsec){const sid=st.rg.sid,k=t.dataset.rgsec,v=k==='reu'?t.checked:t.value;rgPonCfg(C=>{C.sec={...(C.sec||{})};const x={...(C.sec[sid]||{})};if(v===''||v===false)delete x[k];else x[k]=v;C.sec[sid]=x});renderMain()}
+  else if(t.dataset.rgtg!=null)rgPonCfg(C=>{C.tg=t.checked});
+  else if(t.dataset.rgcl){const id=t.dataset.rgcl,v=t.value;rgPonCfg(C=>{C.clas={...(C.clas||{}),[id]:v}});renderMain()}});
+document.addEventListener('click',async e=>{if(st.tab!=='riesgo')return;const pt=e.target.closest&&e.target.closest('.rgd');if(pt&&pt.title&&!pt.closest('[data-rgs]'))toast(pt.title);const t=e.target.closest&&e.target.closest('[data-rgs],[data-rgact],[data-rgsus],[data-rgrev]');if(!t)return;
+  if(t.dataset.rgs){st.rg.sid=t.dataset.rgs;renderMain();return}
+  if(t.dataset.rgact==='aj'){st.rg.aj=!st.rg.aj;renderMain();return}
+  if(t.dataset.rgact==='inc'){st.mNueva={tipo:'plaga',prio:'media',txt:'',adj:[]};st.mSel=null;st.tab='mapa';renderAll();return}
+  if(!esAdminU())return;
+  if(t.dataset.rgsus){const sid=st.rg.sid,v=t.dataset.rgsus;rgPonCfg(C=>{C.sec={...(C.sec||{})};const x={...(C.sec[sid]||{})};if(x.sus===v)delete x.sus;else x.sus=v;C.sec[sid]=x});renderMain();return}
+  if(t.dataset.rgrev!=null){const cab=st.cab,f=t.dataset.f,d=rgDoc(cab,f);if(!d)return;const k=st.rg.sid+':'+t.dataset.p,v=+t.dataset.rgrev,rev={...(d.rev||{})};if(rev[k]===v)delete rev[k];else rev[k]=v;
+    const doc={...d,rev};delete doc.id;try{await Store.setCol('riesgo',d.id||cab+'_'+f,doc);rgPonDoc({...doc,id:d.id||cab+'_'+f});renderMain()}catch(err){toast(errMsg(err))}}});
 
 const CQ_BBCH=[['','—'],['1','1 · Desarrollo de hojas'],['2','2 · Brotes laterales'],['5','5 · Aparición de la inflorescencia'],['6','6 · Floración'],['7','7 · Desarrollo del fruto'],['8','8 · Maduración del fruto'],['9','9 · Senescencia']];
 /* ---------- Plazo de seguridad: con los tratamientos del cuaderno, qué naves no se pueden recolectar y desde cuándo se puede ----------
@@ -4968,7 +5238,7 @@ document.addEventListener('click',e=>{if(st.tab!=='aparatos')return;const q=s=>e
 const AP_SIN_MIN=120;
 /* Las lecturas se vuelven a pedir a los 10 minutos (el controlador de clima y los sensores mandan cada rato) sin vaciar lo que ya se ve */
 function lecCargar(forzar){const viejo=!!st.lec&&Date.now()-(st.lecT||0)>600e3;if(st.lec!==undefined&&!forzar&&!viejo)return;if(st.lecVa&&!forzar)return;st.lecVa=1;st.lecT=Date.now();
-  const primero=st.lec==null||forzar;if(primero)st.lec=null;Store.listCol('lecturas',200).then(l=>{st.lecVa=0;st.lec=l;if(primero&&['aparatos','instal','mapa','vivo','estres','climanv','ajriego','calcriego'].includes(st.tab))renderMain()},()=>{st.lecVa=0;st.lec=st.lec||[]})}
+  const primero=st.lec==null||forzar;if(primero)st.lec=null;Store.listCol('lecturas',200).then(l=>{st.lecVa=0;st.lec=l;if(primero&&['aparatos','instal','mapa','vivo','estres','climanv','ajriego','calcriego','riesgo'].includes(st.tab))renderMain()},()=>{st.lecVa=0;st.lec=st.lec||[]})}
 /* Puntos de una placa desde hace «horas», ordenados */
 function lecDe(dev,horas){const desde=Date.now()-horas*3600e3,P=[];for(const d of st.lec||[])if(d.dev===dev)for(const p of d.p||[])if(p.t>=desde)P.push(p);return P.sort((a,b)=>a.t-b.t)}
 const apSinDatos=a=>a.estado!=='retirado'&&a.dev&&(!a.dato||Date.now()-Date.parse(a.dato.ts)>AP_SIN_MIN*60e3);
@@ -5095,7 +5365,7 @@ function ucVentHTML(cab){if(ucComp().cab!==cab||!st.lec)return '';const M=ucComp
     <div class="pick">${Object.entries(UC_VAR).filter(([q])=>q[0]!=='v'||+q[1]<=nV).map(([q,[t]])=>`<button class="chip" type="button" data-esact="uvar" data-v="${q}" aria-pressed="${q===k}">${t}</button>`).join('')}</div>${g}
     <div class="note" style="text-transform:none">${esc(tit)} de cada compartimento durante el día, con una lectura cada pocos minutos. Las ventanas son la apertura real (0 % cerrada, 100 % abierta del todo).</div></section>`}
 /* En Clima y estrés se vuelven a pedir las lecturas cada 5 minutos para ver las ventanas al día (sin repintar si estás escribiendo) */
-setInterval(()=>{if(!['estres','climanv','ajriego','calcriego'].includes(st.tab)||document.hidden||!st.lec||st.lecVa)return;st.lecVa=1;Store.listCol('lecturas',200).then(l=>{st.lecVa=0;st.lec=l;st.lecT=Date.now();const a=document.activeElement;if(['estres','climanv','ajriego'].includes(st.tab)&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))renderMain()},()=>{st.lecVa=0})},5*60e3);
+setInterval(()=>{if(!['estres','climanv','ajriego','calcriego','riesgo'].includes(st.tab)||document.hidden||!st.lec||st.lecVa)return;st.lecVa=1;Store.listCol('lecturas',200).then(l=>{st.lecVa=0;st.lec=l;st.lecT=Date.now();const a=document.activeElement;if(['estres','climanv','ajriego','riesgo'].includes(st.tab)&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))renderMain()},()=>{st.lecVa=0})},5*60e3);
 /* ---------- Datos → Clima de las naves ----------
    Todo lo que manda el controlador de clima (el «Lector del clima» del PC de uCrop): cómo están ahora las ventanas, la temperatura y la
    humedad de cada nave, cómo ha ido el día (gráfica y resumen) y los últimos días. Usa el día elegido arriba. */
@@ -5409,7 +5679,7 @@ const ITIPOS={plaga:['Plaga','#c0392b','P'],enfermedad:['Enfermedad','#7d3c98','
 const IPRIO={alta:['Alta','bad'],media:['Media','warn'],baja:['Baja','ok']};
 st.inc=null;st.mz=1;st.mSel=null;st.mNueva=null;st.mapFil='abiertas';st.mRes=null;
 let incLoading=false;
-async function loadInc(){if(incLoading)return;incLoading=true;try{st.inc=await Store.listCol('incidencias',0)}catch(e){st.inc=st.inc||[]}incLoading=false;try{renderGrupos()}catch(e){}if(st.tab==='mapa')renderMain()}
+async function loadInc(){if(incLoading)return;incLoading=true;try{st.inc=await Store.listCol('incidencias',0)}catch(e){st.inc=st.inc||[]}incLoading=false;try{renderGrupos()}catch(e){}if(st.tab==='mapa'||st.tab==='riesgo')renderMain()}
 const incVisible=i=>!restringido()||fincasVis().some(f=>f.cabezales.includes(i.cab));
 const incAbiertas=()=>(st.inc||[]).filter(i=>i.estado!=='resuelta'&&incVisible(i));
 /* Pasillos de cada nave: cuántos hay y desde qué lado se cuentan (lo ajusta el encargado o el administrador) */
@@ -6870,7 +7140,7 @@ document.addEventListener('pointerup',e=>{if(!disArr||st.tab!=='diseno')return;c
   if(a.t==='pan'){if(!a.mov&&E.sel){E.sel=null;renderMain()}return}
   if(a.mov){E.hist.push(a.ini);if(E.hist.length>60)E.hist.shift();E.dirty=true;for(const z of a.els||[]){const x=E.D.el.find(w=>w.id===z.id);if(x){x.x=+x.x.toFixed(1);x.y=+x.y.toFixed(1)}}const o=disObj(E.D,E.sel);if(o&&o.p)o.p=o.p.map(q=>[+q[0].toFixed(1),+q[1].toFixed(1)]);if(o&&o.x!=null){o.x=+o.x.toFixed(1);o.y=+o.y.toFixed(1);o.nave=disNaveEn(E.D,[o.x,o.y])}}
   renderMain()});
-const VIEWS={consultas:vConsultas,qrtaller:vQrTaller,cqrtaller:vQrTaller,ccamp:vCCamp,choy:vCHoy,cmas:vMas,diseno:vDiseno,planriego:vPlanRiego,cajon:vCajon,aparatos:vAparatos,estructura:vEstructura,mapa:vMapa,cultivo:vCultivo,parte:vParte,partes:vPartes,cuentas:vCuentas,tareas:vTareas,material:vMaterial,drenaje:vDrenaje,aforo:vAforo,instal:vInstal,estres:vEstres,plagas:vPlagas,rellenar:vRellenar,receta:vReceta,historial:vHistorial,graficas:vGraficas,mensajes:vMensajes,almacen:vAlmacen,informe:vInforme,tiempo:vTiempo,diagnostico:vDiagnostico,ajustes:vAjustes,coparte:()=>vCollas('parte'),corend:()=>vCollas('rend'),cogente:()=>vCollas('gestion'),casist:()=>vCollas('asis'),cincid:vCIncid,ctareas:vCTareas,otrat:vOtrat,cotrat:vOtrat,cmensajes:vCMensajes,ctiempo:vTiempo,cajustes:vCAjustes,notas:vNotas,cnotas:vNotas,solucion:vSolucion,cuaderno:vCuaderno,satelite:vSatelite,global:vGlobal,ubic:vUbic,cubic:vUbic,chatia:vChat,m3mes:vM3Mes,ajriego:vAjRiego,calcriego:vCalcRiego,cmbid:vCmBid,hoy:vHoy,mas:vMas,climanv:vClimaNaves,vivo:vVivo,cvivo:vVivo,montaje:vMontaje,taller:vTaller,robolab:vRobolab,catalogo:vCatalogo};
+const VIEWS={riesgo:vRiesgo,consultas:vConsultas,qrtaller:vQrTaller,cqrtaller:vQrTaller,ccamp:vCCamp,choy:vCHoy,cmas:vMas,diseno:vDiseno,planriego:vPlanRiego,cajon:vCajon,aparatos:vAparatos,estructura:vEstructura,mapa:vMapa,cultivo:vCultivo,parte:vParte,partes:vPartes,cuentas:vCuentas,tareas:vTareas,material:vMaterial,drenaje:vDrenaje,aforo:vAforo,instal:vInstal,estres:vEstres,plagas:vPlagas,rellenar:vRellenar,receta:vReceta,historial:vHistorial,graficas:vGraficas,mensajes:vMensajes,almacen:vAlmacen,informe:vInforme,tiempo:vTiempo,diagnostico:vDiagnostico,ajustes:vAjustes,coparte:()=>vCollas('parte'),corend:()=>vCollas('rend'),cogente:()=>vCollas('gestion'),casist:()=>vCollas('asis'),cincid:vCIncid,ctareas:vCTareas,otrat:vOtrat,cotrat:vOtrat,cmensajes:vCMensajes,ctiempo:vTiempo,cajustes:vCAjustes,notas:vNotas,cnotas:vNotas,solucion:vSolucion,cuaderno:vCuaderno,satelite:vSatelite,global:vGlobal,ubic:vUbic,cubic:vUbic,chatia:vChat,m3mes:vM3Mes,ajriego:vAjRiego,calcriego:vCalcRiego,cmbid:vCmBid,hoy:vHoy,mas:vMas,climanv:vClimaNaves,vivo:vVivo,cvivo:vVivo,montaje:vMontaje,taller:vTaller,robolab:vRobolab,catalogo:vCatalogo};
 for(const k of TL_TABS){const f=VIEWS[k];VIEWS[k]=()=>tlAbierto()?tlAviso()+f()+tlPie():vTlLlave()}
 for(const k of MF_VISTAS)VIEWS[k]=(f=>()=>mfHead()+f())(VIEWS[k]);
 /* Cuentas y Drenaje de un día pasado: con la receta de ese día, igual que su parte */
@@ -9322,7 +9592,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v248-paloma-riego';
+window.APP_V='abonado-v249-paloma-riego';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
