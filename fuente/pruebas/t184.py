@@ -1,4 +1,4 @@
-"""v249: Riesgo de plagas y enfermedades por sector (fase de pruebas, solo el administrador).
+"""v249/v250: Riesgo de plagas y enfermedades por sector (fase de pruebas, solo el administrador). Desde v250 es un apartado propio «Plagas» en el menú de Riego.
 Con el clima por hora del uCrop (noches con humedad > 90 %), el drenaje, la receta, las trampas de «Plagas» y los datos del sector salen
 los semáforos de cada problema con su motivo, qué hacer (sin productos fitosanitarios), la regla y los datos. Se guarda el día (y los días
 pasados que falten) con la regla y los datos, se marca lo visto en campo, se avisa por Telegram al pasar a rojo, y un encargado no lo ve."""
@@ -28,7 +28,8 @@ async def main():
         await pg.evaluate("window.__tg=[];st.cfg.avisosUrl='https://avisos.test';pushApi=async(r,b)=>{if(b&&String(b.id||'').startsWith('rg-'))window.__tg.push([r,b]);return{ok:true}}")
         await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='gas';st.tab='riesgo';renderAll()"); await pg.wait_for_timeout(1500)
         ok(await pg.evaluate("tabPermitida('riesgo')"), 'el administrador lo ve')
-        ok(await pg.evaluate("!!document.querySelector('.mfsel [data-tab=\"riesgo\"]')"), 'botón Riesgo en el Mapa de la finca')
+        m = await pg.evaluate("(()=>{const b=document.querySelector('#tabs [data-tab=\"riesgo\"]');return [b&&b.textContent.trim(),b&&b.getAttribute('aria-selected'),!!document.querySelector('.mfsel'),!!document.querySelector('.mfsel [data-tab=\"riesgo\"]')]})()")
+        print('menú:', m); ok(m[0] == 'Plagas' and m[1] == 'true' and not m[2] and not m[3], 'apartado propio «Plagas» en el menú de Riego, fuera del Mapa de la finca')
         await pg.evaluate(SIM); await pg.wait_for_timeout(2500)
         R = await pg.evaluate("Object.fromEntries(cabById('gas').sectores.map(s=>[s.id,rgEval('gas',s,hoy())]))")
         for sid, L in R.items():
@@ -82,7 +83,7 @@ async def main():
         await pg.fill('#rgu_botH', '7'); await pg.wait_for_timeout(200)
         ok(await pg.evaluate("rgU().botH===7&&st.dirtyCfg"), 'umbral editable')
         # un encargado no lo ve
-        r = await pg.evaluate("NUBE.user.admin=false;NUBE.user.encargado=true;st.tab='riesgo';renderAll();[tabPermitida('riesgo'),st.tab,!!document.querySelector('.mfsel [data-tab=\"riesgo\"]'),vRiesgo()]")
+        r = await pg.evaluate("NUBE.user.admin=false;NUBE.user.encargado=true;st.tab='riesgo';renderAll();[tabPermitida('riesgo'),st.tab,!!document.querySelector('#tabs [data-tab=\"riesgo\"]'),vRiesgo()]")
         print('encargado:', r[:3]); ok(r[0] is False and r[1] != 'riesgo' and not r[2] and r[3] == '', r[:3])
         print('errs', errs); await b.close(); sys.exit(1 if errs else 0)
 asyncio.run(main())

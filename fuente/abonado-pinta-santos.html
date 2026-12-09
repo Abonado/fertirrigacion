@@ -103,6 +103,7 @@ h1{font-size:28px;line-height:1;color:var(--navy);font-weight:700}
 .plh{display:flex;align-items:center;gap:8px}.plh i{width:12px;height:12px;border-radius:50%;background:var(--c)}.plh b{flex:1;font-size:15px}.plh em{font-style:normal;font-size:11px;font-weight:800;color:var(--c);letter-spacing:.05em}
 .plr span{font-size:13px}.plr .plp{font-weight:700;color:var(--ink)}.plr small{font-size:12.5px;color:var(--muted);line-height:1.4}
 .rgd{display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--c);vertical-align:middle}.rgsum th,.rgsum td{text-align:center}.rgsum th:first-child,.rgsum td:first-child{text-align:left}.rgrow{cursor:pointer}.rgrow.on td{background:rgba(46,139,87,.12)}.rgtx{text-transform:none}.rgwhy{font-size:12px;color:var(--muted);text-transform:none}.rgwhy summary{cursor:pointer;font-weight:700}.rgwhy div{margin-top:3px;line-height:1.4}.rglist{display:grid;gap:8px}.rgobs{display:grid;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.rgrev{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:4px 0}
+.incres{display:grid;gap:4px;margin-top:10px;border:1px solid var(--line);border-left:5px solid #1f77b4;border-radius:10px;padding:10px 12px;text-transform:none}.incres.ok{border-left-color:#2e8b57}.incres.warn{border-left-color:#e0a800}.incres small{color:var(--muted);font-size:12.5px;line-height:1.4}.incbig{font-size:18px}.incnt{font-size:12px;text-transform:none;white-space:normal}.incalerta{box-shadow:0 0 0 2px #e0a800 inset}
 .esajb{all:unset;cursor:pointer;display:grid;gap:2px;width:100%}.esajb h3::after{content:' ▾';font-size:.8em}.esajb[aria-expanded="true"] h3::after{content:' ▴'}
 .ajg{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
 .ajh{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer}.ajh:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
@@ -1120,7 +1121,7 @@ function kgDia(cab){const o={};for(const b of bidonesDe(cab)){const L=litros(b,c
 function dosisPrincipales(cab){const out={};for(const b of bidonesDe(cab)){const x=b.productos.find(p=>p.p===b.principal);if(!x||!x.dosis)continue;out[b.id]={real:dosisReal(b,x,cab),des:x.dosis}}return out}
 
 /* ---------- Vistas ---------- */
-const TABS=[['hoy','Hoy'],['mas','Más'],['choy','Hoy'],['cmas','Más'],['ccamp','Campaña'],['notas','Mis notas'],['cnotas','Mis notas'],['cuentas','Cuentas del día'],['cmbid','CM de bidones'],['drenaje','Drenaje'],['rellenar','Rellenar depósito'],['receta','Receta'],['aforo','Cálculo del aforo'],['instal','Mapa de la finca'],['planriego','Planos de riego'],['diseno','Diseño a mano'],['estres','Clima y estrés'],['plagas','Plagas'],['riesgo','Riesgo de plagas'],['solucion','Solución nutritiva'],['parte','Parte diario'],['partes','Partes recibidos'],['global','Datos totales'],['ubic','Fichar y ubicación'],['cubic','Fichar y ubicación'],['mapa','Mapa de naves'],['vivo','Finca en vivo'],['cvivo','Finca en vivo'],['tareas','Tareas'],['almacen','Almacén'],['material','Material'],['montaje','Montaje con IA'],['cultivo','Crecimiento'],['historial','Historial'],['graficas','Gráficas'],['informe','Informe'],['cuaderno','Cuaderno de explotación'],['diagnostico','IA incidencias'],['chatia','Asistente IA'],['mensajes','Mensajes'],['consultas','Consultas al técnico'],['casist','Asistencia'],['cincid','Incidencias'],['ctareas','Tareas'],['otrat','Tratamientos'],['cotrat','Tratamientos'],['corend','Rendimiento'],['coparte','Parte del día'],['cmensajes','Mensajes'],['ctiempo','Tiempo'],['cajustes','Ajustes'],['cogente','Collas y gente'],['qrtaller','Entrada al taller'],['cqrtaller','Entrada al taller'],['tiempo','Tiempo'],['climanv','Clima de las naves'],['m3mes','M³ del mes'],['ajriego','Ajuste del riego'],['calcriego','Calculadora de riego'],['satelite','Satélite'],['ajustes','Ajustes'],['estructura','Fincas y cabezales'],['catalogo','Catálogo'],['taller','Taller de sensores'],['robolab','RoboLab XXI'],['aparatos','Mis aparatos'],['cajon','Cajón y compra']];
+const TABS=[['hoy','Hoy'],['mas','Más'],['choy','Hoy'],['cmas','Más'],['ccamp','Campaña'],['notas','Mis notas'],['cnotas','Mis notas'],['cuentas','Cuentas del día'],['cmbid','CM de bidones'],['drenaje','Drenaje'],['rellenar','Rellenar depósito'],['receta','Receta'],['aforo','Cálculo del aforo'],['instal','Mapa de la finca'],['planriego','Planos de riego'],['diseno','Diseño a mano'],['estres','Clima y estrés'],['plagas','Plagas'],['riesgo','Plagas'],['solucion','Solución nutritiva'],['parte','Parte diario'],['partes','Partes recibidos'],['global','Datos totales'],['ubic','Fichar y ubicación'],['cubic','Fichar y ubicación'],['mapa','Mapa de naves'],['vivo','Finca en vivo'],['cvivo','Finca en vivo'],['tareas','Tareas'],['almacen','Almacén'],['material','Material'],['montaje','Montaje con IA'],['cultivo','Crecimiento'],['historial','Historial'],['graficas','Gráficas'],['informe','Informe'],['cuaderno','Cuaderno de explotación'],['diagnostico','IA incidencias'],['chatia','Asistente IA'],['mensajes','Mensajes'],['consultas','Consultas al técnico'],['casist','Asistencia'],['cincid','Incidencias'],['ctareas','Tareas'],['otrat','Tratamientos'],['cotrat','Tratamientos'],['corend','Rendimiento'],['coparte','Parte del día'],['cmensajes','Mensajes'],['ctiempo','Tiempo'],['cajustes','Ajustes'],['cogente','Collas y gente'],['qrtaller','Entrada al taller'],['cqrtaller','Entrada al taller'],['tiempo','Tiempo'],['climanv','Clima de las naves'],['m3mes','M³ del mes'],['ajriego','Ajuste del riego'],['calcriego','Calculadora de riego'],['satelite','Satélite'],['ajustes','Ajustes'],['estructura','Fincas y cabezales'],['catalogo','Catálogo'],['taller','Taller de sensores'],['robolab','RoboLab XXI'],['aparatos','Mis aparatos'],['cajon','Cajón y compra']];
 /* ---------- Fincas ---------- */
 /* Qué fincas ve cada persona (lo decide el administrador en Ajustes) */
 /* …y qué zonas (cabezales) de cada finca: si de una finca no tiene ninguna elegida, ve todas las de esa finca */
@@ -1293,9 +1294,9 @@ const GRUPOS_LITE=[{id:'cuentas',n:'Cuentas',tabs:['cuentas'],ic:IC_CUE},{id:'re
 const areaDe=t=>LITE?'riego':CAMPO.has(t)?'campo':'riego';
 function gruposAct(){if(LITE)return GRUPOS_LITE.filter(g=>g.tabs.some(tabPermitida));if(areaDe(st.tab)!=='campo')return GRUPOS_RIEGO.filter(g=>g.id!=='lab'||tabPermitida('taller'));const G=GRUPOS_CAMPO.filter(g=>g.tabs.some(tabPermitida));return G.length?G:[GRUPOS_CAMPO[0]]}
 /* Mapa de la finca: incidencias, en vivo e instalación en una sola pantalla */
-const MF_VISTAS=['mapa','vivo','instal','planriego','diseno','estres','plagas','riesgo'];
+const MF_VISTAS=['mapa','vivo','instal','planriego','diseno','estres','plagas'];
 function mfHead(){const n=(()=>{try{return incAbiertas().filter(i=>i.cab===st.cab).length}catch(e){return 0}})(),a=(()=>{try{return inAlertas(st.cab)}catch(e){return 0}})();
-  return `<div data-out="mfsel">${plzBanner(((fincaAct()||{}).cabezales||[]).length?fincaAct().cabezales:[st.cab])}<div class="mfsel" role="tablist" aria-label="Mapa de la finca">${[['mapa','Incidencias',n],['vivo','En vivo',0],['instal','Instalación',a],['planriego','Planos de riego',0],['diseno','Diseño a mano',0],['estres','Clima y estrés',(()=>{try{return esZonas(st.cab).zs.filter(z=>{const R=esCalc(esDato(st.cab,z.k),esU());return R&&R.niv===2}).length}catch(e){return 0}})()],['plagas','Plagas',(()=>{try{return esZonas(st.cab).zs.filter(z=>plMax(st.cab,z)===2).length}catch(e){return 0}})()],['riesgo','Riesgo',((st.rg&&st.rg.rojos)||{})[st.cab]||0]].filter(([k])=>tabPermitida(k)).map(([k,t,c])=>`<button class="mfb" role="tab" data-tab="${k}" aria-selected="${st.tab===k}">${t}${c?`<i>${c}</i>`:''}</button>`).join('')}</div></div>`}
+  return `<div data-out="mfsel">${plzBanner(((fincaAct()||{}).cabezales||[]).length?fincaAct().cabezales:[st.cab])}<div class="mfsel" role="tablist" aria-label="Mapa de la finca">${[['mapa','Incidencias',n],['vivo','En vivo',0],['instal','Instalación',a],['planriego','Planos de riego',0],['diseno','Diseño a mano',0],['estres','Clima y estrés',(()=>{try{return esZonas(st.cab).zs.filter(z=>{const R=esCalc(esDato(st.cab,z.k),esU());return R&&R.niv===2}).length}catch(e){return 0}})()],['plagas','Plagas',(()=>{try{return esZonas(st.cab).zs.filter(z=>plMax(st.cab,z)===2).length}catch(e){return 0}})()]].filter(([k])=>tabPermitida(k)).map(([k,t,c])=>`<button class="mfb" role="tab" data-tab="${k}" aria-selected="${st.tab===k}">${t}${c?`<i>${c}</i>`:''}</button>`).join('')}</div></div>`}
 const grupoDe=tab=>{const G=gruposAct();return G.find(g=>g.tabs.includes(tab))||G[0]};
 st.ultTab=st.ultTab||{};
 function insignias(){const n={};try{n.riego=depsBajos().length}catch(e){}try{if(ptRevisa()&&st.partes)n.riego=(n.riego||0)+ptPend().length}catch(e){}
@@ -2557,6 +2558,7 @@ function vCuentas(){const c=cabById(st.cab);let h=banner()+`<div data-out="pend"
       <div data-out="lec_${b.id}">${lecturaHTML(b)}</div>
       <div class="row"><button class="btn" data-act="llenar-arriba" data-id="${b.id}">He llenado hasta arriba</button></div>
       <div data-out="t_${b.id}">${esSuelo(c)?sueloCuentas(b,c):tankDose(b,c)}</div></section>`}
+  if(!LITE&&!esSuelo(c)&&esAdminU())h+=incAjHTML(c);
   if(LITE&&LITE.espe)h+=espeHTML(c);
   return h}
 /* ---------- Abonos especiales: cantidad por hectárea × hectáreas ----------
@@ -2600,6 +2602,56 @@ function tankDose(b,c){const shared=b.cabezales.length>1,cm=cmCab(b,c.id),L=litr
   for(const x of b.productos){if(!x.dosis)continue;const r=dosisReal(b,x,c.id),e=estado(r,x.dosis);
     h+=`<tr><td>${esc(prod(x.p).n)}</td><td>${x.dosis.toLocaleString('es-ES',{maximumFractionDigits:2})}</td><td><b>${fmt(r,3)}</b></td><td><span class="pill ${e.c}">${e.t}</span></td><td>${x.p===b.principal?'<b>'+fmt(litros(b,c.id),1)+'</b>':''}</td></tr>`}
   return h+`</tbody></table></div>`}
+/* ---------- Ajustar el incremento: cuando el abono sale bajo (o alto) en las cuentas del día ----------
+   El equipo mete abono hasta subir la CE del agua lo que marca el «incremento»; lo que entra de cada depósito lo reparten los venturis.
+   · Si los depósitos salen igual de desviados, se corrige con el incremento: nuevo = actual × deseada ÷ real (media de los que cuentan).
+   · Si salen distintos (uno bajo y otro bien), el incremento solo no lo arregla: se reparten los venturis (cada depósito × deseada ÷ real,
+     sin cambiar la suma) y el incremento se ajusta con la nueva media.
+   No cuentan los depósitos que se han quedado vacíos (no han podido meter) ni los de ácido (los manda el pH). Es una aproximación: la CE no
+   sube exactamente en proporción al abono; se ajusta y se mira en las cuentas del día siguiente. Fase de pruebas: solo el administrador. */
+st.incAj=st.incAj||{};
+const incR5=v=>Math.round(v*20)/20;
+/* Incremento de partida: el que se escriba aquí; si no, el «Incremento salida» de Drenaje de hoy o del último día apuntado */
+function incUlt(cab){const r=(st.reg.inc||{})[cab];if(r!=null)return{v:r,f:st.fecha};const h=(st.hist||[]).filter(x=>x&&x.fecha<st.fecha&&(x.inc||{})[cab]!=null).sort((a,b)=>a.fecha<b.fecha?1:-1)[0];return h?{v:h.inc[cab],f:h.fecha}:null}
+function incDeps(c){return bidonesDe(c.id).map(b=>{const rs=b.productos.filter(x=>x.dosis>0).map(x=>{const r=dosisReal(b,x,c.id);return r!=null?r/x.dosis:null}).filter(v=>v!=null),r=rs.length?esMedia(rs):null;
+  const acido=b.reparto===false||['hno3','h3po4'].includes(b.principal);let n=null;try{n=nivel(b)}catch(e){}const vacio=!!(n&&n.rest!=null&&n.rest<=0.5);
+  const nv=Math.max(1,b.venturis||1),V0=((st.cfg.venturi||{})[c.id]||{})[b.id]||[],V=Array.from({length:nv},(_,i)=>V0[i]>0?V0[i]:null);
+  return{b,r,acido,vacio,V,vOk:V.every(v=>v>0),cuenta:r!=null&&!acido&&!vacio}})}
+function incCalc(c){const D=incDeps(c),U=D.filter(d=>d.cuenta),a=st.incAj[c.id],I=a&&a.inc!=null?{v:a.inc,f:null,aqui:true}:incUlt(c.id),o={D,U,I};if(!U.length)return o;
+  o.Rm=esMedia(U.map(d=>d.r));o.sp=Math.max(...U.map(d=>d.r))-Math.min(...U.map(d=>d.r));o.bien=Math.abs(o.Rm-1)<=0.05&&o.sp<=0.10;
+  if(I&&I.v>0)o.incN=incR5(I.v/o.Rm);
+  // reparto con los venturis: todos los depósitos que no son de ácido con sus venturis apuntados (los vacíos o sin cuentas, sin tocar)
+  const P=D.filter(d=>!d.acido);if(o.sp>0.10&&P.length>1&&P.every(d=>d.vOk)){const S=P.reduce((s,d)=>s+d.V.reduce((x,y)=>x+y,0),0),
+      W=P.map(d=>({d,s:d.V.reduce((x,y)=>x+y,0),w:d.V.reduce((x,y)=>x+y,0)/(d.cuenta?d.r:1)})),SW=W.reduce((s,x)=>s+x.w,0);
+    o.rep=W.map(x=>{const f=x.w*S/SW/x.s;return{d:x.d,V2:x.d.V.map(v=>Math.max(1,Math.round(v*f)))}});if(I&&I.v>0)o.incV=incR5(I.v*SW/S)}
+  return o}
+const incPct=r=>{const d=(r-1)*100;return(d>0?'+':d<0?'−':'')+fmt(Math.abs(d),0)+' %'};
+const incNom=b=>b.nombre.replace(/^Depósito /,'').replace(/^./,x=>x.toUpperCase());
+function incResHTML(c){const o=incCalc(c),f2=v=>fmt(v,2);let h=`<div class="tbl"><table><thead><tr><th>Depósito</th><th>Sale</th><th></th></tr></thead><tbody>`;
+  for(const d of o.D)h+=`<tr><td>${esc(incNom(d.b))}</td><td>${d.r!=null?`<span class="pill ${estado(d.r,1).c}">${incPct(d.r)}</span>`:'—'}</td><td class="incnt">${d.acido?'No cuenta: lo manda el pH':d.vacio?'<b>Se ha vaciado</b>: llénalo, no cuenta':d.r==null?'Sin cuentas hoy':'Cuenta'}</td></tr>`;
+  h+='</tbody></table></div>';
+  if(!o.U.length)return h+'<div class="note">Faltan las cuentas de hoy (cm gastados y m³) de algún depósito de abono.</div>';
+  if(!o.I)return h+'<div class="note">Escribe arriba el incremento que tiene puesto el equipo.</div>';
+  const cuenta=`${f2(o.I.v)} × 100 ÷ ${fmt(o.Rm*100,0)}`;
+  if(o.bien)h+=`<div class="incres ok"><b>Van bien: no toques el incremento.</b><span>Los depósitos que cuentan salen de media ${incPct(o.Rm)}.</span></div>`;
+  else if(o.sp<=0.10)h+=`<div class="incres"><span>Los depósitos salen de media <b>${incPct(o.Rm)}</b>. Para que salga clavado:</span><b class="incbig">Pon el incremento a ${f2(o.incN)}</b><small>${cuenta} = ${f2(o.I.v/o.Rm)} → ${f2(o.incN)} (redondeado a 0,05). Ahora está a ${f2(o.I.v)}.</small></div>`;
+  else{const lst=o.U.map(d=>`${incNom(d.b).toLowerCase()} ${incPct(d.r)}`).join(', ');
+    h+=`<div class="incres warn"><span>Los depósitos salen <b>distintos</b> (${esc(lst)}): con el incremento solo no se arreglan todos a la vez.</span>`;
+    if(o.rep)h+=`<b class="incbig">Venturis: ${o.rep.map(x=>`${esc(incNom(x.d.b))} ${x.V2.join(' y ')}`).join(' · ')}</b><b class="incbig">Incremento: ${f2(o.incV)}</b><small>Cada venturi × deseada ÷ real, con la misma suma que ahora (${o.rep.map(x=>x.d.V.join('+')).join(' / ')} → ${o.rep.map(x=>x.V2.join('+')).join(' / ')}), y el incremento con la nueva media.</small>`;
+    else h+=`<small>Con la media (${incPct(o.Rm)}) el incremento sería ${f2(o.incN)}, pero uno quedaría alto y otro bajo. Apunta arriba los venturis de cada depósito para calcular el reparto.</small>`;
+    h+='</div>'}
+  if(Math.abs(o.Rm-1)>0.20)h+=`<div class="note"><b>Más de un 20 % de diferencia.</b> Antes de tocar nada, mira que no haya un venturi o un filtro atascado, que ningún depósito se haya vaciado y que los cm y los m³ estén bien apuntados.</div>`;
+  return h+`<div class="note">Es aproximado: la CE no sube justo en proporción al abono. Cámbialo en el equipo y mira las cuentas de mañana; si aún no sale clavado, vuelve a calcular.${o.I.aqui?'':o.I.f===st.fecha?' Incremento de partida: el «Incremento salida» de hoy (Drenaje).':` Incremento de partida: el apuntado el ${esc(fCorta(o.I.f))} en Drenaje.`}</div>`}
+function incAjHTML(c){const o=incCalc(c),a=st.incAj[c.id]||{},P=o.D.filter(d=>!d.acido),alerta=o.U.length&&!o.bien;
+  return `<section class="card${alerta?' incalerta':''}" id="incaj"><div><h3>Ajustar el incremento</h3><div class="sub">${esc(c.nombre)} · cuando el abono sale bajo o alto · pruebas: solo el administrador</div></div>
+    <div class="frm"><div class="field"><label for="incaj_v">Incremento puesto en el equipo</label><div class="inp"><input id="incaj_v" data-incaj="inc" inputmode="decimal" autocomplete="off" placeholder="${o.I&&!o.I.aqui?esc(inVal(o.I.v)):''}" value="${a.inc!=null?esc(inVal(a.inc)):''}"><span class="u nt">mS/cm</span></div></div></div>
+    <div data-out="incaj_res">${incResHTML(c)}</div>
+    <div class="lbl" style="margin-top:12px">Venturis (solo hacen falta si un depósito sale distinto de los demás)</div>
+    <div class="frm">${P.map(d=>d.V.map((v,i)=>`<div class="field"><label for="incv_${d.b.id}_${i}">Venturi ${esc(incNom(d.b).toLowerCase())}${d.V.length>1?' '+(i+1):''}</label><div class="inp sm"><input id="incv_${d.b.id}_${i}" data-incv="${d.b.id}|${i}" inputmode="decimal" autocomplete="off" value="${v!=null?esc(inVal(v)):''}"><span class="u">%</span></div></div>`).join('')).join('')}</div>
+    <div class="note">Pon el % de cada venturi como lo tiene el equipo. Se guardan con «Guardar receta y ajustes».</div></section>`}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||st.tab!=='cuentas'||!esAdminU())return;const c=cabById(st.cab);if(!c)return;
+  if(t.dataset.incaj==='inc'){const v=num(t.value);st.incAj[c.id]={...(st.incAj[c.id]||{}),inc:v>0?v:null};softUpdate()}
+  else if(t.dataset.incv){const[bid,i]=t.dataset.incv.split('|'),v=num(t.value),V=st.cfg.venturi={...(st.cfg.venturi||{})},C=V[c.id]={...(V[c.id]||{})},L=[...(C[bid]||[])];L[+i]=v>0?v:null;C[bid]=L;st.dirtyCfg=true;renderSave();softUpdate()}});
 
 /* ---------- Instalación y sensores ----------
    Primero el mapa de toda la finca; al tocar un cabezal se abre su zona. En cada cabezal: los sectores por pasillo (una nave puede
@@ -4612,7 +4664,7 @@ function vRiesgo(){if(!esAdminU())return '';const cab=st.cab,c=cabById(cab);if(!
       `<b>Receta:</b> ${Rc?`N ${fmt(Rc.N,0)} · K ${fmt(Rc.K,0)} · Ca ${fmt(Rc.Ca,0)} ppm (N/K ${Rc.nk!=null?fmt(Rc.nk,2):'—'})${Rc.exc?' · <b>exceso de nitrógeno</b> para los umbrales':''}`:'sin receta para este cabezal'}`,
       `<b>Sector:</b> plantado ${rgPlant(cab,s.id)?esc(plFC(rgPlant(cab,s.id))):'—'} · ${S.sus?RG_SUS[S.sus]:'sustrato sin poner'}${S.reu?' reutilizado':''}`];
     h+=`<section class="card"><div><h3>Datos que usa</h3></div><ul class="plol rgtx">${li.map(x=>`<li>${esUd(x)}</li>`).join('')}</ul>
-      <div class="row"><button class="btn" type="button" data-tab="plagas">Apuntar trampas (Plagas)</button><button class="btn" type="button" data-tab="estres">Clima a mano</button></div></section>`}
+      <div class="row"><button class="btn" type="button" data-tab="plagas">Apuntar trampas (Mapa de la finca)</button><button class="btn" type="button" data-tab="estres">Clima a mano</button></div></section>`}
   h+=`<section class="card"><div><h3>Clima de ${esc(s.nombre)} · 7 días</h3><div class="sub">Media por hora del uCrop</div></div>${rgGrafica(cab,s.id,F)}</section>`;
   // Histórico
   {const filas=[];for(let i=0;i<45&&filas.length<21;i++){const f=plAdd(F,-i),d=rgDoc(cab,f),sx=d&&d.sec&&d.sec[s.id];if(sx)filas.push({f,sx})}
