@@ -26,6 +26,7 @@ async def main():
         # 1) ayer: todo bajo parecido → 1,8 → 2,10
         await pg.evaluate(PON + "({kno3:.86,ca:.81,fe:.88,hno3:1.41},[],1.8)"); await pg.wait_for_timeout(300)
         t = await pg.inner_text('#incaj'); print('--- 1,8\n' + t)
+        ok('Atención: si el abono sigue sin salirte' in t and 'Limpia los filtros' in t and 'no te entre aire' in t and 'pérdidas de la goma' in t, 'aviso de filtros, aire y juntas')  # v253
         o = await pg.evaluate("(({incN,Rm,sp})=>({incN,Rm,sp}))(incCalc(cabById('gas')))"); print(o)
         ok(o['incN'] == 2.1 and 'Pon el incremento a 2,10' in t and 'lo manda el pH' in t, o)
         # 2) hoy: potásico +2 %, calcio −3 %, Microstep vacío, nítrico +41 % → no tocar
