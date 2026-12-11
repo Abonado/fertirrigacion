@@ -120,6 +120,7 @@ h1{font-size:28px;line-height:1;color:var(--navy);font-weight:700}
 .plr span{font-size:13px}.plr .plp{font-weight:700;color:var(--ink)}.plr small{font-size:12.5px;color:var(--muted);line-height:1.4}
 .rgd{display:inline-block;width:13px;height:13px;border-radius:50%;background:var(--c);vertical-align:middle}.rgsum th,.rgsum td{text-align:center}.rgsum th:first-child,.rgsum td:first-child{text-align:left}.rgrow{cursor:pointer}.rgrow.on td{background:rgba(46,139,87,.12)}.rgtx{text-transform:none}.rgwhy{font-size:12px;color:var(--muted);text-transform:none}.rgwhy summary{cursor:pointer;font-weight:700}.rgwhy div{margin-top:3px;line-height:1.4}.rglist{display:grid;gap:8px}.rgobs{display:grid;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.rgrev{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:4px 0}
 .incres{display:grid;gap:4px;margin-top:10px;border:1px solid var(--line);border-left:5px solid #1f77b4;border-radius:10px;padding:10px 12px;text-transform:none}.incres.ok{border-left-color:#2e8b57}.incres.warn{border-left-color:#e0a800}.incres small{color:var(--muted);font-size:12.5px;line-height:1.4}.incbig{font-size:18px}.incnt{font-size:12px;text-transform:none;white-space:normal}.incalerta{box-shadow:0 0 0 2px #e0a800 inset}.incatn{margin-top:12px;border:1px solid #e0a800;border-left:5px solid #e0a800;background:rgba(224,168,0,.10);border-radius:10px;padding:10px 12px;text-transform:none}.incatn b{display:block;margin-bottom:4px}.incatn ol{margin:0;padding-left:20px;display:grid;gap:3px}
+.ajd-s{border-top:1px solid var(--line);padding:12px 0 4px;display:grid;gap:8px}.ajd-hd{display:grid;gap:2px}.ajd-hd small{color:var(--muted);text-transform:none}.ajd-big{border:1px solid var(--line);border-left:5px solid #1f77b4;border-radius:10px;padding:10px 12px;display:grid;gap:2px;text-transform:none}.ajd-big.ok{border-left-color:#2e8b57}.ajd-big.bad{border-left-color:#d9534f}.ajd-big span{font-size:12px;color:var(--muted)}.ajd-fin{font-size:17px}.ajd-big small{color:var(--muted)}.ajd-av{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px;text-transform:none}
 .esajb{all:unset;cursor:pointer;display:grid;gap:2px;width:100%}.esajb h3::after{content:' ▾';font-size:.8em}.esajb[aria-expanded="true"] h3::after{content:' ▴'}
 .ajg{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
 .ajh{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer}.ajh:focus-visible{outline:2px solid var(--navy);outline-offset:-2px}
@@ -1710,11 +1711,95 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;con
   else if(t.dataset.ucc==='cambio')ucGuardarCfg(cab,b=>{b.cambio=t.checked});
   else if(t.dataset.ucm){const sec=t.dataset.sec,k=t.dataset.ucm,v=k==='nombre'?t.value.trim():(t.value===''?null:Math.round(+t.value));ucGuardarCfg(cab,b=>{b.sec=b.sec||{};b.sec[sec]=b.sec[sec]||{};b.sec[sec][k]=v});}
   else if(t.dataset.ucl!=null){const k=t.dataset.k,i=+t.dataset.ucl,v=t.value===''?null:+t.value;ucGuardarCfg(cab,b=>{b.lim=b.lim||{};b.lim[k]=(b.lim[k]||[...UC_LIM[k]]).slice();b.lim[k][i]=v});}});
+/* ---------- Ajuste en directo: el día de hoy con los riegos del uCrop (solo recomienda; lo cambia el regador en la máquina) ----------
+   Cómo riega el uCrop (riego por demanda; cada Drenaje es un sector):
+   · Riega cuando junta la radiación del «corte» (Wh/m²), ha pasado el reposo mínimo desde el riego anterior y el cabezal está libre.
+   · Después de cada riego mira lo que drenó: si pasa del drenaje ideal + tolerancia sube el corte y si no llega lo baja (Watios/drenaje),
+     sin bajar nunca de la radiación mínima (Wh/m², el suelo del corte). Empieza el día en la radiación de control.
+   · La duración es fija (mínima = máxima). La radiación de arranque (W/m²) es el permiso de sol. El nº máximo de riegos del programa es
+     solo una barrera de seguridad (con tantos riegos se ahogarían las plantas): no se cuenta ni se recomienda tocarlo.
+   La máquina ya busca el drenaje ideal sola; lo que no le deja llegar es lo que la frena: el reposo, la mínima o el sol que queda. Con los riegos de hoy (cuándo fue cada uno, el sol que juntó, su corte y lo que drenó) y el sol que queda (previsión por
+   horas ajustada al sensor de la máquina) se calcula cómo acabará el día si no se toca nada y qué cambiar.
+   Balance del día: lo que se queda la planta = regado − drenado; se lleva lo mismo por cada Wh/m² que en los días anteriores (pesando
+   más lo de hoy cuanto más avanzado va el día). Es una estimación: la bandeja tarda en drenar. */
+const AJD_DEF={tol:2,wd:60,rarr:0,rep:48};
+const ajdCfg=cab=>{const C=ajrCfg(cab);return{tol:C.tol??AJD_DEF.tol,wd:C.wd??AJD_DEF.wd,rarr:C.rarr??AJD_DEF.rarr,rep:C.rep??AJD_DEF.rep}};
+const ajdHM=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'});
+// lecturas de un día de un sector, en orden: {t, racc, act, dU, dH, rU, rH, drH, corte, ant, corr}
+function ajdSerie(cab,f,s){const c=cabById(cab),d=(st.lec||[]).find(x=>x.dev===ucrDev(cab)&&x.fecha===f);if(!d||!c)return [];const n=c.sectores.indexOf(s)+1;
+  return (d.p||[]).slice().sort((a,b)=>a.t-b.t).map(p=>{const v=p.v||{},x=(v.dren||[]).find(z=>z&&z.n===n);return x?{...x,t:p.t,racc:(v.ext||{}).racc??null}:null}).filter(Boolean)}
+// cada riego: cuándo, con cuánto sol acumulado, con qué corte esperaba (el de la lectura anterior) y lo que drenó
+function ajdRiegos(S){const R=[];let prev=null;for(const p of S){if(p.act>0&&(!prev||p.act>(prev.act||0))){const k=prev?p.act-(prev.act||0):p.act;
+  for(let i=0;i<k;i++)R.push({t:p.t,racc:p.racc,corteAntes:prev?prev.corte:null,corte:p.corte,dU:p.dU,n:(prev?prev.act:0)+i+1})}prev=p}return R}
+// lo que se lleva la planta por cada Wh/m² en los días pasados (litros de la bandeja), últimos 7 días con uCrop
+function ajdAHist(cab,s){const out=[];for(const f of ucrFechas(cab).filter(f=>f<hoy()).sort().slice(-7)){const S=ajdSerie(cab,f,s),u=S[S.length-1];
+  if(u&&u.rH>0&&u.drH!=null&&u.racc>300)out.push((u.rH-u.drH)/u.racc)}return out.length?out.sort((a,b)=>a-b)[Math.floor(out.length/2)]:null}
+// sol que queda hoy en unidades de la máquina: previsión por horas × lo que mide el sensor de la máquina frente a la previsión
+function ajdSol(cab,tNow,racc){const HR=(st.ajrW[ajrKey(cab)]||{}).horas||{},f=hoy(),hs=[];for(let h=0;h<24;h++){const k=`${f}T${String(h).padStart(2,'0')}:00`;hs.push(HR[k]??null)}
+  if(hs.every(v=>v==null))return null;const ahora=new Date(tNow).toLocaleString('sv-SE',{timeZone:'Europe/Madrid'}),hh=+ahora.slice(11,13)+(+ahora.slice(14,16))/60;
+  // Open-Meteo: el valor de cada hora es la media de la hora anterior (la de las 10:00 es de 9:00 a 10:00)
+  let antes=0,despues=0,fin=null;for(let h=1;h<24;h++){const w=hs[h]||0,a=h-1,b=h;if(w>20)fin=b;if(b<=hh)antes+=w;else if(a>=hh)despues+=w;else{antes+=w*(hh-a);despues+=w*(b-hh)}}
+  if(antes<30||!(racc>0))return{k:null,R1:null,fin};const k=racc/antes;return{k,R1:k*despues,fin}}
+function ajdCalc(cab,s){const c=cabById(cab),C=ajrSecCfg(ajrCfg(cab),s.id),M=ajdCfg(cab),S=ajdSerie(cab,hoy(),s);if(!S.length)return null;
+  const u=S[S.length-1],R=ajdRiegos(S),dur=C.pulso||C.pulsoDef||7,ciclo=dur+M.rep,Dobj=C.dren,rb=C.rb,out={s,u,R,C,M,dur,ciclo,Dobj,rb};
+  // 1) qué ha frenado hoy: riegos que salieron justo al acabar el reposo con sol de sobra (ya tenían el corte juntado antes)
+  let frenos=0,solSobra=0;for(let i=2;i<R.length;i++){const a=R[i-1],b=R[i],cu=b.corteAntes??a.corte;if(cu>0&&a.racc!=null&&b.racc!=null){const dr=b.racc-a.racc,dt=(b.t-a.t)/60000;
+    if(dr>=cu*1.2&&dt<=ciclo+10){frenos++;solSobra+=dr-cu}}}
+  out.frenos=frenos;out.solSobra=solSobra;out.pegado=rb>0&&u.corte!=null&&u.corte<=rb+1&&(u.act||0)>=3&&u.dU!=null&&u.dU<Dobj-M.tol;
+  // 2) cómo acabará el día
+  const sol=ajdSol(cab,u.t,u.racc);out.sol=sol;if(!sol||sol.R1==null||!(u.rH>0)||!(u.act>=2))return out;
+  const L1=u.rH/u.act,Uhoy=u.rH-(u.drH||0),aT=u.racc>0?Uhoy/u.racc:null,aH=ajdAHist(cab,s),w=Math.min(1,u.racc/(u.racc+sol.R1));
+  const a=aH!=null&&aT!=null?w*aT+(1-w)*aH:(aT??aH);if(!(a>0))return out;
+  const Utot=Uhoy+a*sol.R1,necesita=(Utot/(1-Dobj/100)-u.rH)/L1;
+  // lo que aún puede regar: por el reposo (hasta que se acaba el sol) y por la mínima (sol que queda ÷ mínima)
+  const ult=R[R.length-1],libre=ult?ult.t+ciclo*60000:u.t,tNow=u.t,t0=Math.max(tNow,libre);
+  const finT=sol.fin!=null?new Date(`${hoy()}T${String(Math.min(23,sol.fin)).padStart(2,'0')}:00:00`).getTime():null;
+  const carry=ult&&ult.racc!=null&&u.racc!=null?Math.max(0,u.racc-ult.racc):0;
+  const porRep=finT!=null?(t0>finT?0:Math.floor((finT-t0)/60000/ciclo)+1):Infinity,porMin=rb>0?Math.floor((sol.R1+carry)/rb):Infinity;
+  const cabe=Math.min(porRep,porMin),frena=porRep<=porMin?'reposo':'minima';
+  const Dcon=n=>Math.max(0,(1-Utot/(u.rH+n*L1))*100);
+  Object.assign(out,{L1,a,aH,Utot,necesita,porRep,porMin,cabe,frena,finT,t0});
+  if(necesita<=0.3){out.estado='sobra';out.Dfin=Dcon(0)}
+  else if(necesita<=cabe+0.3){out.estado='llega';out.Dfin=Dobj;out.corteHace=r5w((sol.R1+carry)/(necesita+0.5))}
+  else{out.estado='corto';out.Dfin=Dcon(cabe);
+    if(frena==='reposo'&&finT!=null){const desde=ult?ult.t+dur*60000:tNow,rep2=Math.floor((finT-desde)/60000/Math.max(1,Math.ceil(necesita)))-dur;out.rep2=Math.max(0,rep2);
+      const otros=c.sectores.reduce((x,z)=>x+((ajrSecCfg(ajrCfg(cab),z.id).pulso)||dur),0)-dur;out.repMinCola=otros;out.dur2=Math.round(dur*necesita/Math.max(1,cabe)*2)/2}
+    if(frena==='minima')out.rb2=Math.max(5,Math.floor((sol.R1+carry)/Math.ceil(necesita)/5)*5);}
+  // 3) para mañana: con qué radiación de control empezar (donde ha acabado poniéndose el corte hoy, desde el 3.er riego)
+  const cs=R.slice(2).map(x=>x.corte).filter(v=>v>0).sort((x,y)=>x-y);if(cs.length>=2){const m=cs[Math.floor(cs.length/2)];out.ctrlMan=r5w(m)}
+  return out}
+function ajdHTML(c){const u0=ucrDia(c.id,hoy());if(!u0)return '';const M=ajdCfg(c.id),L=c.sectores.map(s=>ajdCalc(c.id,s)).filter(Boolean);if(!L.length)return '';
+  const f0=v=>fmt(v,0),tr=x=>x.Dobj!=null?`${f0(x.Dobj)} %`:'—';
+  let h=`<section class="card ajd"><div><h3>En directo · hoy en ${esc(c.nombre)}</h3><div class="sub">Con los riegos del uCrop hasta las ${esc(ajdHM(u0.t))} · solo te dice qué tocar; los cambios los haces tú en la máquina</div></div>`;
+  for(const x of L){const u=x.u,col=x.estado==='llega'?'ok':x.estado?'bad':'';
+    h+=`<div class="ajd-s"><div class="ajd-hd"><b>${esc(x.s.nombre)}</b><small>${u.act??0} riegos · drena ${u.dH??'—'} % del día (el último ${u.dU??'—'} %) · corte ${u.corte??'—'} Wh/m²${x.sol&&x.sol.R1!=null?` · quedan ≈ ${f0(r5w(x.sol.R1))} Wh/m² de sol`:''}</small></div>`;
+    if(x.estado){const fin=x.estado==='llega'?`acabarás cerca del <b>${tr(x)}</b>`:x.estado==='sobra'?`ya ha regado de más: acabarás en <b>${f0(x.Dfin)} % o más</b>`:`acabarás en <b>≈ ${f0(x.Dfin)} %</b>`;
+      h+=`<div class="ajd-big ${col}"><span>Si no tocas nada</span><div class="ajd-fin">${fin.replace(/^./,m=>m.toUpperCase())}</div><small>buscas el ${tr(x)} (drenaje ideal ${f0(x.Dobj)} ± ${f0(M.tol)})</small></div>`;
+      const qf=[];
+      if(x.estado==='llega')qf.push(`Nada: a la máquina le quedan ${x.cabe} riegos posibles y le hacen falta ≈ ${f0(Math.ceil(x.necesita))}. Ella sola irá ajustando el corte (debería rondar ${f0(x.corteHace)} Wh/m²).`);
+      else if(x.estado==='sobra')qf.push(`El drenaje del día ya pasa de lo que buscas: la máquina irá subiendo el corte. Si te pasa a menudo, empieza el día con la radiación de control más alta.`);
+      else{const por=x.frena==='reposo'?`el <b>reposo mínimo (${f0(M.rep)} min)</b>: hasta que se acabe el sol solo caben ${x.porRep} riegos más`:`la <b>radiación mínima (${f0(x.rb)} Wh/m²)</b>: con el sol que queda solo junta para ${x.porMin} riegos más`;
+        qf.push(`Le hacen falta ≈ ${f0(Math.ceil(x.necesita))} riegos más y la frena ${por}.`);
+        if(x.frena==='reposo'){if(x.rep2!=null&&x.rep2>=x.repMinCola)qf.push(`Baja el reposo mínimo a <b>${f0(x.rep2)} min</b>.`);else if(x.rep2!=null)qf.push(`Con bajar el reposo no basta (los otros sectores tardan ${f0(x.repMinCola)} min en regar): alarga la duración a <b>${fmt(x.dur2,1)} min</b> (mínima y máxima).`);}
+        if(x.frena==='minima'&&x.rb2!=null)qf.push(`Baja la radiación mínima a <b>${f0(x.rb2)} Wh/m²</b>.`);}
+      h+=`<p class="ajr-p">${qf.join(' ')}</p>`}
+    else if(!x.sol||x.sol.R1==null)h+=`<div class="note">Sin la previsión del sol de hoy todavía: no se puede calcular cómo acabará el día.</div>`;
+    else h+=`<div class="note">Aún es pronto: hacen falta al menos 2 riegos de hoy para calcular cómo acabará.</div>`;
+    const av=[];
+    if(x.frenos>0)av.push(`Hoy ${x.frenos} ${x.frenos===1?'riego ha':'riegos han'} esperado al reposo con el sol ya juntado (≈ ${f0(r5w(x.solSobra))} Wh/m² de sol sin aprovechar).`);
+    if(x.pegado)av.push(`El corte está en la mínima (${f0(x.rb)}) y el último riego drenó ${x.u.dU} %: ya no puede bajar más.`);
+    // la de control de mañana solo si hoy no ha frenado nada (si frena el reposo o la mínima, cambiar el corte de partida no lo arregla)
+    if(x.ctrlMan&&x.C.ra&&x.estado!=='corto'&&!x.frenos&&!x.pegado&&Math.abs(x.ctrlMan/x.C.ra-1)>0.15)av.push(`Mañana empieza con la radiación de control en <b>${f0(x.ctrlMan)} Wh/m²</b>: hoy el corte se ha ido a eso (empezó en ${f0(x.C.ra)}).`);
+    if(av.length)h+=`<ul class="ajd-av">${av.map(t=>`<li>${t}</li>`).join('')}</ul>`;
+    h+=`</div>`}
+  return h+`<div class="note">Cuenta lo que se queda la planta hoy y lo que se llevó por cada Wh/m² los días anteriores, el sol que queda (previsión ajustada a lo que mide la máquina), el reposo mínimo, la duración y la radiación mínima (el máximo de riegos no se cuenta: es una barrera de seguridad). Es una estimación: cambia una cosa cada vez y vuelve a mirarlo en una o dos horas.</div></section>`}
 function vAjRiego(){if(st.hist===null)loadHist();if(st.crec===null)loadCrec();lecCargar();const c=cabById(st.cab);if(!c)return '';const k=ajrKey(st.cab),Wc=st.ajrW[k];if(!Wc||(!Wc.dias&&!Wc.fallo&&!Wc.cargando))ajrCargar(st.cab);
   const C=ajrCfg(st.cab),MOD=ajrModelo(st.cab),RS=c.sectores.map(s=>ajrCalc(st.cab,s,MOD)),g=esGestor(),dis=g?'':'disabled',fdia=f=>fFecha(f).replace(/^\w/,x=>x.toUpperCase()),W=(Wc&&Wc.dias)||{};
   const wh=W[hoy()],ok=RS.filter(R=>!R.poco&&R.hoy),vuelta=RS.reduce((a,R)=>a+(R.pulso||0),0),n0=v=>fmt(v,v%1?1:0);
   // ---- 0. Lo que está regando ahora mismo (lector del uCrop) y si los nutrientes van como pide el técnico
   let h=ajrVivoHTML(c)+nuAvisoHTML(st.cab);
+  // ---- 0b. En directo: cómo va el día con los riegos del uCrop y qué lo frena
+  h+=ajdHTML(c);
   // ---- 1. Hoy: el tiempo, la planta y el programa
   h+=`<section class="card"><div><h3>Hoy en ${esc(c.nombre)}</h3><div class="sub">Lo que va a pedir la planta y cómo poner la máquina, sector a sector</div></div>`;
   if(Wc&&Wc.fallo&&!Wc.dias)h+=`<div class="note">No se pudo traer el tiempo. Comprueba la conexión.</div><div class="row"><button class="btn" data-ajr="recargar">Reintentar</button></div>`;
@@ -1781,7 +1866,12 @@ function vAjRiego(){if(st.hist===null)loadHist();if(st.crec===null)loadCrec();le
     <div class="field"><label>Radiación de control</label><div class="inp"><input data-ajr="ra" inputmode="decimal" value="${inVal(C.ra)}" ${dis}><span class="u nt">Wh/m²</span></div></div>
     <div class="field"><label>Radiación mínima</label><div class="inp"><input data-ajr="rb" inputmode="decimal" value="${inVal(C.rb)}" ${dis}><span class="u nt">Wh/m²</span></div></div>
     <div class="field"><label for="ajr_dr">Drenaje ideal</label><div class="inp"><input id="ajr_dr" data-ajr="dren" inputmode="decimal" value="${inVal(C.dren)}" ${dis}><span class="u">%</span></div></div>
-    <div class="field"><label>Primer riego por hora</label><div class="inp"><input data-ajr="hIni" type="time" value="${esc(C.hIni)}" ${dis}></div></div></div>
+    <div class="field"><label>Primer riego por hora</label><div class="inp"><input data-ajr="hIni" type="time" value="${esc(C.hIni)}" ${dis}></div></div>
+    ${(D=>`<div class="field"><label for="ajr_tol">Tolerancia</label><div class="inp"><input id="ajr_tol" data-ajr="tol" inputmode="decimal" value="${inVal(C.tol)}" placeholder="${D.tol}" ${dis}><span class="u">%</span></div></div>
+    <div class="field"><label for="ajr_wd">Watios/drenaje</label><div class="inp"><input id="ajr_wd" data-ajr="wd" inputmode="decimal" value="${inVal(C.wd)}" placeholder="${D.wd}" ${dis}></div></div>
+    <div class="field"><label for="ajr_rarr">Radiación de arranque</label><div class="inp"><input id="ajr_rarr" data-ajr="rarr" inputmode="decimal" value="${inVal(C.rarr)}" placeholder="${D.rarr}" ${dis}><span class="u nt">W/m²</span></div></div>
+    <div class="field"><label for="ajr_rep">Reposo mínimo</label><div class="inp"><input id="ajr_rep" data-ajr="rep" inputmode="decimal" value="${inVal(C.rep)}" placeholder="${D.rep}" ${dis}><span class="u">min</span></div></div>`)(AJD_DEF)}</div>
+    <div class="note">Como en el uCrop: la <b>radiación mínima</b> es el suelo del corte (Wh/m²; la máquina no baja de ahí aunque no drene) y la <b>radiación de arranque</b>, el sol que tiene que haber para empezar (W/m²). El reposo mínimo está en el programa.</div>
     ${(A=>`<div class="ajr-av"><label class="chk"><input type="checkbox" data-ajav="on" ${A.on!==false?'checked':''} ${dis}> Avisarme al móvil cada vez que empiece un riego</label>
       <div class="field"><label>A quién (correos, separados por comas)</label><div class="inp"><input data-ajav="para" data-text="1" style="width:100%;text-transform:none;text-align:left" value="${esc((A.para||[]).join(', '))}" placeholder="${esc(miEmail()||'')} (si lo dejas vacío, al administrador)" ${dis}></div></div>
       <div class="note">Lo avisa el lector del uCrop (mira la máquina cada minuto). Cada aviso sustituye al anterior en el móvil para que no se amontonen. Para recibirlos, activa los avisos en este móvil (Ajustes → Avisos con la app cerrada).</div></div>`)(st.cfg.avisoRiego||{})}
@@ -9651,7 +9741,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v253';
+window.APP_V='abonado-v254';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
