@@ -1,5 +1,5 @@
 """v252: la app de Agrícola Paloma (variante paloma-riego, lite.incaj) también tiene «Ajustar el incremento» en Cuentas del día,
-para el administrador, los encargados y los regadores, y calcula igual que la app completa (a 1,8 con el abono un 15 % bajo → 2,10)."""
+para el administrador, los encargados y los regadores, y calcula igual que la app completa (a 1,8 con el abono un 15 % bajo → 2,10–2,15)."""
 import asyncio, os, subprocess, sys, time
 from playwright.async_api import async_playwright
 env = {**os.environ, 'VARIANTE': 'paloma-riego'}
@@ -24,7 +24,7 @@ async def main():
             ok(await pg.evaluate("!!(window.APP_LITE&&APP_LITE.incaj)"), 'es la variante de Paloma con incaj')
             await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='gas';st.tab='cuentas';renderAll()"); await pg.wait_for_timeout(600)
             await pg.evaluate(PON + "({kno3:.86,ca:.81,fe:.88,hno3:1.41},1.8)"); await pg.wait_for_timeout(300)
-            t = await pg.inner_text('#incaj'); print(t.split('\n')[0:3]); ok('Pon el incremento a 2,10' in t, t)
+            t = await pg.inner_text('#incaj'); print(t.split('\n')[0:3]); ok('Pon el incremento a 2,10' in t or 'Pon el incremento a 2,15' in t, t)
             for rol in ["NUBE.user.admin=false;NUBE.user.encargado=true", "NUBE.user.admin=false;NUBE.user.encargado=false"]:
                 r = await pg.evaluate(rol + ";renderMain();[rolDe(),!!document.querySelector('#incaj')]"); print(r); ok(r[1], r)
             print('errs', errs); await b.close(); return not errs

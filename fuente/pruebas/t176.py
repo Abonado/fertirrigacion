@@ -51,7 +51,7 @@ async def main():
         await pg.fill('#fd_asunto', 'No se guarda el parte'); await pg.fill('#fd_det', 'Se queda pensando'); await pg.check('#fd_urg'); await pg.click('[data-fdenv]'); await pg.wait_for_timeout(1200)
         n = pedidos[0]; print(n)
         ok(n['accion'] == 'nueva' and n['clave'] == CLAVE and n['urgente'] is True and n['asunto'] == 'No se guarda el parte' and n['detalle'] == 'Se queda pensando', n)
-        ok(n['version'] == 'abonado-v255' and n['usuario'] and n['pantalla'] == 'cuentas', n)
+        ok(n['version'] == 'abonado-v256' and n['usuario'] and n['pantalla'] == 'cuentas', n)
         ok(pedidos[1]['accion'] == 'mias', pedidos)
         ok(await pg.input_value('#fd_asunto') == '' and not await pg.is_checked('#fd_urg'), 'formulario limpio')
         L = await pg.text_content('[data-out="fd"]'); print(L[:300])

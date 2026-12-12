@@ -2713,31 +2713,53 @@ const incR5=v=>Math.round(v*20)/20;
 /* Incremento de partida: el que se escriba aquí; si no, el «Incremento salida» de Drenaje de hoy o del último día apuntado */
 function incUlt(cab){const r=(st.reg.inc||{})[cab];if(r!=null)return{v:r,f:st.fecha};const h=(st.hist||[]).filter(x=>x&&x.fecha<st.fecha&&(x.inc||{})[cab]!=null).sort((a,b)=>a.fecha<b.fecha?1:-1)[0];return h?{v:h.inc[cab],f:h.fecha}:null}
 function incDeps(c){return bidonesDe(c.id).map(b=>{const rs=b.productos.filter(x=>x.dosis>0).map(x=>{const r=dosisReal(b,x,c.id);return r!=null?r/x.dosis:null}).filter(v=>v!=null),r=rs.length?esMedia(rs):null;
-  const acido=b.reparto===false||['hno3','h3po4'].includes(b.principal);let n=null;try{n=nivel(b)}catch(e){}const vacio=!!(n&&n.rest!=null&&n.rest<=0.5);
+  const acido=b.reparto===false||['hno3','h3po4'].includes(b.principal);let n=null;try{n=nivel(b)}catch(e){}
+  /* «se ha vaciado» solo si hoy empezó con abono y hoy se quedó sin él. Si el nivel ya estaba a cero antes de hoy, es que falta
+     apuntar un llenado: la cuenta del nivel no vale, pero las cuentas del día sí, y el depósito cuenta */
+  const cHoy=cmDe(b,st.fecha),ini=n&&n.rest!=null?n.rest+(cHoy||0):null,vacio=!!(ini!=null&&ini>0.5&&n.rest<=0.5),dudoso=!!(ini!=null&&ini<=0.5);
   const nv=Math.max(1,b.venturis||1),V0=((st.incAj[c.id]||{}).V||{})[b.id]||((st.cfg.venturi||{})[c.id]||{})[b.id]||[],V=Array.from({length:nv},(_,i)=>V0[i]>0?V0[i]:null);
-  return{b,r,acido,vacio,V,vOk:V.every(v=>v>0),cuenta:r!=null&&!acido&&!vacio}})}
+  return{b,r,acido,vacio,dudoso,V,vOk:V.every(v=>v>0),cuenta:r!=null&&!acido&&!vacio}})}
+/* Lo que aporta cada depósito a la CE según la receta: dosis × CE de cada producto (Ajustes → Productos) */
+const incEc=b=>b.productos.reduce((s,x)=>s+(x.dosis>0?x.dosis*(prod(x.p).ce||0):0),0);
+/* Venturis enteros que suman lo mismo que ahora (reparto por restos mayores) */
+function incRedondea(a){const S=Math.round(a.reduce((x,y)=>x+y,0)),f=a.map(Math.floor);let r=S-f.reduce((x,y)=>x+y,0);
+  a.map((v,i)=>[v-f[i],i]).sort((x,y)=>y[0]-x[0]).forEach(([,i])=>{if(r>0){f[i]++;r--}});return f.map(v=>Math.max(1,v))}
+/* Modelo del equipo: inyecta abono hasta que la CE sube «el incremento», y los venturis reparten lo que entra entre los depósitos.
+   Cada depósito sube la CE según su receta (dosis × CE del producto) y lo que sale de verdad. Así, si bajas el incremento bajan todos
+   a la vez (también el calcio), y si das más venturi a uno, los demás reciben menos. Con eso se calcula cómo saldría cada depósito. */
 function incCalc(c){const D=incDeps(c),U=D.filter(d=>d.cuenta),a=st.incAj[c.id],I=a&&a.inc!=null?{v:a.inc,f:null,aqui:true}:incUlt(c.id),o={D,U,I};if(!U.length)return o;
-  o.Rm=esMedia(U.map(d=>d.r));o.sp=Math.max(...U.map(d=>d.r))-Math.min(...U.map(d=>d.r));o.bien=Math.abs(o.Rm-1)<=0.05&&o.sp<=0.10;
-  if(I&&I.v>0)o.incN=incR5(I.v/o.Rm);
-  // reparto con los venturis: todos los depósitos que no son de ácido con sus venturis apuntados (los vacíos o sin cuentas, sin tocar)
-  const P=D.filter(d=>!d.acido);if(o.sp>0.10&&P.length>1&&P.every(d=>d.vOk)){const S=P.reduce((s,d)=>s+d.V.reduce((x,y)=>x+y,0),0),
-      W=P.map(d=>({d,s:d.V.reduce((x,y)=>x+y,0),w:d.V.reduce((x,y)=>x+y,0)/(d.cuenta?d.r:1)})),SW=W.reduce((s,x)=>s+x.w,0);
-    o.rep=W.map(x=>{const f=x.w*S/SW/x.s;return{d:x.d,V2:x.d.V.map(v=>Math.max(1,Math.round(v*f)))}});if(I&&I.v>0)o.incV=incR5(I.v*SW/S)}
+  const F=D.filter(d=>!d.acido);let E=F.map(d=>incEc(d.b));if(!E.some(v=>v>0))E=F.map(()=>1);
+  F.forEach((d,i)=>{d.e=E[i];d.rr=d.cuenta?d.r:1});
+  const SE=U.reduce((s,d)=>s+d.e,0),w=d=>SE>0?d.e:1,media=f=>U.reduce((s,d)=>s+w(d)*f(d),0)/U.reduce((s,d)=>s+w(d),0);
+  // media según lo que aporta cada uno a la CE: un depósito que casi no sube la CE (el hierro) no mueve el incremento
+  o.Rm=media(d=>d.r);o.sp=Math.max(...U.map(d=>d.r))-Math.min(...U.map(d=>d.r));o.bien=Math.abs(o.Rm-1)<=0.05&&o.sp<=0.10;
+  if(!(I&&I.v>0))return o;
+  const A=F.reduce((s,d)=>s+d.e*d.rr,0),Vs=d=>d.V.reduce((x,y)=>x+(y||0),0);
+  // cómo saldría cada depósito con el incremento I2 y los venturis W (null = los de ahora)
+  o.sim=(I2,W)=>{const k=F.map((d,i)=>W?W[i].reduce((x,y)=>x+y,0)/Vs(d):1),A2=F.reduce((s,d,i)=>s+d.e*d.rr*k[i],0),t=I2/I.v*(A>0&&A2>0?A/A2:1);
+    return new Map(F.map((d,i)=>[d,d.rr*k[i]*t]))};
+  o.incN=incR5(I.v/o.Rm);o.simN=o.sim(o.incN,null);
+  if(o.sp>0.10&&F.length>1&&F.every(d=>d.vOk)){
+    const S=F.reduce((s,d)=>s+Vs(d),0),raw=F.flatMap(d=>d.V.map(v=>v/d.rr)),SR=raw.reduce((x,y)=>x+y,0),W=incRedondea(raw.map(v=>v*S/SR));
+    let j=0;const Wd=F.map(d=>d.V.map(()=>W[j++])),p0=o.sim(I.v,Wd);
+    o.rep=F.map((d,i)=>({d,V2:Wd[i]}));o.incV=incR5(I.v/media(d=>p0.get(d)));o.simV=o.sim(o.incV,Wd)}
   return o}
 const incPct=r=>{const d=(r-1)*100;return(d>0?'+':d<0?'−':'')+fmt(Math.abs(d),0)+' %'};
 const incNom=b=>b.nombre.replace(/^Depósito /,'').replace(/^./,x=>x.toUpperCase());
-function incResHTML(c){const o=incCalc(c),f2=v=>fmt(v,2);let h=`<div class="tbl"><table><thead><tr><th>Depósito</th><th>Sale</th><th></th></tr></thead><tbody>`;
-  for(const d of o.D)h+=`<tr><td>${esc(incNom(d.b))}</td><td>${d.r!=null?`<span class="pill ${estado(d.r,1).c}">${incPct(d.r)}</span>`:'—'}</td><td class="incnt">${d.acido?'No cuenta: lo manda el pH':d.vacio?'<b>Se ha vaciado</b>: llénalo, no cuenta':d.r==null?'Sin cuentas hoy':'Cuenta'}</td></tr>`;
+function incResHTML(c){const o=incCalc(c),f2=v=>fmt(v,2),P=o.simV||(!o.bien&&o.simN)||null,pc=r=>`<span class="pill ${estado(r,1).c}">${incPct(r)}</span>`;
+  const lstSim=M=>o.U.map(d=>`${incNom(d.b).toLowerCase()} ${incPct(M.get(d))}`).join(', ');
+  let h=`<div class="tbl"><table><thead><tr><th>Depósito</th><th>Sale</th>${P?'<th>Saldría</th>':''}<th></th></tr></thead><tbody>`;
+  for(const d of o.D)h+=`<tr><td>${esc(incNom(d.b))}</td><td>${d.r!=null?pc(d.r):'—'}</td>${P?`<td>${d.cuenta&&P.has(d)?pc(P.get(d)):'—'}</td>`:''}<td class="incnt">${d.acido?'No cuenta: lo manda el pH':d.vacio?'<b>Se ha vaciado</b>: llénalo, no cuenta':d.r==null?'Sin cuentas hoy':d.dudoso?'Cuenta · <b>apunta el último llenado</b>: el nivel sale a cero':'Cuenta'}</td></tr>`;
   h+='</tbody></table></div>';
   if(!o.U.length)return h+'<div class="note">Faltan las cuentas de hoy (cm gastados y m³) de algún depósito de abono.</div>';
   if(!o.I)return h+'<div class="note">Escribe arriba el incremento que tiene puesto el equipo.</div>';
   const cuenta=`${f2(o.I.v)} × 100 ÷ ${fmt(o.Rm*100,0)}`;
   if(o.bien)h+=`<div class="incres ok"><b>Van bien: no toques el incremento.</b><span>Los depósitos que cuentan salen de media ${incPct(o.Rm)}.</span></div>`;
-  else if(o.sp<=0.10)h+=`<div class="incres"><span>Los depósitos salen de media <b>${incPct(o.Rm)}</b>. Para que salga clavado:</span><b class="incbig">Pon el incremento a ${f2(o.incN)}</b><small>${cuenta} = ${f2(o.I.v/o.Rm)} → ${f2(o.incN)} (redondeado a 0,05). Ahora está a ${f2(o.I.v)}.</small></div>`;
+  else if(o.sp<=0.10)h+=`<div class="incres"><span>Los depósitos salen de media <b>${incPct(o.Rm)}</b>. Para que salga clavado:</span><b class="incbig">Pon el incremento a ${f2(o.incN)}</b><small>${cuenta} = ${f2(o.I.v/o.Rm)} → ${f2(o.incN)} (redondeado a 0,05). Ahora está a ${f2(o.I.v)}. Saldrían: ${esc(lstSim(o.simN))}.</small></div>`;
   else{const lst=o.U.map(d=>`${incNom(d.b).toLowerCase()} ${incPct(d.r)}`).join(', ');
-    h+=`<div class="incres warn"><span>Los depósitos salen <b>distintos</b> (${esc(lst)}): con el incremento solo no se arreglan todos a la vez.</span>`;
-    if(o.rep)h+=`<b class="incbig">Venturis: ${o.rep.map(x=>`${esc(incNom(x.d.b))} ${x.V2.join(' y ')}`).join(' · ')}</b><b class="incbig">Incremento: ${f2(o.incV)}</b><small>Cada venturi × deseada ÷ real, con la misma suma que ahora (${o.rep.map(x=>x.d.V.join('+')).join(' / ')} → ${o.rep.map(x=>x.V2.join('+')).join(' / ')}), y el incremento con la nueva media.</small>`;
-    else h+=`<small>Con la media (${incPct(o.Rm)}) el incremento sería ${f2(o.incN)}, pero uno quedaría alto y otro bajo. Apunta arriba los venturis de cada depósito para calcular el reparto.</small>`;
+    h+=`<div class="incres warn"><span>Los depósitos salen <b>distintos</b> (${esc(lst)}): con el incremento solo no se arreglan todos a la vez. Si solo pones el incremento a ${f2(o.incN)}, bajan o suben todos a la vez y saldrían: ${esc(lstSim(o.simN))}.</span>`;
+    if(o.rep)h+=`<b class="incbig">Venturis: ${o.rep.map(x=>`${esc(incNom(x.d.b))} ${x.V2.join(' y ')}`).join(' · ')}</b><b class="incbig">Incremento: ${f2(o.incV)}</b><small>Cambia las dos cosas a la vez. Saldrían: ${esc(lstSim(o.simV))}. Los venturis suman lo mismo que ahora (${o.rep.map(x=>x.d.V.join('+')).join(' / ')} → ${o.rep.map(x=>x.V2.join('+')).join(' / ')}); el incremento es el que, con esos venturis, deja el abono como pide la receta.</small>`;
+    else h+=`<small>Apunta abajo los venturis de cada depósito para calcular el reparto.</small>`;
     h+='</div>'}
   if(Math.abs(o.Rm-1)>0.20)h+=`<div class="note"><b>Más de un 20 % de diferencia.</b> Antes de tocar nada, mira que no haya un venturi o un filtro atascado, que ningún depósito se haya vaciado y que los cm y los m³ estén bien apuntados.</div>`;
   return h+`<div class="note">Es aproximado: la CE no sube justo en proporción al abono. Cámbialo en el equipo y mira las cuentas de mañana; si aún no sale clavado, vuelve a calcular.${o.I.aqui?'':o.I.f===st.fecha?' Incremento de partida: el «Incremento salida» de hoy (Drenaje).':` Incremento de partida: el apuntado el ${esc(fCorta(o.I.f))} en Drenaje.`}</div>`}
