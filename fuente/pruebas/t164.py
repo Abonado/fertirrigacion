@@ -15,7 +15,7 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(600)
         await pg.fill('#nb_em', ADMIN); await pg.fill('#nb_pw', 'admin123'); await pg.click('#nb_go'); await pg.wait_for_timeout(5000)
         for _ in range(2):
-            await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='fra';st.tab='ajriego';renderAll()"); await pg.wait_for_timeout(600)
+            await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='fra';st.tab='ucprueba';renderAll()"); await pg.wait_for_timeout(600)
         await pg.evaluate("st.ucOrd=[]")
         # el interruptor no aparece entre lo que se puede «ensayar» ni entre los límites editables
         opts = await pg.evaluate("[...document.querySelectorAll('[data-ucsel=\"fra_s1\"] option')].map(o=>o.value)")
@@ -26,7 +26,7 @@ async def main():
         lim = await pg.evaluate("document.querySelectorAll('[data-ucc=\"lim\"],[data-uclim]').length"); 
         await pg.check('[data-ucc="cambio"]'); await pg.wait_for_timeout(500)
         t = await pg.text_content('#main'); assert 'Horario del programa' not in t.split('Límites')[-1][:1500] if 'Límites' in t else True
-        await pg.evaluate("st.tab='ajriego';renderAll()"); await pg.wait_for_timeout(600)
+        await pg.evaluate("st.tab='ucprueba';renderAll()"); await pg.wait_for_timeout(600)
         assert await pg.locator('[data-uc="horario"][data-v="1"]').count() == 4 and await pg.locator('[data-uc="horario"][data-v="0"]').count() == 4
         # sin lectura: pide leer
         await pg.locator('[data-uc="horario"][data-v="0"]').first.click(); await pg.wait_for_timeout(300)

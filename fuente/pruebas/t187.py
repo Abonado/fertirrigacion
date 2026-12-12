@@ -63,6 +63,11 @@ async def main():
         t = await pg.inner_text('.ajd'); ok(f"Baja la radiación mínima a {Z['rb2']} Wh/m²" in t, t)
         # los valores de la máquina se pueden poner en «La máquina · todos los sectores»; el máximo de riegos no está
         f = await pg.evaluate("['tol','wd','rarr','rep'].every(k=>document.querySelector('[data-ajr=\"'+k+'\"]:not([data-sec])'))&&!document.querySelector('[data-ajr=\"nmax\"]')"); ok(f, 'campos de la máquina')
+        # v255: «Probar el uCrop» ya no está dentro de Ajuste del riego; es un apartado propio del menú de Riego
+        r = await pg.evaluate("[document.body.innerText.includes('Probar el uCrop'),!!document.querySelector('#tabs [data-tab=\"ucprueba\"]'),(document.querySelector('#tabs [data-tab=\"ucprueba\"]')||{}).textContent]"); print('probar uCrop:', r)
+        ok(r[0] is False and r[1] and 'Probar uCrop' in r[2], r)
+        await pg.click('#tabs [data-tab="ucprueba"]'); await pg.wait_for_timeout(300); ok('Probar el uCrop' in await pg.inner_text('#main'), 'el apartado enseña la tarjeta')
+        await pg.evaluate("st.tab='ajriego';renderAll()"); await pg.wait_for_timeout(200)
         # un cabezal sin uCrop no enseña el bloque
         await pg.evaluate("st.cab='gas';renderAll()"); await pg.wait_for_timeout(300); ok(not await pg.evaluate("!!document.querySelector('.ajd')"), 'sin uCrop no sale')
         print('errs', errs); await b.close(); sys.exit(1 if errs else 0)

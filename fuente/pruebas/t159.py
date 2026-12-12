@@ -15,7 +15,7 @@ async def main():
         await pg.evaluate("localStorage.setItem('mockfb',JSON.stringify({docs:{},users:{'"+ADMIN+"':'admin123'},cur:null}))")
         await pg.reload(); await pg.wait_for_timeout(600)
         await pg.fill('#nb_em', ADMIN); await pg.fill('#nb_pw', 'admin123'); await pg.click('#nb_go'); await pg.wait_for_timeout(5000)
-        await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='fra';st.tab='ajriego';renderAll()"); await pg.wait_for_timeout(600)
+        await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='fra';st.tab='ucprueba';renderAll()"); await pg.wait_for_timeout(600)
         # la tarjeta de prueba y los 4 sectores de Franco emparejados por defecto
         assert 'Probar el uCrop' in await pg.text_content('#main')
         assert await pg.locator('.ucrow').count() == 4, await pg.locator('.ucrow').count()

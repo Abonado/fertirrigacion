@@ -14,8 +14,8 @@ async def main():
         await pg.evaluate("localStorage.setItem('mockfb',JSON.stringify({docs:{},users:{'"+ADMIN+"':'admin123'},cur:null}))")
         await pg.reload(); await pg.wait_for_timeout(600)
         await pg.fill('#nb_em', ADMIN); await pg.fill('#nb_pw', 'admin123'); await pg.click('#nb_go'); await pg.wait_for_timeout(5000)
-        await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='fra';st.tab='ajriego';renderAll()"); await pg.wait_for_timeout(600)
-        await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='fra';st.tab='ajriego';renderAll()"); await pg.wait_for_timeout(600)
+        await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='fra';st.tab='ucprueba';renderAll()"); await pg.wait_for_timeout(600)
+        await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='fra';st.tab='ucprueba';renderAll()"); await pg.wait_for_timeout(600)
         await pg.evaluate("st.ucOrd=[]"); 
         # apagado por defecto: no hay botón de cambio real y la función no hace nada
         assert await pg.locator('[data-uc="cambiar"]').count() == 0
@@ -25,7 +25,7 @@ async def main():
         await pg.evaluate("st.tab='ajustes';st.ajSec='todo';st.ajAb=new Set(['cab','avisos','cultivo','usuarios','conex','conexr','empresa']);renderAll()"); await pg.wait_for_timeout(600)
         await pg.check('[data-ucc="cambio"]'); await pg.wait_for_timeout(500)
         assert await pg.evaluate("st.savedCfg.ucrop.fra.cambio") is True
-        await pg.evaluate("st.tab='ajriego';renderAll()"); await pg.wait_for_timeout(600)
+        await pg.evaluate("st.tab='ucprueba';renderAll()"); await pg.wait_for_timeout(600)
         assert await pg.locator('[data-uc="cambiar"]').count() == 4
         # sin valor leído: la confirmación pide leerlo primero y no deja guardar
         await pg.select_option('[data-ucsel="fra_s1"]', 'control'); await pg.fill('[data-ucval="fra_s1"]', '200')

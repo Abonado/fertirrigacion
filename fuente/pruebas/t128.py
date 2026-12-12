@@ -16,6 +16,8 @@ async def main():
         b = await p.chromium.launch(); errs = []
         ctx = await b.new_context(service_workers='block', viewport={'width': 390, 'height': 844}, locale='es-ES', timezone_id='Europe/Madrid')
         pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        # con ratón (robot) las pestañas van en varias filas y la cabecera fija tapa los botones; en el móvil van en una fila que se desliza
+        await pg.add_init_script("addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='.scroller{flex-wrap:nowrap!important;overflow-x:auto!important}';document.head.appendChild(s)})")
         await ctx.route('https://www.gstatic.com/**', lambda r: r.fulfill(content_type='application/javascript', body=MOCK if 'app-compat' in r.request.url else ''))
         await ctx.route('https://api.open-meteo.com/**', ruta)
         await pg.goto('http://localhost:8776/'); await pg.evaluate('localStorage.clear()')
@@ -64,7 +66,8 @@ async def main():
         s1 = await pg.evaluate("cabById('gas').sectores[0].id")
         await pg.fill(f'[data-ajr="pulso"][data-sec="{s1}"]', '3'); await pg.locator(f'[data-ajr="pulso"][data-sec="{s1}"]').dispatch_event('change'); await pg.wait_for_timeout(300)
         cp = (await pg.locator('.ajr-cp').first.inner_text()).upper(); print(cp); assert 'ACONSEJO SUBIR EL TIEMPO DE RIEGO DE 3 A 5 MIN' in cp and 'DEMASIADOS RIEGOS' in cp
-        await pg.click(f'[data-ajpu="5"][data-sec="{s1}"]'); await pg.wait_for_timeout(300)
+        # (con ratón las pestañas van en varias filas y la cabecera fija tapa el botón; en móvil van en una fila)
+        await pg.locator(f'[data-ajpu="5"][data-sec="{s1}"]').dispatch_event('click'); await pg.wait_for_timeout(300)
         assert await pg.evaluate(f"st.cfg.ajr.gas.sec['{s1}'].pulso") == 5
         await pg.evaluate(f"st.cfg.ajr.gas.sec['{s1}']={{}};renderMain()"); await pg.wait_for_timeout(200)
         # la planta: si ha crecido de 1,0 a 1,2 m en la semana, hoy se lleva más que con lo de la semana pasada

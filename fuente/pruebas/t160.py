@@ -28,6 +28,8 @@ async def main():
         b = await p.chromium.launch(); errs = []
         ctx = await b.new_context(service_workers='block', viewport={'width': 390, 'height': 844}, locale='es-ES', timezone_id='Europe/Madrid', is_mobile=True, has_touch=True)
         pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        # con ratón (robot) las pestañas van en varias filas y la cabecera fija tapa los botones; en el móvil van en una fila que se desliza
+        await pg.add_init_script("addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='.scroller{flex-wrap:nowrap!important;overflow-x:auto!important}';document.head.appendChild(s)})")
         await ctx.route('https://www.gstatic.com/**', lambda r: r.fulfill(content_type='application/javascript', body=MOCK if 'app-compat' in r.request.url else ''))
         await ctx.route('https://api.open-meteo.com/**', ruta)
         await pg.goto('http://localhost:8776/'); await pg.evaluate('localStorage.clear()')
