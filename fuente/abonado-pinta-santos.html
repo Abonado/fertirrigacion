@@ -2714,9 +2714,11 @@ const incR5=v=>Math.round(v*20)/20;
 function incUlt(cab){const r=(st.reg.inc||{})[cab];if(r!=null)return{v:r,f:st.fecha};const h=(st.hist||[]).filter(x=>x&&x.fecha<st.fecha&&(x.inc||{})[cab]!=null).sort((a,b)=>a.fecha<b.fecha?1:-1)[0];return h?{v:h.inc[cab],f:h.fecha}:null}
 function incDeps(c){return bidonesDe(c.id).map(b=>{const rs=b.productos.filter(x=>x.dosis>0).map(x=>{const r=dosisReal(b,x,c.id);return r!=null?r/x.dosis:null}).filter(v=>v!=null),r=rs.length?esMedia(rs):null;
   const acido=b.reparto===false||['hno3','h3po4'].includes(b.principal);let n=null;try{n=nivel(b)}catch(e){}
-  /* «se ha vaciado» solo si hoy empezó con abono y hoy se quedó sin él. Si el nivel ya estaba a cero antes de hoy, es que falta
-     apuntar un llenado: la cuenta del nivel no vale, pero las cuentas del día sí, y el depósito cuenta */
-  const cHoy=cmDe(b,st.fecha),ini=n&&n.rest!=null?n.rest+(cHoy||0):null,vacio=!!(ini!=null&&ini>0.5&&n.rest<=0.5),dudoso=!!(ini!=null&&ini<=0.5);
+  /* «se ha vaciado» solo si hoy empezó con abono, el nivel calculado acaba a cero Y ha salido claramente bajo (−10 % o menos):
+     un depósito que se queda sin abono a mitad del día da poco. Si sale normal, el nivel calculado está mal (falta apuntar un
+     llenado): el depósito cuenta y se avisa (v257, foto de Juanjo: potásico −6 % marcado como vaciado) */
+  const cHoy=cmDe(b,st.fecha),ini=n&&n.rest!=null?n.rest+(cHoy||0):null,cero=!!(n&&n.rest!=null&&n.rest<=0.5),
+    vacio=!!(cero&&ini>0.5&&r!=null&&r<0.90),dudoso=cero&&!vacio;
   const nv=Math.max(1,b.venturis||1),V0=((st.incAj[c.id]||{}).V||{})[b.id]||((st.cfg.venturi||{})[c.id]||{})[b.id]||[],V=Array.from({length:nv},(_,i)=>V0[i]>0?V0[i]:null);
   return{b,r,acido,vacio,dudoso,V,vOk:V.every(v=>v>0),cuenta:r!=null&&!acido&&!vacio}})}
 /* Lo que aporta cada depósito a la CE según la receta: dosis × CE de cada producto (Ajustes → Productos) */
@@ -2740,11 +2742,12 @@ function incCalc(c){const D=incDeps(c),U=D.filter(d=>d.cuenta),a=st.incAj[c.id],
     return new Map(F.map((d,i)=>[d,d.rr*k[i]*t]))};
   o.incN=incR5(I.v/o.Rm);o.simN=o.sim(o.incN,null);
   if(o.sp>0.10&&F.length>1&&F.every(d=>d.vOk)){
-    const S=F.reduce((s,d)=>s+Vs(d),0),raw=F.flatMap(d=>d.V.map(v=>v/d.rr)),SR=raw.reduce((x,y)=>x+y,0),W=incRedondea(raw.map(v=>v*S/SR));
-    let j=0;const Wd=F.map(d=>d.V.map(()=>W[j++])),p0=o.sim(I.v,Wd);
+    // solo se reparten los venturis de los depósitos que cuentan; los que no (vaciado, sin cuentas) se quedan como están
+    const C=F.filter(d=>d.cuenta),S=C.reduce((s,d)=>s+Vs(d),0),raw=C.flatMap(d=>d.V.map(v=>v/d.rr)),SR=raw.reduce((x,y)=>x+y,0),W=incRedondea(raw.map(v=>v*S/SR));
+    let j=0;const Wd=F.map(d=>d.cuenta?d.V.map(()=>W[j++]):d.V.slice()),p0=o.sim(I.v,Wd);
     o.rep=F.map((d,i)=>({d,V2:Wd[i]}));o.incV=incR5(I.v/media(d=>p0.get(d)));o.simV=o.sim(o.incV,Wd)}
   return o}
-const incPct=r=>{const d=(r-1)*100;return(d>0?'+':d<0?'−':'')+fmt(Math.abs(d),0)+' %'};
+const incPct=r=>{const d=Math.round((r-1)*100);return(d>0?'+':d<0?'−':'')+fmt(Math.abs(d),0)+' %'};
 const incNom=b=>b.nombre.replace(/^Depósito /,'').replace(/^./,x=>x.toUpperCase());
 function incResHTML(c){const o=incCalc(c),f2=v=>fmt(v,2),P=o.simV||(!o.bien&&o.simN)||null,pc=r=>`<span class="pill ${estado(r,1).c}">${incPct(r)}</span>`;
   const lstSim=M=>o.U.map(d=>`${incNom(d.b).toLowerCase()} ${incPct(M.get(d))}`).join(', ');
@@ -2757,8 +2760,8 @@ function incResHTML(c){const o=incCalc(c),f2=v=>fmt(v,2),P=o.simV||(!o.bien&&o.s
   if(o.bien)h+=`<div class="incres ok"><b>Van bien: no toques el incremento.</b><span>Los depósitos que cuentan salen de media ${incPct(o.Rm)}.</span></div>`;
   else if(o.sp<=0.10)h+=`<div class="incres"><span>Los depósitos salen de media <b>${incPct(o.Rm)}</b>. Para que salga clavado:</span><b class="incbig">Pon el incremento a ${f2(o.incN)}</b><small>${cuenta} = ${f2(o.I.v/o.Rm)} → ${f2(o.incN)} (redondeado a 0,05). Ahora está a ${f2(o.I.v)}. Saldrían: ${esc(lstSim(o.simN))}.</small></div>`;
   else{const lst=o.U.map(d=>`${incNom(d.b).toLowerCase()} ${incPct(d.r)}`).join(', ');
-    h+=`<div class="incres warn"><span>Los depósitos salen <b>distintos</b> (${esc(lst)}): con el incremento solo no se arreglan todos a la vez. Si solo pones el incremento a ${f2(o.incN)}, bajan o suben todos a la vez y saldrían: ${esc(lstSim(o.simN))}.</span>`;
-    if(o.rep)h+=`<b class="incbig">Venturis: ${o.rep.map(x=>`${esc(incNom(x.d.b))} ${x.V2.join(' y ')}`).join(' · ')}</b><b class="incbig">Incremento: ${f2(o.incV)}</b><small>Cambia las dos cosas a la vez. Saldrían: ${esc(lstSim(o.simV))}. Los venturis suman lo mismo que ahora (${o.rep.map(x=>x.d.V.join('+')).join(' / ')} → ${o.rep.map(x=>x.V2.join('+')).join(' / ')}); el incremento es el que, con esos venturis, deja el abono como pide la receta.</small>`;
+    h+=`<div class="incres warn"><span>Los depósitos salen <b>distintos</b> (${esc(lst)}): con el incremento solo no se arreglan todos a la vez, porque sube o baja todos por igual. ${Math.abs(o.incN-o.I.v)<0.001?`Dejándolo en ${f2(o.I.v)} siguen saliendo`:`Con solo el incremento a ${f2(o.incN)} saldrían`}: ${esc(lstSim(o.simN))}.</span>`;
+    if(o.rep)h+=`<b class="incbig">Venturis: ${o.rep.map(x=>`${esc(incNom(x.d.b))} ${x.V2.join(' y ')}${x.d.cuenta?'':' (sin tocar)'}`).join(' · ')}</b><b class="incbig">Incremento: ${f2(o.incV)}</b><small>Cambia las dos cosas a la vez. Saldrían: ${esc(lstSim(o.simV))}. Los venturis suman lo mismo que ahora (${o.rep.map(x=>x.d.V.join('+')).join(' / ')} → ${o.rep.map(x=>x.V2.join('+')).join(' / ')}); el incremento es el que, con esos venturis, deja el abono como pide la receta. <b>Antes de mover venturis, mira que salga parecido dos días seguidos:</b> un solo día puede engañar, sobre todo en depósitos que gastan pocos cm (1 cm mal leído cambia mucho el %).</small>`;
     else h+=`<small>Apunta abajo los venturis de cada depósito para calcular el reparto.</small>`;
     h+='</div>'}
   if(Math.abs(o.Rm-1)>0.20)h+=`<div class="note"><b>Más de un 20 % de diferencia.</b> Antes de tocar nada, mira que no haya un venturi o un filtro atascado, que ningún depósito se haya vaciado y que los cm y los m³ estén bien apuntados.</div>`;

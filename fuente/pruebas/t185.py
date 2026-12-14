@@ -46,7 +46,7 @@ async def main():
         R = dict((k, v) for k, v in rep['rep'])
         sim = await pg.evaluate("(()=>{const o=incCalc(cabById('gas'));return o.U.map(d=>[d.b.principal,o.simV.get(d)])})()"); print('saldría', sim)
         ok(sum(sum(v) for v in R.values()) == 100 and R['ca'][0] > 26 and R['kno3'][0] < 28 and all(abs(v - 1) <= 0.03 for k, v in sim), rep)
-        ok('Saldría' in t and 'Si solo pones el incremento' in t, t)
+        ok('Saldría' in t and ('Con solo el incremento a' in t or 'Dejándolo en' in t), t)
         ok(await pg.evaluate("st.dirtyCfg&&st.cfg.venturi.gas"), 'los venturis se guardan con la configuración')
         # 4) escribir el incremento a mano manda sobre el de Drenaje
         await pg.evaluate(PON + "({kno3:.9,ca:.9,fe:.9,hno3:1},[],1.8)"); await pg.fill('#incaj_v', '2'); await pg.wait_for_timeout(300)
@@ -62,6 +62,16 @@ async def main():
         await pg.evaluate("st.incAj={gas:{V:Object.fromEntries(bidonesDe('gas').map(b=>[b.id,{kno3:[27,26],ca:[29],fe:[18]}[b.principal]]).filter(x=>x[1]))}};renderMain()"); await pg.wait_for_timeout(300)
         r = await pg.evaluate("(()=>{const o=incCalc(cabById('gas')),g=M=>Object.fromEntries(o.U.map(d=>[d.b.principal,+M.get(d).toFixed(3)]));return{incN:o.incN,solo:g(o.simN),incV:o.incV,rep:o.rep.map(x=>[x.d.b.principal,x.V2]),con:g(o.simV)}})()"); print('foto:', r)
         ok(r['solo']['ca'] < 0.97 and all(abs(v - 1) <= 0.03 for v in r['con'].values()), r)
+        # v257 (foto de Juanjo, 14-dic): potásico −6 % con el nivel calculado a cero NO es «vaciado» (un vaciado de verdad sale muy bajo);
+        # «−0 %» se escribe «0 %»; y si un depósito no cuenta, su venturi no se toca en el reparto.
+        VEN = "st.incAj={gas:{V:Object.fromEntries(bidonesDe('gas').map(b=>[b.id,{kno3:[27,26],ca:[29],fe:[18]}[b.principal]]).filter(x=>x[1]))}};renderMain()"
+        await pg.evaluate("window.__D=[]"); await pg.evaluate(PON + "({kno3:.94,ca:.999,fe:.79,hno3:.74},['kno3'],2.15)"); await pg.evaluate(VEN); await pg.wait_for_timeout(300)
+        t = await pg.inner_text('#incaj'); print('--- 14 dic\n' + t)
+        r = await pg.evaluate("(()=>{const o=incCalc(cabById('gas'));return{cuentan:o.U.map(d=>d.b.principal),rep:o.rep&&o.rep.map(x=>[x.d.b.principal,x.V2]),con:o.simV&&o.U.map(d=>[d.b.principal,+o.simV.get(d).toFixed(3)])}})()"); print(r)
+        ok('Se ha vaciado' not in t and '−0 %' not in t and 'kno3' in r['cuentan'] and all(abs(v - 1) <= 0.03 for k, v in r['con']), r)
+        await pg.evaluate(PON + "({kno3:.85,ca:1,fe:.57,hno3:1},['fe'],2.15)"); await pg.evaluate(VEN); await pg.wait_for_timeout(300)
+        t = await pg.inner_text('#incaj'); r = await pg.evaluate("(()=>{const o=incCalc(cabById('gas'));return o.rep&&o.rep.map(x=>[x.d.b.principal,x.V2])})()"); print('--- fe vaciado', r)
+        ok('Se ha vaciado' in t and r and dict(r)['fe'] == [18] and '(sin tocar)' in t and sum(sum(v) for k, v in r) == 100, (r, t))
         await pg.evaluate(PON + "({kno3:.9,ca:.9,fe:.9,hno3:1},[],1.8)"); await pg.evaluate("window.__D=[]")
         r = await pg.evaluate("NUBE.user.admin=false;NUBE.user.encargado=true;st.dirtyCfg=false;renderMain();!!document.querySelector('#incaj')"); ok(r, 'el encargado la ve')
         r = await pg.evaluate("NUBE.user.encargado=false;st.cfg.venturi={};st.dirtyCfg=false;st.incAj={};renderMain();[!!document.querySelector('#incaj'),rolDe()]"); print('regador:', r); ok(r[0] and r[1] == 'trabajador', r)
