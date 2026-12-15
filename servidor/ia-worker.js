@@ -5,7 +5,7 @@
 // Si están las dos, se usa Claude (salvo que pongas PROVEEDOR = openai).
 // Opcionales: OPENAI_MODEL (por defecto gpt-6-sol; gpt-6-luna es mucho más barato), MODEL (modelo de Claude para lo que es solo texto:
 // chat, traducciones, informes; por defecto claude-sonnet-5-5), MODEL_FOTOS (para lo que lleva fotos: plagas, diagnóstico,
-// leer pantallas; por defecto claude-sonnet-5-5, que ve mucho mejor) y MODEL_RAPIDO (AGRO, el asistente de voz; claude-haiku-5-5).
+// leer pantallas; por defecto claude-sonnet-5-5, que ve mucho mejor) y MODEL_RAPIDO (AGRO, el asistente de voz; claude-sonnet-5-5).
 // Para gastar menos: MODEL = claude-haiku-5-5 y MODEL_FOTOS = claude-haiku-5-5 (todo con Haiku).
 // Solo responde a personas que han entrado en la app y que el administrador ha dado de alta.
 //
@@ -24,7 +24,7 @@ const okOrigen = o => ORIGENES.includes(o) || /^https:\/\/([a-z0-9-]+\.)?agrofly
   || /^https:\/\/([a-z0-9-]+\.)?fieldanddata\.com$/.test(o || '');
 const MODELO = 'claude-sonnet-5-5';         // solo texto (chat, informes): Sonnet razona mucho mejor los diagnósticos
 const MODELO_FOTOS = 'claude-sonnet-5-5';   // con fotos: aquí sí compensa el modelo bueno
-const MODELO_RAPIDO = 'claude-haiku-5-5';
+const MODELO_RAPIDO = 'claude-sonnet-5-5';   // AGRO (voz): también Sonnet
 const MODELO_OPENAI = 'gpt-6-sol';
 const VOZ_MODELO = 'gpt-4o-mini-tts', VOZ_DEFECTO = 'cedar';
 const VOZ_INSTR = 'Habla en español de España, con acento peninsular neutro. Tono de técnico agrícola con experiencia: cercano, tranquilo y seguro, como quien explica algo a un compañero en el campo. Ritmo natural, ni lento ni acelerado. Di las cifras y las unidades con claridad.';
