@@ -4,9 +4,9 @@
 //   ANTHROPIC_API_KEY  →  clave de la API de Claude (platform.claude.com → API keys)
 // Si están las dos, se usa Claude (salvo que pongas PROVEEDOR = openai).
 // Opcionales: OPENAI_MODEL (por defecto gpt-6-sol; gpt-6-luna es mucho más barato), MODEL (modelo de Claude para lo que es solo texto:
-// chat, traducciones, informes; por defecto claude-haiku-5-5, el barato), MODEL_FOTOS (para lo que lleva fotos: plagas, diagnóstico,
+// chat, traducciones, informes; por defecto claude-sonnet-5-5), MODEL_FOTOS (para lo que lleva fotos: plagas, diagnóstico,
 // leer pantallas; por defecto claude-sonnet-5-5, que ve mucho mejor) y MODEL_RAPIDO (AGRO, el asistente de voz; claude-haiku-5-5).
-// Para gastar aún menos: MODEL_FOTOS = claude-haiku-5-5 (todo con Haiku). Para la máxima calidad: MODEL = claude-sonnet-5-5.
+// Para gastar menos: MODEL = claude-haiku-5-5 y MODEL_FOTOS = claude-haiku-5-5 (todo con Haiku).
 // Solo responde a personas que han entrado en la app y que el administrador ha dado de alta.
 //
 // VOZ NATURAL de AGRO, el experto (avatar): el mismo servidor convierte texto en voz con OpenAI (modelo gpt-4o-mini-tts).
@@ -22,7 +22,7 @@ const ORIGENES = ['https://abonado.github.io', 'https://agrofly-abonado.pages.de
 // Dominio propio (dic 2026): fieldanddata.com y sus subdominios (app., y uno por cliente: paloma., …)
 const okOrigen = o => ORIGENES.includes(o) || /^https:\/\/([a-z0-9-]+\.)?agrofly-abonado(-[a-z0-9]+)?\.pages\.dev$/.test(o || '')
   || /^https:\/\/([a-z0-9-]+\.)?fieldanddata\.com$/.test(o || '');
-const MODELO = 'claude-haiku-5-5';          // solo texto: barato y suficiente
+const MODELO = 'claude-sonnet-5-5';         // solo texto (chat, informes): Sonnet razona mucho mejor los diagnósticos
 const MODELO_FOTOS = 'claude-sonnet-5-5';   // con fotos: aquí sí compensa el modelo bueno
 const MODELO_RAPIDO = 'claude-haiku-5-5';
 const MODELO_OPENAI = 'gpt-6-sol';
@@ -189,7 +189,7 @@ export default {
       method: 'POST',
       headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify(esChat ? {
-        model: images.length ? (env.MODEL_FOTOS || MODELO_FOTOS) : (env.MODEL || MODELO), max_tokens: 1500,
+        model: images.length ? (env.MODEL_FOTOS || MODELO_FOTOS) : (env.MODEL || MODELO), max_tokens: 2000,
         system: SISTEMA_CHAT + (body.contexto ? '\n\nDatos de la finca de quien pregunta (úsalos solo si vienen al caso):\n' + String(body.contexto).slice(0, 6000) : ''),
         messages: chat.map((m, i) => ({ role: m.role, content: i === chat.length - 1 ? [...images, { type: 'text', text: m.text }] : m.text }))
       } : { model: pro ? (env.MODEL_FOTOS || MODELO_FOTOS) : rapido ? (env.MODEL_RAPIDO || MODELO_RAPIDO) : images.length ? (env.MODEL_FOTOS || MODELO_FOTOS) : (env.MODEL || MODELO), max_tokens: pro ? 1400 : rapido ? 700 : 4000, messages: [{ role: 'user', content: [...images, { type: 'text', text: prompt }] }] })
