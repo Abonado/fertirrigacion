@@ -23,8 +23,8 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(600)
         await pg.fill('#nb_em', 'juanjo.serrano3@gmail.com'); await pg.fill('#nb_pw', 'admin123'); await pg.click('#nb_go'); await pg.wait_for_timeout(3500)
         await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='gas';st.cfg.iaUrl='https://ia.prueba.workers.dev';st.tab='chatia';renderAll()"); await pg.wait_for_timeout(800)
-        assert await pg.locator('[data-ch-sug]').count() == 5
-        await pg.click('[data-ch-sug="0"]'); await pg.wait_for_timeout(1500)
+        assert await pg.locator('[data-ch-sug]').count() == 6
+        await pg.click('[data-ch-sug="1"]'); await pg.wait_for_timeout(1500)
         print('contexto enviado:', pedidos[0]['contexto'][:160].replace('\n', ' | '))
         assert pedidos[0]['chat'][-1]['text'].startswith('¿Por qué') and 'Cabezal: Gasolinera' in pedidos[0]['contexto'] and 'Receta' in pedidos[0]['contexto']
         assert await pg.locator('.chm.ia ul li').count() == 2

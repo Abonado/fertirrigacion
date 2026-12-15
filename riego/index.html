@@ -666,7 +666,7 @@ button.tarea.satp-b{text-align:left;width:100%;font:inherit;color:inherit;backgr
 .tbfotos{display:flex;gap:8px;flex-wrap:wrap}.tbf{position:relative}.tbf img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}.tbf .btn{position:absolute;top:4px;right:4px;padding:2px 8px;min-height:0}.tbpz{display:grid;gap:6px}.tbp{display:grid;grid-template-columns:auto 2.2em 1fr;gap:8px;align-items:start;padding:8px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.tbp span,.tbp small,.tbpasos li,#tb_res li,#tb_res p,#tb_txt{text-transform:none}.tbp small{display:block;color:var(--muted)}.tbpasos li,#tb_res ul li{margin:4px 0}
 .carpr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}.carpr small{display:block;color:var(--muted);text-transform:none}
 .splogo{display:grid;place-items:center;width:min(380px,100%);margin:0 auto;padding:6px 0;background:var(--bg);border:0;border-radius:0;box-sizing:border-box}.splogo img{display:block;max-width:100%;max-height:170px;object-fit:contain;mix-blend-mode:multiply}.splogo.fd img{max-height:190px;mix-blend-mode:normal}.splogo.sm{width:min(260px,100%);padding:6px 0;margin:8px 0}.splogo.sm img{max-height:90px}
-.chbox{display:grid;gap:8px}.chm{max-width:88%;padding:8px 12px;border-radius:14px;font:400 15px/1.45 var(--f-body)}.chm,.chm *,#ch_txt{text-transform:none!important;letter-spacing:normal}.chm.yo{justify-self:end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}.chm.ia{justify-self:start;background:var(--surface-2);border:1px solid var(--line);border-bottom-left-radius:4px}.chm p{margin:4px 0}.chm ul{margin:4px 0;padding-left:20px}.chm li{margin:2px 0}.chf{font-size:11px;opacity:.8}.chprev{max-height:90px;border-radius:8px}.chsug .chip{white-space:normal;text-align:left;text-transform:none}
+.chbox{display:grid;gap:8px}.chm{max-width:88%;padding:8px 12px;border-radius:14px;font:400 15px/1.45 var(--f-body)}.chm,.chm *,#ch_txt{text-transform:none!important;letter-spacing:normal}.chm.yo{justify-self:end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}.chm.ia{justify-self:start;background:var(--surface-2);border:1px solid var(--line);border-bottom-left-radius:4px}.chm p{margin:4px 0}.chm ul,.chm ol{margin:4px 0;padding-left:22px}.chops{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.chops .chip{text-transform:none;white-space:normal;text-align:left}.chops .chip[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}.chm li{margin:2px 0}.chf{font-size:11px;opacity:.8}.chprev{max-height:90px;border-radius:8px}.chsug .chip{white-space:normal;text-align:left;text-transform:none}
 .tlk-carp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tlk-carp>button{border:1px solid var(--line);border-radius:10px;padding:9px 10px;display:grid;gap:3px;text-align:left;background:var(--surface,#fff);color:inherit;font:inherit;cursor:pointer;align-content:start}.tlk-carp>button.on{border-color:var(--navy,#1b2b3a);border-width:2px}.tlk-carp small{color:var(--muted);text-transform:none;font-size:12.5px;line-height:1.3}
 .ucv{display:grid;gap:8px;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.uct{width:100%;border-collapse:collapse;font-size:12.5px;text-transform:none}.uct th,.uct td{padding:4px 3px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}.uct td i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.uct small{color:var(--muted)}.ucbar{display:block;width:34px;height:5px;border-radius:3px;background:var(--line);margin-top:2px;overflow:hidden}.ucbar span{display:block;height:100%;background:#1f77b4}.ucvg{width:100%;height:auto}
 .ucley{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;text-transform:none}.ucley i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
@@ -9692,7 +9692,10 @@ document.addEventListener('click',async e=>{if(!e.target.closest('[data-act="app
    Solo temas del campo (lo exige el servidor). La conversación se guarda en este móvil, no en la nube.
    Puede usar los datos de la finca (receta, últimos días de riego y drenaje, tiempo) para responder en concreto. */
 st.ch=null;st.chBusy=false;st.chFoto=null;st.chCtx=true;
-const CH_SUG=['¿Por qué puede subir la CE del drenaje?','Síntomas de falta de calcio en tomate','¿Cómo ajusto el riego en días de mucha radiación?','Plagas típicas del tomate en otoño en Murcia','¿Qué hago si el pH del drenaje baja de 5,5?'];
+/* v258: asistente de todo el sector agrícola. Si le falta información, pregunta antes de responder (como un técnico en la visita)
+   y pone respuestas posibles en una línea «[opciones: a | b | c]», que la app convierte en botones */
+const CH_SUG=['Tengo un problema en el cultivo y no sé qué es','¿Por qué puede subir la CE del drenaje?','Ayúdame a ajustar el riego de esta semana','¿Qué plagas debo vigilar este mes?','¿Está bien equilibrada mi receta de abonado?','¿Qué tengo que apuntar en el cuaderno de explotación?'];
+st.chResp={};
 const chKey=()=>'abono.chat.'+(miEmail()||'local');
 function chCargar(){if(st.ch)return;try{st.ch=JSON.parse(localStorage.getItem(chKey())||'[]')}catch(e){st.ch=[]}}
 function chGuardar(){try{localStorage.setItem(chKey(),JSON.stringify(st.ch.slice(-40)))}catch(e){}}
@@ -9708,33 +9711,46 @@ function chContexto(){const L=[],f=fincaAct(),c=cabById(st.cab);if(f)L.push('Fin
   try{const r=st.rad&&st.rad.dias&&radDias();if(r&&r.length)L.push('Radiación de ayer: '+fmt(r[r.length-1].j,0)+' J/cm²')}catch(e){}
   return L.join('\n')}
 /* Texto de la IA: negritas, listas y saltos de línea, sin dejar pasar HTML */
-function chFormato(t){const e=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');const out=[];let lista=null;
-  for(const l of e.split('\n')){const m=/^\s*(?:[-•*]|\d+[.)])\s+(.*)/.exec(l);if(m){(lista=lista||[]).push(`<li>${m[1]}</li>`);continue}
-    if(lista){out.push(`<ul>${lista.join('')}</ul>`);lista=null}const h=/^#{1,4}\s+(.*)/.exec(l);out.push(h?`<p><b>${h[1]}</b></p>`:l.trim()?`<p>${l}</p>`:'')}
-  if(lista)out.push(`<ul>${lista.join('')}</ul>`);return out.join('')}
+/* Las líneas «[opciones: a | b | c]» son respuestas posibles a la pregunta de encima: en la última respuesta salen como botones */
+const CH_OPS=/^\s*\[\s*opciones?\s*:\s*(.+?)\s*\]\s*$/i;
+const chOpciones=t=>String(t||'').split('\n').filter(l=>CH_OPS.test(l)).map(l=>CH_OPS.exec(l)[1].split('|').map(x=>x.trim()).filter(Boolean).slice(0,6));
+function chFormato(t,botones){const out=[];let lista=null,tipo='',k=0;const cierra=()=>{if(lista){out.push(tipo==='ol'?`<ol start="${lista.n}">${lista.li.join('')}</ol>`:`<ul>${lista.li.join('')}</ul>`);lista=null}};
+  for(const raw of String(t||'').split('\n')){const op=CH_OPS.exec(raw);
+    if(op){cierra();const q=k++;if(botones)out.push(`<div class="chops" data-chq="${q}">${op[1].split('|').map(x=>x.trim()).filter(Boolean).slice(0,6).map(o=>`<button class="chip" type="button" data-ch-op="${q}" data-v="${esc(o)}" aria-pressed="${st.chResp[q]===o}">${esc(o)}</button>`).join('')}</div>`);continue}
+    const l=esc(raw).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'),n=/^\s*(\d+)[.)]\s+(.*)/.exec(l),m=n?null:/^\s*[-•*]\s+(.*)/.exec(l);
+    if(n||m){const tp=n?'ol':'ul';if(lista&&tipo!==tp)cierra();if(!lista){lista={n:n?+n[1]:1,li:[]};tipo=tp}lista.li.push(`<li>${n?n[2]:m[1]}</li>`);continue}
+    if(lista&&!l.trim())continue;cierra();const h=/^#{1,4}\s+(.*)/.exec(l);out.push(h?`<p><b>${h[1]}</b></p>`:l.trim()?`<p>${l}</p>`:'')}
+  cierra();return out.join('')}
+/* Al pulsar una opción se va escribiendo la respuesta (una línea por pregunta); se puede cambiar antes de enviar */
+function chRespTexto(){const M=st.ch.length?chOpciones(st.ch[st.ch.length-1].text):[],ks=Object.keys(st.chResp).map(Number).sort((a,b)=>a-b);
+  return ks.length===1&&M.length<=1?st.chResp[ks[0]]:ks.map(k=>`${k+1}. ${st.chResp[k]}`).join('\n')}
 function vChat(){chCargar();const iaOn=window.NUBE&&NUBE.ia&&NUBE.user;
   if(!iaOn)return `<section class="card"><div><h3>Asistente agrícola</h3></div><div class="note">Necesita la app con tu cuenta y conexión.</div></section>`;
-  let h=`<section class="card"><div class="tank-h"><div><h3>Asistente agrícola</h3><div class="sub">Pregunta lo que quieras del campo · con ${esc(NUBE.ia.nombre())}</div></div>${st.ch.length?'<button class="btn" data-act="ch-nueva">Nueva conversación</button>':''}</div>
+  let h=`<section class="card"><div class="tank-h"><div><h3>Asistente agrícola</h3><div class="sub">Pregunta lo que quieras del campo. Si le falta algún dato, te pregunta antes de responder · con ${esc(NUBE.ia.nombre())}</div></div>${st.ch.length?'<button class="btn" data-act="ch-nueva">Nueva conversación</button>':''}</div>
     <label class="chk"><input type="checkbox" data-ch="ctx" ${st.chCtx?'checked':''}> Usar los datos de ${esc(cabById(st.cab)?cabById(st.cab).nombre:'mi cabezal')} (receta, riego, drenaje y tiempo)</label></section>`;
   h+=`<section class="card chbox" id="ch_box">`;
   if(!st.ch.length)h+=`<div class="note">Ejemplos para empezar:</div><div class="pick chsug">${CH_SUG.map((q,i)=>`<button class="chip" data-ch-sug="${i}">${esc(q)}</button>`).join('')}</div>`;
-  for(const m of st.ch)h+=`<div class="chm ${m.role==='user'?'yo':'ia'}">${m.foto?'<div class="chf">📷 Con foto</div>':''}${m.role==='user'?`<p>${esc(m.text).replace(/\n/g,'<br>')}</p>`:chFormato(m.text)}</div>`;
+  st.ch.forEach((m,i)=>{const ult=i===st.ch.length-1&&!st.chBusy;h+=`<div class="chm ${m.role==='user'?'yo':'ia'}">${m.foto?'<div class="chf">📷 Con foto</div>':''}${m.role==='user'?`<p>${esc(m.text).replace(/\n/g,'<br>')}</p>`:chFormato(m.text,ult)}</div>`});
   if(st.chBusy)h+=`<div class="chm ia"><p class="u">Pensando…</p></div>`;
   h+=`</section><section class="card chin">${st.chFoto?`<div class="row"><img class="chprev" src="${st.chFoto.url}" alt="Foto adjunta"><button class="btn" data-act="ch-quitafoto">Quitar foto</button></div>`:''}
-    <div class="field"><label for="ch_txt">Tu pregunta</label><textarea id="ch_txt" rows="3" placeholder="Ej.: tengo hojas de tomate con bordes secos en la nave 3, ¿qué puede ser?" ${st.chBusy?'disabled':''}></textarea></div>
+    <div class="field"><label for="ch_txt">Tu pregunta</label><textarea id="ch_txt" rows="3" placeholder="Ej.: tengo hojas de tomate con bordes secos en la nave 3, ¿qué puede ser?" ${st.chBusy?'disabled':''}>${esc(Object.keys(st.chResp).length?chRespTexto():'')}</textarea></div>
     <div class="row"><button class="btn pri" data-act="ch-enviar" ${st.chBusy?'disabled':''}>Preguntar</button><label class="btn" for="ch_foto">Añadir foto</label><input type="file" id="ch_foto" data-ch="foto" accept="image/*" hidden></div>
     <div class="note">Respuestas orientativas. Para tratamientos fitosanitarios, usa solo productos autorizados y consulta a vuestro técnico. La conversación se guarda solo en este móvil.</div></section>`;
   setTimeout(()=>{const b=$('#ch_box');if(b&&st.ch.length)b.lastElementChild.scrollIntoView({block:'nearest'})},0);
   return h}
-async function chEnviar(txt){txt=String(txt||'').trim();if(!txt||st.chBusy)return;chCargar();const foto=st.chFoto;st.ch.push({role:'user',text:txt,...(foto?{foto:true}:{}),ts:ahoraISO()});st.chFoto=null;st.chBusy=true;chGuardar();renderMain();
+async function chEnviar(txt){txt=String(txt||'').trim();if(!txt||st.chBusy)return;chCargar();st.chResp={};const foto=st.chFoto;st.ch.push({role:'user',text:txt,...(foto?{foto:true}:{}),ts:ahoraISO()});st.chFoto=null;st.chBusy=true;chGuardar();renderMain();
   try{if(st.hist===null)await loadHist_().catch(()=>{});const r=await NUBE.ia.chat(st.ch.map(m=>({role:m.role,text:m.text})),st.chCtx?chContexto():'',foto&&foto.blob);
     st.ch.push({role:'assistant',text:String(r||'').trim()||'No he podido responder.',ts:ahoraISO()})}
   catch(e){st.ch.pop();toast(dgErr(e));setTimeout(()=>{const t=$('#ch_txt');if(t)t.value=txt},50)}
   st.chBusy=false;chGuardar();if(st.tab==='chatia')renderMain()}
-document.addEventListener('click',e=>{if(st.tab!=='chatia')return;const b=e.target.closest('[data-act^="ch-"],[data-ch-sug]');if(!b)return;
-  if(b.dataset.chSug!=null){chEnviar(CH_SUG[+b.dataset.chSug]);return}const a=b.dataset.act;
+document.addEventListener('click',e=>{if(st.tab!=='chatia')return;const b=e.target.closest('[data-act^="ch-"],[data-ch-sug],[data-ch-op]');if(!b)return;
+  if(b.dataset.chSug!=null){chEnviar(CH_SUG[+b.dataset.chSug]);return}
+  if(b.dataset.chOp!=null){const q=+b.dataset.chOp,v=b.dataset.v;if(st.chResp[q]===v)delete st.chResp[q];else st.chResp[q]=v;
+    document.querySelectorAll(`[data-ch-op="${q}"]`).forEach(x=>x.setAttribute('aria-pressed',String(st.chResp[q]===x.dataset.v)));
+    const t=$('#ch_txt');if(t){t.value=chRespTexto();t.focus()}return}
+  const a=b.dataset.act;
   if(a==='ch-enviar'){const t=$('#ch_txt');chEnviar(t&&t.value)}
-  else if(a==='ch-nueva'){st.ch=[];chGuardar();renderMain()}
+  else if(a==='ch-nueva'){st.ch=[];st.chResp={};chGuardar();renderMain()}
   else if(a==='ch-quitafoto'){st.chFoto=null;renderMain()}});
 document.addEventListener('change',async e=>{if(st.tab!=='chatia')return;const t=e.target,k=t.dataset&&t.dataset.ch;if(!k)return;
   if(k==='ctx'){st.chCtx=t.checked;return}
@@ -9772,7 +9788,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v257-paloma-riego';
+window.APP_V='abonado-v258-paloma-riego';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
