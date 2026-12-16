@@ -21,6 +21,8 @@
 //     por el servidor de avisos (notificación y Telegram). Cada persona ve solo sus fincas y zonas.
 //   · /soporte → incidencias desde la app de cada cliente al panel de control de FIELD & DATA (con la clave de conexión del panel;
 //     abre, lista y responde; avisa al administrador y al equipo de soporte). Responde con CORS porque la llama la app.
+//   · /demo → solicitudes de demo del formulario de la web (fieldanddata.com): se guardan en panel_demos (el panel las enseña en
+//     «Solicitudes de demo»), llega un correo (enlace «Send email» EMAIL + DEMO_PARA) y un aviso al administrador. Máximo 5 por dirección y día.
 //   · Cada 30 minutos (Cron): si un aparato con placa lleva más de 2 horas sin mandar nada, avisa al administrador
 //     (a través del servidor de avisos, ruta «interno»). Avisa una sola vez hasta que vuelva a mandar.
 //
@@ -33,8 +35,14 @@
 //                     Cloudflare bloquea la llamada por la dirección .workers.dev (error 1042)
 //   INTERNO_TOKEN   → clave compartida con el servidor de avisos (secreto con el mismo nombre allí)     (opcional)
 //   ADMIN_EMAIL     → correo del administrador para los avisos                                       (opcional)
+//   EMAIL           → (Bindings → Send email) para que las solicitudes de demo lleguen por correo. Destino: el correo verificado en
+//                     Email Routing (agroflyt@gmail.com)                                                (opcional: sin él, solo panel y aviso)
+//   DEMO_PARA       → correo al que llegan las solicitudes de demo (el mismo verificado, p. ej. agroflyt@gmail.com)
+//   DEMO_DE         → remitente, del dominio con Email Routing (por defecto demo@fieldanddata.com)       (opcional)
 // Y un disparador Cron:  */30 * * * *
 // Nada de esto vive en la app ni en GitHub: solo aquí.
+
+import { EmailMessage } from 'cloudflare:email';
 
 const PROYECTO = 'fertirrigacion-cabezales';
 const FS = `https://firestore.googleapis.com/v1/projects/${PROYECTO}/databases/(default)/documents`;
@@ -477,11 +485,73 @@ async function soporte(env, b, ahora) {
   return [{ error: 'accion' }, 400];
 }
 
+
+/* ---------- Solicitudes de demo desde la web ---------- */
+const WEB_DEMO = o => /^https:\/\/([a-z0-9-]+\.)?fieldanddata\.com$/.test(o || '') || /^https:\/\/([a-z0-9-]+\.)?(agrofly-web|fieldanddata)\.pages\.dev$/.test(o || '');
+const corsDemo = o => ({ 'access-control-allow-origin': WEB_DEMO(o) ? o : 'https://fieldanddata.com', 'access-control-allow-methods': 'POST, OPTIONS',
+  'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'origin' });
+const jsonD = (o, s, org) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'content-type': 'application/json', ...corsDemo(org) } });
+const b64t = s => { const u = te.encode(String(s)); let r = ''; for (let i = 0; i < u.length; i++) r += String.fromCharCode(u[i]); return btoa(r); };
+const una = s => String(s || '').replace(/[\r\n\t]+/g, ' ').trim();   // sin saltos: nada se cuela en las cabeceras del correo
+const EMAIL_OK = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i;
+async function correoDemo(env, d, id) {
+  if (!env.EMAIL || !env.DEMO_PARA) return { enviado: false, motivo: 'sin_correo' };
+  const de = env.DEMO_DE || 'demo@fieldanddata.com', enc = t => '=?UTF-8?B?' + b64t(t) + '?=';
+  const texto = ['Nueva solicitud de demo desde fieldanddata.com', '',
+    'Nombre: ' + d.nombre, 'Finca o empresa: ' + (d.empresa || '—'), 'Correo: ' + (d.email || '—'), 'Teléfono: ' + (d.telefono || '—'),
+    'Módulos: ' + (d.modulos.length ? d.modulos.join(', ') : '—'), '', 'Mensaje:', d.mensaje || '—', '',
+    'Fecha: ' + new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid' }), 'La tienes también en el panel → Solicitudes de demo.',
+    d.email ? 'Si respondes a este correo, le contestas directamente.' : ''].join('\n');
+  const raw = ['From: ' + enc('FIELD & DATA · Web') + ' <' + de + '>', 'To: <' + env.DEMO_PARA + '>',
+    ...(d.email && EMAIL_OK.test(d.email) ? ['Reply-To: <' + d.email + '>'] : []),
+    'Subject: ' + enc('Solicitud de demo: ' + d.nombre + (d.empresa ? ' (' + d.empresa + ')' : '')),
+    'Date: ' + new Date().toUTCString(), 'Message-ID: <demo-' + id + '-' + Date.now() + '@fieldanddata.com>', 'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64t(texto).match(/.{1,76}/g).join('\r\n')].join('\r\n');
+  await env.EMAIL.send(new EmailMessage(de, env.DEMO_PARA, raw));
+  return { enviado: true };
+}
+async function demo(env, b, ip) {
+  if (b.web) return [{ ok: true }, 200];   // trampa para robots: se hace como que va bien y no se guarda nada
+  const d = { nombre: corto(una(b.nombre), 80), empresa: corto(una(b.empresa), 100), email: corto(una(b.email), 120).toLowerCase(),
+    telefono: corto(una(b.telefono), 30), mensaje: corto(String(b.mensaje || '').trim(), 1500),
+    modulos: (Array.isArray(b.modulos) ? b.modulos : []).slice(0, 12).map(x => corto(una(x), 60)).filter(Boolean) };
+  if (d.nombre.length < 2) return [{ error: 'nombre' }, 400];
+  if (d.email && !EMAIL_OK.test(d.email)) return [{ error: 'email' }, 400];
+  if (!d.email && (d.telefono.match(/\d/g) || []).length < 9) return [{ error: 'contacto' }, 400];
+  if (b.acepto !== true) return [{ error: 'privacidad' }, 400];
+  const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(PROYECTO + '|' + ip)))).slice(0, 10).map(x => x.toString(16).padStart(2, '0')).join('');
+  const prev = await fs(env, 'POST', ':runQuery', { structuredQuery: { from: [{ collectionId: 'panel_demos' }], where: { fieldFilter: { field: { fieldPath: 'ip' }, op: 'EQUAL', value: { stringValue: h } } }, limit: 30 } }).catch(() => []);
+  const hace24 = Date.now() - 86400000;
+  if ((Array.isArray(prev) ? prev : []).filter(x => x.document && Date.parse(((x.document.fields || {}).creado || {}).stringValue || '') > hace24).length >= 5) return [{ error: 'limite' }, 429];
+  const ahora = new Date().toISOString();
+  const r = await fs(env, 'POST', '/panel_demos', { fields: Object.fromEntries(Object.entries({ ...d, estado: 'nueva', origen: 'web', creado: ahora, ip: h, historial: [] }).map(([k, v]) => [k, aFS(v)])) });
+  const id = r.name.split('/').pop();
+  const correo = await correoDemo(env, d, id).catch(e => ({ enviado: false, motivo: corto(e.message, 120) }));
+  let aviso = { enviado: false };
+  if ((env.AVISOS_SVC || env.AVISOS_URL) && env.INTERNO_TOKEN) {
+    const para = await destinosSoporte(env).catch(() => []);
+    if (para.length) { const t = 'Solicitud de demo: ' + d.nombre + (d.empresa ? ' (' + d.empresa + ')' : ''), c = [d.email, d.telefono].filter(Boolean).join(' · ') + (d.mensaje ? ' — ' + corto(d.mensaje, 160) : '');
+      const x = await avisosFetch(env, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.INTERNO_TOKEN },
+        body: JSON.stringify({ para, titulo: t, cuerpo: c, tag: 'demo-' + id, cuerpoTg: t + '\n' + c + '\n\nLa tienes en el panel → Solicitudes de demo.' }) }).catch(() => null);
+      aviso = { enviado: !!(x && x.ok) }; }
+  }
+  return [{ ok: true, id, correo: correo.enviado, aviso: aviso.enviado }, 200];
+}
+
 /* ---------- entradas ---------- */
 const igual =(a, b) => { a = te.encode(String(a || '')); b = te.encode(String(b || '')); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0; };
 export default {
   async fetch(request, env) {
     const ruta = new URL(request.url).pathname.replace(/\/+$/, '').split('/').pop(), tk = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    if (ruta === 'demo') {   // formulario de la web: solo desde fieldanddata.com
+      const org = request.headers.get('origin') || '';
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsDemo(org) });
+      if (request.method !== 'POST') return jsonD({ error: 'metodo' }, 405, org);
+      if (!WEB_DEMO(org)) return jsonD({ error: 'origen' }, 403, org);
+      let s; try { s = JSON.parse(corto(await request.text(), 6000)); } catch { return jsonD({ error: 'peticion' }, 400, org); }
+      try { const [o, st] = await demo(env, s || {}, request.headers.get('cf-connecting-ip') || ''); return jsonD(o, st, org); }
+      catch (e) { return jsonD({ error: 'servidor', detalle: corto(e.message, 200) }, 500, org); }
+    }
     if (ruta === 'soporte') {   // la llama la app desde el navegador: con CORS
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
       if (request.method !== 'POST') return jsonC({ error: 'metodo' }, 405);

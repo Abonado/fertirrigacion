@@ -237,6 +237,8 @@ service cloud.firestore {
     match /panel_fincas/{doc}    { allow read: if panelLee(); allow write: if panelSoporte(); }
     match /panel_partes/{doc}    { allow read: if panelLee(); allow write: if panelSoporte(); }
     match /panel_soporte/{doc}   { allow read: if panelLee(); allow write: if panelSoporte(); }
+    // Solicitudes de demo de la web: las crea solo el servidor puente (cuenta de servicio); el panel las lee y cambia su estado
+    match /panel_demos/{doc}     { allow read: if panelLee(); allow update: if panelSoporte(); allow create, delete: if false; }
     // Suscripciones (plan, módulos, prueba, precio): las ve todo el equipo; las cambian administración y facturación
     match /panel_suscripciones/{doc} { allow read: if panelLee(); allow write: if panelFactura(); }
     // Cobros y consumos de IA/voz: solo administración y facturación (soporte no ve dinero)
