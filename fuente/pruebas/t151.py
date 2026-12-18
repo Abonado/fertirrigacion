@@ -42,6 +42,6 @@ async def main():
         assert await pg.evaluate("document.querySelector('#grupos .grp[aria-pressed=\"true\"]').dataset.grupo") == 'cmasg'
         # el de riego sigue igual
         await pg.evaluate("st.tab='hoy';renderAll()"); await pg.wait_for_timeout(500)
-        g = await pg.evaluate("[st.tab,[...document.querySelectorAll('#grupos .grp')].map(b=>b.dataset.grupo)]"); assert g[1] == ['hoy', 'riego', 'almacen', 'datos', 'mas'], g
+        g = await pg.evaluate("[st.tab,[...document.querySelectorAll('#grupos .grp')].map(b=>b.dataset.grupo)]"); assert g[1] == ['hoy', 'riego', 'plagas', 'almacen', 'datos', 'mas'], g
         print('errs', errs); await b.close(); sys.exit(1 if errs else 0)
 asyncio.run(main())

@@ -29,7 +29,7 @@ async def main():
         await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='gas';st.tab='riesgo';renderAll()"); await pg.wait_for_timeout(1500)
         ok(await pg.evaluate("tabPermitida('riesgo')"), 'el administrador lo ve')
         m = await pg.evaluate("(()=>{const b=document.querySelector('#tabs [data-tab=\"riesgo\"]');return [b&&b.textContent.trim(),b&&b.getAttribute('aria-selected'),!!document.querySelector('.mfsel'),!!document.querySelector('.mfsel [data-tab=\"riesgo\"]')]})()")
-        print('menú:', m); ok(m[0] == 'Plagas' and m[1] == 'true' and not m[2] and not m[3], 'apartado propio «Plagas» en el menú de Riego, fuera del Mapa de la finca')
+        print('menú:', m); ok(m[0] == 'Riesgo' and m[1] == 'true' and not m[2] and not m[3] and await pg.evaluate("grupoDe('riesgo').id") == 'plagas', 'pestaña «Riesgo» dentro del apartado Plagas del menú de abajo')
         await pg.evaluate(SIM); await pg.wait_for_timeout(2500)
         R = await pg.evaluate("Object.fromEntries(cabById('gas').sectores.map(s=>[s.id,rgEval('gas',s,hoy())]))")
         for sid, L in R.items():

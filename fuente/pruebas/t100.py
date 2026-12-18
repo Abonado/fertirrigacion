@@ -22,7 +22,11 @@ async def main():
         await pg.fill('#nb_em', 'juanjo.serrano3@gmail.com'); await pg.fill('#nb_pw', 'admin123'); await pg.click('#nb_go'); await pg.wait_for_timeout(3500)
         assert await pg.evaluate("[plSem('2026-10-28'),plSem('2026-01-01'),plSem('2026-12-31')]") == [44, 1, 53]
         await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='gas';st.tab='cuentas';renderAll()"); await pg.wait_for_timeout(300)
-        await pg.click('#tabs .tab:has-text("Mapa de la finca")'); await pg.wait_for_timeout(300); await pg.click('.mfsel [data-tab="plagas"]'); await pg.wait_for_timeout(1500)
+        await pg.click('[data-grupo="plagas"]'); await pg.wait_for_timeout(300)
+        if await pg.evaluate("st.tab") != 'plagas': await pg.click('#tabs .tab[data-tab="plagas"]')
+        await pg.wait_for_timeout(1500)
+        assert await pg.evaluate("st.tab") == 'plagas' and await pg.locator('.mfsel').count() == 0, 'Plagas es un apartado propio, fuera del Mapa de la finca'
+        assert 'Trampas y revisión' in await pg.text_content('#tabs') and 'Diagnóstico por foto' in await pg.text_content('#tabs')
         assert 'Plagas · ' in await pg.text_content('#main h3')
         await pg.evaluate(SIM); await pg.wait_for_timeout(300)
         # nave 2: se apuntan las trampas de hoy desde la pantalla
@@ -44,12 +48,12 @@ async def main():
         for r in R4.values(): print('nave 4 ·', r['t'], r['n'], '|', r['m'])
         assert R4['bot']['n'] == 2 and R4['vir']['n'] == 2 and R4['col']['n'] == 2 and R4['ara']['n'] == 0 and R4['tuta']['n'] == 0
         assert 'pon una trampa de feromona' in R4['tuta']['m'] and '0 de 7 días' in R4['ara']['m'], 'nave húmeda: no cuenta como aire seco'
-        assert '2' in (await pg.locator('.mfsel [data-tab="plagas"]').inner_text()), 'el selector cuenta las naves en rojo'
+        await pg.evaluate("renderGrupos()"); assert '2' in (await pg.locator('[data-grupo="plagas"]').inner_text()), 'el botón Plagas de abajo cuenta las naves en rojo'
         await pg.screenshot(path='pruebas/salida/t100-plagas.png', full_page=True)
         # Clima y estrés tiene la mínima y las horas de humedad
-        await pg.click('.mfsel [data-tab="estres"]'); await pg.wait_for_timeout(400)
+        await pg.evaluate("st.tab='estres';renderAll()"); await pg.wait_for_timeout(400)
         assert await pg.locator('#es_tmin').count() == 1 and await pg.locator('#es_h90').count() == 1
-        await pg.click('.mfsel [data-tab="plagas"]'); await pg.wait_for_timeout(400)
+        await pg.click('[data-grupo="plagas"]'); await pg.wait_for_timeout(400)
         # se guarda en el día
         await pg.evaluate("saveReg()"); await pg.wait_for_timeout(1800)
         t = await pg.evaluate("Store.getReg(st.fecha).then(r=>r.trampa)"); print('guardado:', t)

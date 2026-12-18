@@ -15,7 +15,7 @@ async def main():
         await pg.fill('#nb_em', 'juanjo.serrano3@gmail.com'); await pg.fill('#nb_pw', 'admin123'); await pg.click('#nb_go'); await pg.wait_for_timeout(3500)
         await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='gas';st.ultArea={};entrarArea('riego');entrarZona('gas')"); await pg.wait_for_timeout(800)
         assert await pg.evaluate("st.tab") == 'hoy', 'al entrar, Hoy'
-        nav = await pg.locator('#grupos .grp span').all_inner_texts(); print(nav); assert [x.upper() for x in nav] == ['HOY', 'RIEGO', 'ALMACÉN', 'DATOS', 'MÁS']
+        nav = await pg.locator('#grupos .grp span').all_inner_texts(); print(nav); assert [x.upper() for x in nav] == ['HOY', 'RIEGO', 'PLAGAS', 'ALMACÉN', 'DATOS', 'MÁS']
         bb = await pg.locator('#grupos').bounding_box(); assert bb['y'] + bb['height'] >= 840, 'abajo del todo'
         assert await pg.locator('#tabs').is_hidden()
         t = (await pg.text_content('#main')).upper(); assert 'CUENTAS DEL DÍA' in t and 'INFORME DEL MES' in t and 'FICHAR HOY' in t
