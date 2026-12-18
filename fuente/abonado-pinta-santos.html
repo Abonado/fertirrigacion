@@ -4547,7 +4547,7 @@ function vPlagas(){const cab=st.cab,c=cabById(cab);if(!c)return '';if(st.hist===
   if(x)h+=`<section class="card"><div><h3>${esc(x.lab)}</h3><div class="sub">Riesgo de plagas y enfermedades · semana ${plSem(st.fecha)}</div></div>
     <div data-out="plres">${esUd(`<ul class="plr">${plRiesgos(cab,x).map(r=>`<li style="--c:${ES_COL[r.n]}"><div class="plh"><i></i><b>${esc(r.t)}</b><em>${['Sin riesgo','Vigilar','Riesgo alto'][r.n]}</em></div><span>${esc(r.m)}</span>${r.p?`<span class="plp">${esc(r.p)}</span>`:''}${r.n?`<small>${esc(r.q)}</small>`:''}</li>`).join('')}</ul>`).replace(/ToBRFV/g,'<span class="nt">ToBRFV</span>')}</div>
     <div class="note">Es un aviso para vigilar y prevenir (Gestión Integrada de Plagas). Antes de tratar, confirma en campo; el producto y la dosis, con tu técnico y con productos autorizados para tomate.</div></section>
-    <section class="card"><div><h3>Trampas y revisión · ${esc(x.lab)}</h3><div class="sub">Lo de hoy (${plFC(st.fecha)})</div></div>${plFormHTML(cab,x)}</section>${trCardHTML(cab,x)}`;
+    <section class="card"><div class="tank-h"><div><h3>Trampas y revisión · ${esc(x.lab)}</h3><div class="sub">Lo de hoy (${plFC(st.fecha)})</div></div><button class="btn sm" type="button" data-trir>🏷 Trampas QR y pegatinas ↓</button></div>${plFormHTML(cab,x)}</section>${trCardHTML(cab,x)}`;
   return h+plAjHTML()}
 function plPon(cab,k,f){const r=st.reg;if(!r.trampa)r.trampa={};const key=cab+':'+k,d={...(r.trampa[key]||{})};f(d);r.trampa[key]=d;marcaReg('trampa.'+key)}
 /* ---------- Contar la trampa con una foto: la IA cuenta los insectos de la placa adhesiva o de la trampa de feromona.
@@ -4607,7 +4607,13 @@ const trTipoTxt=t=>(TR_TIPOS.find(x=>x[0]===t.tipo)||TR_TIPOS[0])[1]+(t.led?' + 
 const trNomb=t=>(t.nombre||'').trim()||trTipoTxt(t);
 const trZLab=t=>{const x=esZonas(t.cab).zs.find(z=>z.k===t.z);return x?x.lab:String(t.z||'').replace(/^n/,'Nave ')};
 function trNuevoId(){let n=0;for(const t of trTodas()){const m=/^T(\d+)$/.exec(t.id||'');if(m)n=Math.max(n,+m[1])}return 'T'+String(n+1).padStart(2,'0')}
-function trGuarda(fn){st.cfg.trampas=clone(trTodas());fn(st.cfg.trampas);st.dirtyCfg=true;renderSave()}
+function trGuarda(fn){const L=clone(trTodas());fn(L);st.cfg.trampas=L;const s=clone(st.savedCfg||st.cfg);s.trampas=clone(L);
+  Promise.resolve().then(()=>Store.setConfig(s)).then(()=>{if(st.savedCfg)st.savedCfg.trampas=clone(L)}).catch(e=>{st.dirtyCfg=true;renderSave();toast('No se han guardado las trampas: pulsa «Guardar receta y ajustes»')})}
+// Alta de golpe: una trampa de cada tipo elegido en cada nave (de esta nave, de este cabezal o de toda la finca), solo donde no hay ya una de ese tipo
+function trAltaGolpe(tipos,alc){const navesDe=c=>{try{return esZonas(c).zs.map(z=>[c,z.k])}catch(e){return[]}},N=alc==='nave'?[[st.cab,st.es.z]]:alc==='cab'?navesDe(st.cab):cabsFinca().flatMap(c=>navesDe(c.id));let nuevas=0;
+  trGuarda(L=>{const next=()=>{let n=0;for(const t of L){const m=/^T(\d+)$/.exec(t.id||'');if(m)n=Math.max(n,+m[1])}return 'T'+String(n+1).padStart(2,'0')};
+    for(const[c,z]of N)for(const tp of tipos)if(!L.some(t=>t.cab===c&&t.z===z&&t.tipo===tp&&!t.led)){L.push({id:next(),cab:c,z,tipo:tp,led:false,riesgo:true,nombre:''});nuevas++}});
+  return nuevas}
 // Campos de la nave que alimenta cada tipo de trampa (las placas amarillas también cogen trips)
 const trCamposNave=t=>t.tipo==='feromona'?['tuta']:t.tipo==='azul'?['tri']:['mb','tri'];
 // Historial de una trampa: [[fecha, registro]] del más nuevo al más viejo
@@ -4618,7 +4624,7 @@ const trUlt=(t,antesDe)=>trHist(t,120).find(([f])=>!antesDe||f<antesDe)||null;
 function trCardHTML(cab,x){const L=trDe(cab).filter(t=>t.z===x.k),gest=esGestor();
   let h=`<section class="card" id="trcard"><div class="tank-h"><div><h3>Trampas FIELD &amp; DATA · ${esc(x.lab)}</h3><div class="sub">Foto con la cámara de la app: el QR de la placa dice qué trampa es</div></div>
     <button class="btn pri" type="button" data-tract="foto">📷 Foto de trampa</button></div>`;
-  if(!L.length)h+=`<div class="note">No hay trampas con QR en esta nave.${gest?' Da de alta una abajo e imprime su etiqueta.':''}</div>`;
+  if(!L.length)h+=`<div class="note">No hay trampas con QR en esta nave.${gest?' Da de alta una abajo y descarga su pegatina.':''}</div>`;
   for(const t of L){const H=trHist(t,60).slice(0,6);
     h+=`<div class="trrow"><div class="trh"><b>${esc(t.id)} · ${esc(trNomb(t))}</b><small>${esc(trTipoTxt(t))}${t.riesgo===false?' · no cuenta para el riesgo':' · cuenta para el riesgo'}</small></div>
       ${H.length?`<div class="tbl"><table class="gtab trtab"><thead><tr><th>Fecha</th><th>Mosca</th><th>Trips</th><th>Tuta</th><th>Aux.</th><th></th></tr></thead><tbody>${H.map(([f,r])=>`<tr><td>${esc(plFC(f))}</td>${['mb','tri','tuta','aux'].map(k=>`<td>${r[k]!=null?r[k]:'—'}${r.nuevas&&r.nueva===false&&r.nuevas[k]!=null?`<small> (+${r.nuevas[k]})</small>`:''}</td>`).join('')}<td>${r.adj?`<button class="btn sm" type="button" data-trimg="${esc(t.id)}|${esc(f)}">Foto</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="note">Sin fotos todavía.</div>'}
@@ -4631,7 +4637,11 @@ function trCardHTML(cab,x){const L=trDe(cab).filter(t=>t.z===x.k),gest=esGestor(
       <label class="chk"><input type="checkbox" data-trn="led" ${n.led?'checked':''}> Con LED verde</label>
       <div class="inp sm"><input data-trn="nombre" placeholder="Nombre (opcional)" maxlength="40" value="${esc(n.nombre||'')}" style="text-transform:none"></div>
       <button class="btn sm" type="button" data-tract="nueva">Añadir ${esc(trNuevoId())}</button></div>
-      <div class="note">Las trampas con LED no cuentan para el riesgo: cazan más que una placa normal y los umbrales son para placas normales. Después pulsa «Guardar receta y ajustes».</div></div>`}
+      <div class="note">Las trampas con LED no cuentan para el riesgo: cazan más que una placa normal y los umbrales son para placas normales. Se guardan al momento.</div></div>`;
+    const g=st.trGolpe||{};h+=`<div class="trnew"><b>Crear muchas de golpe</b><div class="row" style="gap:6px;flex-wrap:wrap">
+      <div class="inp sm"><select data-trg="tipos" aria-label="Qué trampas">${[['amarilla,azul','Amarilla y azul'],['amarilla','Solo amarilla'],['azul','Solo azul'],['amarilla,azul,feromona','Amarilla, azul y feromona']].map(([k,l])=>`<option value="${k}" ${(g.tipos||'amarilla,azul')===k?'selected':''}>${l}</option>`).join('')}</select></div>
+      <div class="inp sm"><select data-trg="alc" aria-label="Dónde">${[['nave','En esta nave'],['cab','En cada nave de '+cabNombre(cab)],['finca','En cada nave de la finca']].map(([k,l])=>`<option value="${k}" ${(g.alc||'cab')===k?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
+      <button class="btn sm pri" type="button" data-tract="golpe">Crear</button></div><div class="note">Una de cada tipo por nave, sin repetir donde ya hay. Luego descarga todas las pegatinas de una vez.</div></div>`}
   return h+`</section>`}
 // Comparación de las trampas de una nave en las últimas 4 semanas: la regla de los auxiliares manda
 function trCompHTML(L){const f0=plAdd(st.fecha,-28),R=L.map(t=>{let p=0,a=0,n=0;for(const[f,r]of trHist(t,28)){if(f<f0)continue;const v=r.nueva===false&&r.nuevas?r.nuevas:r;p+=(v.mb||0)+(v.tri||0)+(v.tuta||0);a+=v.aux||0;n++}return{t,p,a,n,ra:p?a/p*100:null}});
@@ -4672,10 +4682,12 @@ async function trPegPng(t){try{await trQrLib()}catch(e){return toast('Hace falta
   const tx=m+lado+18,tw=W-tx-m,txt=(s,font,col,y)=>{x.font=font;x.fillStyle=col;let v=String(s);while(v.length>1&&x.measureText(v).width>tw)v=v.slice(0,-2)+'.';x.fillText(v,tx,y)};
   txt(T.marca,'800 30px system-ui,sans-serif','#2e6b2f',m+34);txt(T.tit,'800 60px system-ui,sans-serif','#000',m+120);txt(T.l1,'28px system-ui,sans-serif','#444',m+180);txt(T.l2,'28px system-ui,sans-serif','#444',m+222);
   const b=await new Promise(r=>cv.toBlob(r,'image/png'));if(!b)return toast('No se ha podido crear la imagen');await saveBlob(b,`pegatina-qr-${trSlug(t.id)}.png`);toast('Imagen descargada')}
-function trPegHTML(cab,x){const N=trDe(cab).filter(t=>t.z===x.k),F=trTodas().filter(t=>cabsFinca().some(c=>c.id===t.cab));if(!F.length)return '';const fmt=trPegFmt();
+function trPegHTML(cab,x){const N=trDe(cab).filter(t=>t.z===x.k),F=trTodas().filter(t=>cabsFinca().some(c=>c.id===t.cab));if(!F.length)return `<div class="trpeg"><b>Pegatinas con el QR</b><div class="note">Todavía no hay trampas dadas de alta en esta finca. ${esGestor()?'Créalas aquí abajo (una a una o todas de golpe) y aquí mismo te salen los botones para descargar sus pegatinas.':'Las da de alta el encargado; después aquí salen sus pegatinas.'}</div></div>`;const fmt=trPegFmt();
   return `<div class="trpeg"><b>Pegatinas con el QR</b><div class="inp sm"><select data-trpeg aria-label="Formato de las pegatinas">${TR_PEG.map(([k,l])=>`<option value="${k}" ${fmt===k?'selected':''}>${l}</option>`).join('')}</select></div>
     <div class="row" style="gap:6px;flex-wrap:wrap">${N.length?`<button class="btn sm pri" type="button" data-tract="peg-nave">⬇ Las de esta nave (${N.length})</button>`:''}<button class="btn sm" type="button" data-tract="peg-finca">⬇ Todas las de la finca (${F.length})</button></div>
     <div class="note">${fmt==='a4-24'?'Para hojas A4 de 24 etiquetas de 70 × 37 mm (3 × 8). Mejor de vinilo o poliéster resistente al agua. Imprime al 100 %, sin «ajustar a la página».':fmt==='rollo'?'Una pegatina por página de 50 × 30 mm: imprime el PDF desde la impresora de etiquetas. Si su app solo admite imágenes, usa el botón «Imagen» de cada trampa.':'Para papel adhesivo A4 sin troquelar: se recorta por la línea. Imprime al 100 %.'} Pega la etiqueta en la parte de arriba de la placa, la que no lleva pegamento y por la cara que se fotografía.</div></div>`}
+document.addEventListener('click',e=>{if(st.tab==='plagas'&&e.target.closest&&e.target.closest('[data-trir]')){const c=$('#trcard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'})}});
+document.addEventListener('change',e=>{if(st.tab==='plagas'&&e.target.dataset&&e.target.dataset.trg){st.trGolpe=st.trGolpe||{};st.trGolpe[e.target.dataset.trg]=e.target.value}});
 document.addEventListener('change',e=>{if(st.tab!=='plagas'||!e.target.matches||!e.target.matches('[data-trpeg]'))return;try{localStorage.setItem('fd-trpeg',e.target.value)}catch(_){}renderMain()});
 document.addEventListener('input',e=>{if(st.tab!=='plagas'||!e.target.dataset||e.target.dataset.trn==null)return;const k=e.target.dataset.trn;st.trNuevo=st.trNuevo||{};st.trNuevo[k]=e.target.type==='checkbox'?e.target.checked:e.target.value},true);
 document.addEventListener('change',e=>{if(st.tab!=='plagas'||!e.target.dataset||e.target.dataset.trn==null)return;const k=e.target.dataset.trn;st.trNuevo=st.trNuevo||{};st.trNuevo[k]=e.target.type==='checkbox'?e.target.checked:e.target.value},true);
@@ -4688,7 +4700,8 @@ document.addEventListener('click',async e=>{if(st.tab!=='plagas')return;const im
   if(a==='peg-nave'){const z=(esZonas(st.cab).zs.find(v=>v.k===st.es.z)||{}).lab||st.es.z;trPegPdf(trDe(st.cab).filter(t=>t.z===st.es.z),cabNombre(st.cab)+'-'+z);return}
   if(a==='peg-finca'){trPegPdf(trTodas().filter(t=>cabsFinca().some(c=>c.id===t.cab)),(fincaAct()||{}).nombre||'finca');return}
   if(!esGestor())return;
-  if(a==='nueva'){const n=st.trNuevo||{},nid=trNuevoId(),led=!!n.led;trGuarda(L=>L.push({id:nid,cab:st.cab,z:st.es.z,tipo:n.tipo||'amarilla',led,riesgo:!led,nombre:(n.nombre||'').trim().slice(0,40)}));st.trNuevo=null;renderMain();toast('Trampa '+nid+' añadida: imprime su QR y pulsa Guardar')}
+  if(a==='nueva'){const n=st.trNuevo||{},nid=trNuevoId(),led=!!n.led;trGuarda(L=>L.push({id:nid,cab:st.cab,z:st.es.z,tipo:n.tipo||'amarilla',led,riesgo:!led,nombre:(n.nombre||'').trim().slice(0,40)}));st.trNuevo=null;renderMain();toast('Trampa '+nid+' guardada: ya puedes descargar su pegatina')}
+  if(a==='golpe'){const g=st.trGolpe||{},tipos=(g.tipos||'amarilla,azul').split(','),n=trAltaGolpe(tipos,g.alc||'cab');renderMain();toast(n?n+' trampas creadas y guardadas: descarga sus pegatinas':'Ya había trampas de ese tipo en esas naves');return}
   else if(a==='riesgo'){trGuarda(L=>{const t=L.find(x=>x.id===id);if(t)t.riesgo=t.riesgo===false});renderMain()}
   else if(a==='del'){st.trConf=id;renderMain()}else if(a==='del-no'){st.trConf=null;renderMain()}
   else if(a==='del-si'){trGuarda(L=>{const i=L.findIndex(x=>x.id===id);if(i>=0)L.splice(i,1)});st.trConf=null;renderMain()}});

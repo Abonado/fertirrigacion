@@ -24,12 +24,14 @@ async def main():
         await pg.fill('#nb_em', 'juanjo.serrano3@gmail.com'); await pg.fill('#nb_pw', 'admin123'); await pg.click('#nb_go'); await pg.wait_for_timeout(3500)
         await pg.evaluate("cerrarSplash();st.finca='pinta';st.cab='gas';st.tab='plagas';renderAll()"); await pg.wait_for_timeout(2500)
         await pg.evaluate("st.vv.listo=true;st.es.z='n3';renderMain()"); await pg.wait_for_timeout(300)
-        t = await pg.text_content('#trcard'); assert 'No hay trampas con QR' in t and 'Nueva trampa en Nave 3' in t
+        t = await pg.text_content('#trcard'); assert 'No hay trampas con QR' in t and 'Nueva trampa en Nave 3' in t and 'Todavía no hay trampas dadas de alta' in t and 'Crear muchas de golpe' in t
+        assert await pg.locator('[data-trir]').count() == 1
         # alta: T01 amarilla normal, T02 amarilla con LED
         await pg.click('[data-tract="nueva"]'); await pg.wait_for_timeout(200)
         await pg.check('[data-trn="led"]'); await pg.fill('[data-trn="nombre"]', 'Placa E · LED'); await pg.click('[data-tract="nueva"]'); await pg.wait_for_timeout(300)
         T = await pg.evaluate("st.cfg.trampas"); print('trampas:', T)
-        assert [x['id'] for x in T] == ['T01', 'T02'] and T[0]['riesgo'] is True and T[1]['led'] is True and T[1]['riesgo'] is False and T[1]['z'] == 'n3' and await pg.evaluate("st.dirtyCfg")
+        assert [x['id'] for x in T] == ['T01', 'T02'] and T[0]['riesgo'] is True and T[1]['led'] is True and T[1]['riesgo'] is False and T[1]['z'] == 'n3'
+        await pg.wait_for_timeout(500); assert await pg.evaluate("st.savedCfg.trampas.length===2&&JSON.parse(localStorage.getItem('mockfb')).docs!==undefined"), 'se guardan al momento'
         t = await pg.text_content('#trcard'); assert 'T02 · Placa E · LED' in t and 'no cuenta para el riesgo' in t
         # etiqueta QR
         # pegatinas QR para descargar: PDF en los 3 formatos y PNG; el QR se lee
@@ -92,5 +94,13 @@ async def main():
         # análisis: una foto oscura y lisa avisa
         a = await pg.evaluate("(()=>{const c=document.createElement('canvas');c.width=800;c.height=600;const x=c.getContext('2d');x.fillStyle='#202020';x.fillRect(0,0,800,600);return trcAnaliza(c).av.map(v=>v[0])})()")
         assert 'placa' in a and 'luz' in a and 'movida' in a, a
+        # alta de golpe: amarilla y azul en cada nave del cabezal, sin repetir la amarilla normal de la nave 3
+        nz = await pg.evaluate("esZonas('gas').zs.length"); antes = await pg.evaluate("trTodas().length")
+        await pg.select_option('[data-trg="tipos"]', 'amarilla,azul'); await pg.select_option('[data-trg="alc"]', 'cab'); await pg.click('[data-tract="golpe"]'); await pg.wait_for_timeout(600)
+        T = await pg.evaluate("trTodas()"); nuevas = len(T) - antes; print('naves', nz, 'nuevas', nuevas)
+        assert nuevas == nz * 2 - 1, 'la nave 3 ya tenía amarilla normal'
+        k = [(t['cab'], t['z'], t['tipo']) for t in T if not t['led']]; assert len(k) == len(set(k))
+        assert await pg.evaluate("st.savedCfg.trampas.length") == len(T)
+        await pg.click('[data-tract="golpe"]'); await pg.wait_for_timeout(300); assert await pg.evaluate("trTodas().length") == len(T), 'no repite'
         print('errs', errs); await b.close(); sys.exit(1 if errs else 0)
 asyncio.run(main())
