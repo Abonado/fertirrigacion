@@ -32,9 +32,29 @@ async def main():
         assert [x['id'] for x in T] == ['T01', 'T02'] and T[0]['riesgo'] is True and T[1]['led'] is True and T[1]['riesgo'] is False and T[1]['z'] == 'n3' and await pg.evaluate("st.dirtyCfg")
         t = await pg.text_content('#trcard'); assert 'T02 · Placa E · LED' in t and 'no cuenta para el riesgo' in t
         # etiqueta QR
-        await pg.evaluate("window.__W='';window.open=()=>({document:{write:h=>window.__W+=h,close(){}}})")
-        await pg.click('[data-tract="qr"][data-id="T01"]'); await pg.wait_for_timeout(1200)
-        w = await pg.evaluate("window.__W"); assert '<svg' in w and 'Trampa T01' in w and 'FIELD &amp; DATA' in w
+        # pegatinas QR para descargar: PDF en los 3 formatos y PNG; el QR se lee
+        import pypdf, cv2, subprocess, os
+        def leeqr(png):
+            im = cv2.imread(png); v, _, _ = cv2.QRCodeDetector().detectAndDecode(im)
+            if not v: v = cv2.QRCodeDetector().detectAndDecode(cv2.resize(im, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA))[0]
+            if not v: v = (cv2.QRCodeDetector().detectAndDecodeMulti(im)[1] or [''])[0]
+            return v
+        assert await pg.locator('[data-trpeg]').count() == 1 and 'Todas las de la finca (2)' in await pg.text_content('#trcard')
+        for fmt, pags, tam in (('a4-24', 1, (595, 842)), ('a4-rec', 1, (595, 842)), ('rollo', 2, (142, 85))):
+            await pg.select_option('[data-trpeg]', fmt); await pg.wait_for_timeout(300)
+            async with pg.expect_download() as dl: await pg.click('[data-tract="peg-nave"]')
+            d = await dl.value; ruta = f'pruebas/salida/t190-peg-{fmt}.pdf'; await d.save_as(ruta)
+            r = pypdf.PdfReader(ruta); txt = ''.join(pg_.extract_text() for pg_ in r.pages); mb = r.pages[0].mediabox
+            print(fmt, d.suggested_filename, len(r.pages), round(float(mb.width)), round(float(mb.height)))
+            assert len(r.pages) == pags and (round(float(mb.width)), round(float(mb.height))) == tam and 'Trampa T01' in txt and 'Trampa T02' in txt and 'FIELD & DATA' in txt
+            subprocess.run(['pdftoppm', '-r', '300' if fmt != 'rollo' else '600', '-png', '-f', '1', '-l', '1', ruta, ruta[:-4]], check=True)
+            png = [f for f in os.listdir('pruebas/salida') if f.startswith(f't190-peg-{fmt}-') and f.endswith('.png')][0]
+            v = leeqr('pruebas/salida/' + png); print(' QR:', v); assert v in ('FDT:T01', 'FDT:T02'), v
+        async with pg.expect_download() as dl: await pg.click('[data-tract="qr"][data-id="T01"]')
+        d = await dl.value; assert d.suggested_filename == 'pegatinas-qr-trampa-t01.pdf', d.suggested_filename
+        async with pg.expect_download() as dl: await pg.click('[data-tract="png"][data-id="T02"]')
+        d = await dl.value; await d.save_as('pruebas/salida/t190-peg.png'); v = leeqr('pruebas/salida/t190-peg.png'); print('PNG QR:', v); assert v == 'FDT:T02'
+        await pg.select_option('[data-trpeg]', 'a4-24')
         # cámara sin permiso → foto del móvil; la foto sintética lleva el QR de T01
         await pg.evaluate("navigator.mediaDevices.getUserMedia=async()=>{throw new Error('no')};window.__R={mb:58,tri:4,tuta:0,aux:3,aux_que:'2 Nesidiocoris y 1 Eretmocerus',estimado:false,confianza:80,calidad:'buena',notas:'ok'};iaFotoJson=async(pr,bs)=>{window.__P=pr;window.__B=bs[0].size;return window.__R};1")
         await pg.click('#trcard .tank-h [data-tract="foto"]'); await pg.wait_for_timeout(1500)
