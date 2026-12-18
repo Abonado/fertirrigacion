@@ -56,7 +56,7 @@ h1{font-size:28px;line-height:1;color:var(--navy);font-weight:700}
 @media (max-width:560px){.mfb{font-size:12px;padding:8px 4px}}
 .esley{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;font-weight:600;color:var(--muted)}.esley span{display:inline-flex;align-items:center;gap:5px}.esley i{width:12px;height:12px;border-radius:3px}
 .essvg{width:100%;height:auto;display:block;max-height:70vh;border-radius:12px}
-.esform{display:grid;gap:10px}.plf{border:1px dashed var(--line);border-radius:12px;padding:10px;display:grid;gap:8px}.plf-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.plf-h small{display:block;color:var(--muted);font-size:12px}.plf-r{display:grid;gap:8px}.plf-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.plf-n{list-style:none;margin:0;padding:0;display:grid;gap:6px}.plf-n li{display:grid;grid-template-columns:1fr 90px auto;align-items:center;gap:8px}.plf-in{width:90px;font-size:18px;font-weight:700;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit}.plf .note.bad{color:var(--bad);font-weight:600}.btn.dis{opacity:.6;pointer-events:none}.eshojas{display:flex;flex-wrap:wrap;gap:6px}.eshojas .inp{flex:1 1 80px;min-width:80px}
+.esform{display:grid;gap:10px}.trrow{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:8px}.trh small{display:block;color:var(--muted);font-size:12px}.trtab td small{color:var(--muted);font-size:11px}.trnew{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}.trcomp{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}body.trcam-on{overflow:hidden}.trcam{position:fixed;inset:0;z-index:9999;background:#000;color:#fff}.trcam video,.trcam #trc_img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.trcam #trc_img{object-fit:contain;background:#000}.trc-guia{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:min(88vw,62vh*1.25);aspect-ratio:5/4;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);pointer-events:none}.trc-guia span{position:absolute;right:6px;top:6px;width:18%;aspect-ratio:1;border:2px dashed rgba(255,255,255,.8);border-radius:6px}.trc-p{position:absolute;left:0;right:0;bottom:0;padding:14px max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-bottom,0px));background:var(--surface);color:var(--ink);border-radius:16px 16px 0 0;display:grid;gap:8px;max-height:62vh;overflow:auto}.trc-s{font-size:13px;color:var(--muted)}.trc-s.ok{color:var(--ok,#2e7d32);font-weight:600}.trc-w{margin:0;padding-left:18px;color:var(--bad);font-weight:600;font-size:13px}.trc-b{gap:8px;flex-wrap:wrap}.plf{border:1px dashed var(--line);border-radius:12px;padding:10px;display:grid;gap:8px}.plf-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.plf-h small{display:block;color:var(--muted);font-size:12px}.plf-r{display:grid;gap:8px}.plf-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.plf-n{list-style:none;margin:0;padding:0;display:grid;gap:6px}.plf-n li{display:grid;grid-template-columns:1fr 90px auto;align-items:center;gap:8px}.plf-in{width:90px;font-size:18px;font-weight:700;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit}.plf .note.bad{color:var(--bad);font-weight:600}.btn.dis{opacity:.6;pointer-events:none}.eshojas{display:flex;flex-wrap:wrap;gap:6px}.eshojas .inp{flex:1 1 80px;min-width:80px}
 .essem{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--c) 14%,var(--surface));border:1px solid var(--c)}.essem i{width:14px;height:14px;border-radius:50%;background:var(--c)}.essem b{font-size:17px}.essem span{color:var(--muted);font-size:13px}
 .esvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.esv{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:grid;gap:2px}.esv span{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.05em}.esv b{font-size:18px}.esv small{font-size:11px;color:var(--muted)}
 .esmot{list-style:none;margin:0;padding:0;display:grid;gap:6px}.esmot li{border-left:4px solid var(--c);padding:6px 10px;background:var(--surface);border-radius:6px;display:grid;gap:2px}.esmot span{font-size:13px;color:var(--muted)}
@@ -4568,7 +4568,7 @@ function vPlagas(){const cab=st.cab,c=cabById(cab);if(!c)return '';if(st.hist===
   if(x)h+=`<section class="card"><div><h3>${esc(x.lab)}</h3><div class="sub">Riesgo de plagas y enfermedades · semana ${plSem(st.fecha)}</div></div>
     <div data-out="plres">${esUd(`<ul class="plr">${plRiesgos(cab,x).map(r=>`<li style="--c:${ES_COL[r.n]}"><div class="plh"><i></i><b>${esc(r.t)}</b><em>${['Sin riesgo','Vigilar','Riesgo alto'][r.n]}</em></div><span>${esc(r.m)}</span>${r.p?`<span class="plp">${esc(r.p)}</span>`:''}${r.n?`<small>${esc(r.q)}</small>`:''}</li>`).join('')}</ul>`).replace(/ToBRFV/g,'<span class="nt">ToBRFV</span>')}</div>
     <div class="note">Es un aviso para vigilar y prevenir (Gestión Integrada de Plagas). Antes de tratar, confirma en campo; el producto y la dosis, con tu técnico y con productos autorizados para tomate.</div></section>
-    <section class="card"><div><h3>Trampas y revisión · ${esc(x.lab)}</h3><div class="sub">Lo de hoy (${plFC(st.fecha)})</div></div>${plFormHTML(cab,x)}</section>`;
+    <section class="card"><div><h3>Trampas y revisión · ${esc(x.lab)}</h3><div class="sub">Lo de hoy (${plFC(st.fecha)})</div></div>${plFormHTML(cab,x)}</section>${trCardHTML(cab,x)}`;
   return h+plAjHTML()}
 function plPon(cab,k,f){const r=st.reg;if(!r.trampa)r.trampa={};const key=cab+':'+k,d={...(r.trampa[key]||{})};f(d);r.trampa[key]=d;marcaReg('trampa.'+key)}
 /* ---------- Contar la trampa con una foto: la IA cuenta los insectos de la placa adhesiva o de la trampa de feromona.
@@ -4612,6 +4612,167 @@ document.addEventListener('click',e=>{if(st.tab!=='plagas')return;const b=e.targ
   if(b.dataset.plfact==='ok'&&P&&P.res){const r=P.res,C=plfCampos(r);plPon(st.cab,st.es.z,d=>{for(const[k]of C)if(r[k]!=null)d[k]=r[k];d.foto={trampa:r.trampa,conf:r.confianza??null,...(r.estimado?{est:true}:{}),ts:r.ts}});
     delete st.plf[K];renderMain();renderSave();toast('Conteo apuntado: pulsa Guardar para que quede en la nave')}
   else if(b.dataset.plfact==='no'){delete st.plf[K];renderMain()}});
+/* ---------- Trampas FIELD & DATA: cada placa con su código QR (FDT:T01), la cámara de la app con un marco guía,
+   comprobación de la foto (placa entera, reflejos, movida, poca luz), recorte de la placa, conteo con la IA de plagas y auxiliares,
+   historial por trampa y comparación entre trampas de la misma nave (la prueba de la placa con LED frente a la de tienda).
+   Las trampas se dan de alta en Plagas (encargados y administrador) y se guardan en st.cfg.trampas: {id,cab,z,tipo,led,riesgo,nombre}.
+   Los conteos van al registro del día de la nave: st.reg.trampa['cab:z'].tr[id] = {mb,tri,tuta,aux,nuevas:{…},nueva,conf,ts,adj}.
+   Si la trampa «cuenta para el riesgo», sus capturas nuevas rellenan también los campos de la nave (mb/tri/tuta) que usan Plagas y Riesgo. ---------- */
+const TR_TIPOS=[['amarilla','Placa amarilla'],['azul','Placa azul'],['feromona','Trampa de feromona (Tuta)']];
+const TR_CAMPOS=[['mb','Mosca blanca'],['tri','Trips'],['tuta','Tuta'],['aux','Auxiliares']];
+const trTodas=()=>Array.isArray(st.cfg.trampas)?st.cfg.trampas:[];
+const trDe=cab=>trTodas().filter(t=>t.cab===cab);
+const trById=id=>trTodas().find(t=>t.id===id)||null;
+const trQR=t=>'FDT:'+t.id;
+const trTipoTxt=t=>(TR_TIPOS.find(x=>x[0]===t.tipo)||TR_TIPOS[0])[1]+(t.led?' + LED verde':'');
+const trNomb=t=>(t.nombre||'').trim()||trTipoTxt(t);
+const trZLab=t=>{const x=esZonas(t.cab).zs.find(z=>z.k===t.z);return x?x.lab:String(t.z||'').replace(/^n/,'Nave ')};
+function trNuevoId(){let n=0;for(const t of trTodas()){const m=/^T(\d+)$/.exec(t.id||'');if(m)n=Math.max(n,+m[1])}return 'T'+String(n+1).padStart(2,'0')}
+function trGuarda(fn){st.cfg.trampas=clone(trTodas());fn(st.cfg.trampas);st.dirtyCfg=true;renderSave()}
+// Campos de la nave que alimenta cada tipo de trampa (las placas amarillas también cogen trips)
+const trCamposNave=t=>t.tipo==='feromona'?['tuta']:t.tipo==='azul'?['tri']:['mb','tri'];
+// Historial de una trampa: [[fecha, registro]] del más nuevo al más viejo
+function trHist(t,dias){const D=plDias(),f0=plAdd(st.fecha,-(dias||90)),L=[];for(const f of Object.keys(D).filter(f=>f>=f0&&f<=st.fecha).sort().reverse()){const r=(((D[f]||{}).trampa||{})[t.cab+':'+t.z]||{}).tr;if(r&&r[t.id])L.push([f,r[t.id]])}return L}
+const trUlt=(t,antesDe)=>trHist(t,120).find(([f])=>!antesDe||f<antesDe)||null;
+
+/* ----- Pantalla en Plagas ----- */
+function trCardHTML(cab,x){const L=trDe(cab).filter(t=>t.z===x.k),gest=esGestor();
+  let h=`<section class="card" id="trcard"><div class="tank-h"><div><h3>Trampas FIELD &amp; DATA · ${esc(x.lab)}</h3><div class="sub">Foto con la cámara de la app: el QR de la placa dice qué trampa es</div></div>
+    <button class="btn pri" type="button" data-tract="foto">📷 Foto de trampa</button></div>`;
+  if(!L.length)h+=`<div class="note">No hay trampas con QR en esta nave.${gest?' Da de alta una abajo e imprime su etiqueta.':''}</div>`;
+  for(const t of L){const H=trHist(t,60).slice(0,6);
+    h+=`<div class="trrow"><div class="trh"><b>${esc(t.id)} · ${esc(trNomb(t))}</b><small>${esc(trTipoTxt(t))}${t.riesgo===false?' · no cuenta para el riesgo':' · cuenta para el riesgo'}</small></div>
+      ${H.length?`<div class="tbl"><table class="gtab trtab"><thead><tr><th>Fecha</th><th>Mosca</th><th>Trips</th><th>Tuta</th><th>Aux.</th><th></th></tr></thead><tbody>${H.map(([f,r])=>`<tr><td>${esc(plFC(f))}</td>${['mb','tri','tuta','aux'].map(k=>`<td>${r[k]!=null?r[k]:'—'}${r.nuevas&&r.nueva===false&&r.nuevas[k]!=null?`<small> (+${r.nuevas[k]})</small>`:''}</td>`).join('')}<td>${r.adj?`<button class="btn sm" type="button" data-trimg="${esc(t.id)}|${esc(f)}">Foto</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="note">Sin fotos todavía.</div>'}
+      <div class="row" style="gap:6px"><button class="btn sm" type="button" data-tract="foto" data-id="${esc(t.id)}">📷 Foto</button><button class="btn sm" type="button" data-tract="qr" data-id="${esc(t.id)}">Imprimir QR</button>${gest?(st.trConf===t.id?`<button class="btn sm danger" type="button" data-tract="del-si" data-id="${esc(t.id)}">Sí, quitar</button><button class="btn sm" type="button" data-tract="del-no">No</button>`:`<button class="btn sm" type="button" data-tract="riesgo" data-id="${esc(t.id)}">${t.riesgo===false?'Que cuente para el riesgo':'Que no cuente para el riesgo'}</button><button class="btn sm" type="button" data-tract="del" data-id="${esc(t.id)}">Quitar</button>`):''}</div></div>`}
+  if(L.length>=2)h+=trCompHTML(L);
+  if(gest){const n=st.trNuevo||{};
+    h+=`<div class="trnew"><b>Nueva trampa en ${esc(x.lab)}</b><div class="row" style="gap:6px;flex-wrap:wrap">
+      <div class="inp sm"><select data-trn="tipo" aria-label="Tipo de trampa">${TR_TIPOS.map(([k,l])=>`<option value="${k}" ${(n.tipo||'amarilla')===k?'selected':''}>${l}</option>`).join('')}</select></div>
+      <label class="chk"><input type="checkbox" data-trn="led" ${n.led?'checked':''}> Con LED verde</label>
+      <div class="inp sm"><input data-trn="nombre" placeholder="Nombre (opcional)" maxlength="40" value="${esc(n.nombre||'')}" style="text-transform:none"></div>
+      <button class="btn sm" type="button" data-tract="nueva">Añadir ${esc(trNuevoId())}</button></div>
+      <div class="note">Las trampas con LED no cuentan para el riesgo: cazan más que una placa normal y los umbrales son para placas normales. Después pulsa «Guardar receta y ajustes».</div></div>`}
+  return h+`</section>`}
+// Comparación de las trampas de una nave en las últimas 4 semanas: la regla de los auxiliares manda
+function trCompHTML(L){const f0=plAdd(st.fecha,-28),R=L.map(t=>{let p=0,a=0,n=0;for(const[f,r]of trHist(t,28)){if(f<f0)continue;const v=r.nueva===false&&r.nuevas?r.nuevas:r;p+=(v.mb||0)+(v.tri||0)+(v.tuta||0);a+=v.aux||0;n++}return{t,p,a,n,ra:p?a/p*100:null}});
+  const ref=R.find(r=>!r.t.led&&r.n)||R.find(r=>r.n);if(!ref)return '';
+  return `<div class="trcomp"><b>Comparación · últimas 4 semanas</b><div class="tbl"><table class="gtab"><thead><tr><th>Trampa</th><th>Fotos</th><th>Plagas</th><th>Auxiliares</th><th>Aux. por 100 plagas</th><th>Frente a ${esc(ref.t.id)}</th></tr></thead><tbody>${R.map(r=>{const mas=ref.p&&r!==ref?Math.round((r.p/ref.p-1)*100):null,peor=r!==ref&&r.ra!=null&&ref.ra!=null&&r.ra>ref.ra;
+    return `<tr><td><b>${esc(r.t.id)}</b></td><td>${r.n}</td><td>${r.p}</td><td>${r.a}</td><td>${r.ra==null?'—':fmt(r.ra,1)}</td><td>${r===ref?'referencia':mas==null?'—':`<span class="pill ${peor?'bad':mas>=30?'ok':'nd'}">${mas>0?'+':''}${mas} %${peor?' · más auxiliares':''}</span>`}</td></tr>`}).join('')}</tbody></table></div>
+    <div class="note">Una trampa que caza más auxiliares por cada 100 plagas que la de referencia se descarta, aunque cace mucho. Si pasa eso, «más auxiliares» sale en rojo.</div></div>`}
+function trImprimir(L){const w=window.open('','_blank');if(!w){toast('Deja que la app abra ventanas para imprimir');return}
+  const go=()=>{w.document.write(`<!doctype html><meta charset="utf-8"><title>Etiquetas de trampas FIELD &amp; DATA</title><style>body{font-family:system-ui,sans-serif;margin:10mm}.g{display:grid;grid-template-columns:repeat(4,42mm);gap:5mm}.e{width:42mm;border:1px dashed #999;border-radius:2mm;padding:2mm;text-align:center;break-inside:avoid;box-sizing:border-box;background:#fff}.e svg{width:34mm;height:34mm;display:block;margin:0 auto}.e i{display:block;font-style:normal;font-weight:800;font-size:6.5pt;letter-spacing:.3pt;color:#2e6b2f}.e b{display:block;font-size:12pt}.e small{display:block;font-size:6.5pt;color:#444;line-height:1.2}@media print{.np{display:none}}</style>
+    <p class="np">Imprime en papel adhesivo resistente al agua y pega la etiqueta en una esquina de la placa, por la cara que se fotografía. Al hacer la foto con la app, el QR dice qué trampa es.</p><div class="g">${L.map(t=>`<div class="e"><i>FIELD &amp; DATA</i>${qrSVG(trQR(t))}<b>Trampa ${esc(t.id)}</b><small>${esc(cabNombre(t.cab))} · ${esc(trZLab(t))}</small><small>${esc(trTipoTxt(t))}</small></div>`).join('')}</div><script>setTimeout(()=>print(),400)<\/script>`);w.document.close()};
+  if(window.qrcode)go();else cargaJs('qrcode.js',go)}
+document.addEventListener('input',e=>{if(st.tab!=='plagas'||!e.target.dataset||e.target.dataset.trn==null)return;const k=e.target.dataset.trn;st.trNuevo=st.trNuevo||{};st.trNuevo[k]=e.target.type==='checkbox'?e.target.checked:e.target.value},true);
+document.addEventListener('change',e=>{if(st.tab!=='plagas'||!e.target.dataset||e.target.dataset.trn==null)return;const k=e.target.dataset.trn;st.trNuevo=st.trNuevo||{};st.trNuevo[k]=e.target.type==='checkbox'?e.target.checked:e.target.value},true);
+document.addEventListener('click',async e=>{if(st.tab!=='plagas')return;const im=e.target.closest&&e.target.closest('[data-trimg]');
+  if(im){const[id,f]=im.dataset.trimg.split('|'),t=trById(id),r=t&&((((plDias()[f]||{}).trampa||{})[t.cab+':'+t.z]||{}).tr||{})[id];if(!r||!r.adj)return;const u=await Adj.url(r.adj);if(!u)return toast('Foto no encontrada en este dispositivo');$('#lbimg').src=u;$('#lb').hidden=false;return}
+  const b=e.target.closest&&e.target.closest('[data-tract]');if(!b)return;const a=b.dataset.tract,id=b.dataset.id;
+  if(a==='foto'){trcAbrir(id||null);return}
+  if(a==='qr'){const t=trById(id);if(t)trImprimir([t]);return}
+  if(!esGestor())return;
+  if(a==='nueva'){const n=st.trNuevo||{},nid=trNuevoId(),led=!!n.led;trGuarda(L=>L.push({id:nid,cab:st.cab,z:st.es.z,tipo:n.tipo||'amarilla',led,riesgo:!led,nombre:(n.nombre||'').trim().slice(0,40)}));st.trNuevo=null;renderMain();toast('Trampa '+nid+' añadida: imprime su QR y pulsa Guardar')}
+  else if(a==='riesgo'){trGuarda(L=>{const t=L.find(x=>x.id===id);if(t)t.riesgo=t.riesgo===false});renderMain()}
+  else if(a==='del'){st.trConf=id;renderMain()}else if(a==='del-no'){st.trConf=null;renderMain()}
+  else if(a==='del-si'){trGuarda(L=>{const i=L.findIndex(x=>x.id===id);if(i>=0)L.splice(i,1)});st.trConf=null;renderMain()}});
+
+/* ----- Cámara de trampas ----- */
+const TRC_PROMPT=t=>`Eres técnico de plagas de tomate en invernadero. La foto es una trampa ya recortada: ${t?trTipoTxt(t).toLowerCase():'placa adhesiva o trampa de feromona'}.
+Cuenta los insectos pegados:
+- mosca blanca (Bemisia o Trialeurodes): pequeños, blancos, alas en tejado (mb);
+- trips: alargados, finos, oscuros o amarillentos, de 1-2 mm (tri);
+- Tuta absoluta: polillas pequeñas, grisáceas, de unos 6-7 mm, alas estrechas con flecos (tuta);
+- auxiliares (aux): míridos depredadores (Nesidiocoris tenuis, Macrolophus: verdes, alargados, patas y antenas largas, 3-6 mm), avispillas parasitoides (Eretmocerus, Encarsia: diminutas, amarillas o negras y amarillas), Orius (negro y blanco, 2-3 mm).
+No cuentes manchas, gotas, restos de planta, la etiqueta con el código QR ni otros insectos (moscas, mosquitos).
+Si hay muchos insectos (más de 100 de un tipo), cuenta un trozo representativo y multiplica: pon "estimado":true.
+Si la foto está borrosa, cortada o con reflejos, dilo en "calidad" y baja la confianza. No inventes.
+Devuelve únicamente este JSON, sin texto alrededor:
+{"mb":0,"tri":0,"tuta":0,"aux":0,"aux_que":"qué auxiliares has visto, muy corto","estimado":false,"confianza":0-100,"calidad":"buena|regular|mala","notas":"una frase corta: qué has contado y qué dudas tienes"}`;
+st.trc=null;
+function trcLimpia(r){if(!r||typeof r!=='object')return null;const n=v=>{const x=Math.round(+v);return isFinite(x)&&x>=0?Math.min(x,5000):null},c=+r.confianza;
+  return{mb:n(r.mb),tri:n(r.tri),tuta:n(r.tuta),aux:n(r.aux),auxQue:String(r.aux_que||'').slice(0,120),estimado:!!r.estimado,confianza:isFinite(c)?Math.max(0,Math.min(100,Math.round(c))):null,
+    calidad:['buena','regular','mala'].includes(r.calidad)?r.calidad:null,notas:String(r.notas||'').slice(0,240),ts:ahoraISO()}}
+// Píxel del color de una placa (amarilla o azul): HSV a ojo, rápido
+function trcEsPlaca(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),v=mx/255,s=mx?(mx-mn)/mx:0;if(v<.35||s<.35)return false;let hh;const d=mx-mn;
+  if(mx===r)hh=((g-b)/d)%6;else if(mx===g)hh=(b-r)/d+2;else hh=(r-g)/d+4;hh*=60;if(hh<0)hh+=360;return(hh>=40&&hh<=75)||(hh>=190&&hh<=250)}
+// Analiza un recorte (canvas): devuelve el recuadro de la placa dentro y los avisos de calidad
+function trcAnaliza(cv){const W=Math.min(480,cv.width),s=W/cv.width,H=Math.max(1,Math.round(cv.height*s)),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0,W,H);
+  const d=x.getImageData(0,0,W,H).data,col=new Float32Array(W),row=new Float32Array(H);let brillo=0,glare=0,n=W*H;const g=new Float32Array(n);
+  for(let i=0,p=0;i<n;i++,p+=4){const r=d[p],gg=d[p+1],b=d[p+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);brillo+=mx;if(mx>=243&&(mx-mn)<=45)glare++;g[i]=.299*r+.587*gg+.114*b;if(trcEsPlaca(r,gg,b)){col[i%W]++;row[(i/W)|0]++}}
+  let x0=0,x1=W-1,y0=0,y1=H-1;while(x0<W&&col[x0]<H*.3)x0++;while(x1>x0&&col[x1]<H*.3)x1--;while(y0<H&&row[y0]<W*.3)y0++;while(y1>y0&&row[y1]<W*.3)y1--;
+  const caja=x1>x0&&y1>y0&&(x1-x0+1)*(y1-y0+1)>=W*H*.35?{x:x0/s,y:y0/s,w:(x1-x0+1)/s,h:(y1-y0+1)/s}:null;
+  let cub=0;if(caja){let k=0,t=0;for(let yy=y0;yy<=y1;yy++)for(let xx=x0;xx<=x1;xx++){t++;const p=(yy*W+xx)*4;if(trcEsPlaca(d[p],d[p+1],d[p+2]))k++}cub=t?k/t:0}
+  let m=0,m2=0,cnt=0;for(let yy=1;yy<H-1;yy++)for(let xx=1;xx<W-1;xx++){const i=yy*W+xx,l=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W];m+=l;m2+=l*l;cnt++}const lap=cnt?m2/cnt-(m/cnt)**2:0;
+  const av=[];if(!caja||cub<.45)av.push(['placa','No se ve la placa entera dentro del marco']);if(glare/n>.03)av.push(['reflejo','Hay reflejos: inclina un poco el móvil o quita el flash']);
+  if(brillo/n/255<.3)av.push(['luz','Hay poca luz']);if(lap<12)av.push(['movida','La foto parece movida o desenfocada']);return{caja,cub,lap,glare:glare/n,brillo:brillo/n/255,av}}
+// Recorta la placa: del marco guía (si hay vídeo) y luego al recuadro de color de la placa
+function trcRecorta(src,r){const pad=.01,c=document.createElement('canvas');let x=r?r.x:0,y=r?r.y:0,w=r?r.w:src.width,h=r?r.h:src.height;
+  const c0=document.createElement('canvas');c0.width=Math.round(w);c0.height=Math.round(h);c0.getContext('2d').drawImage(src,x,y,w,h,0,0,c0.width,c0.height);
+  const A=trcAnaliza(c0);let k=A.caja;if(k){const px=k.w*pad,py=k.h*pad;k={x:Math.max(0,k.x-px),y:Math.max(0,k.y-py),w:Math.min(c0.width,k.w+2*px),h:Math.min(c0.height,k.h+2*py)}}else k={x:0,y:0,w:c0.width,h:c0.height};
+  const M=1800,s=Math.min(1,M/Math.max(k.w,k.h));c.width=Math.round(k.w*s);c.height=Math.round(k.h*s);c.getContext('2d').drawImage(c0,k.x,k.y,k.w,k.h,0,0,c.width,c.height);return{cv:c,an:A}}
+// Lee el QR de un canvas: BarcodeDetector (Android/Chrome) o jsQR (iPhone)
+let trcBD=null;
+async function trcLeeQR(cv){try{if(trcBD===null)trcBD=('BarcodeDetector' in window)&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')?new BarcodeDetector({formats:['qr_code']}):false}catch(e){trcBD=false}
+  try{if(trcBD){const L=await trcBD.detect(cv);for(const q of L)if(/^FDT:/.test(q.rawValue||''))return q.rawValue}
+    else if(window.jsQR){const x=cv.getContext('2d',{willReadFrequently:true}),d=x.getImageData(0,0,cv.width,cv.height),q=jsQR(d.data,cv.width,cv.height,{inversionAttempts:'attemptBoth'});if(q&&/^FDT:/.test(q.data))return q.data}}catch(e){}
+  return null}
+const trcIdQR=s=>s&&/^FDT:/.test(s)?s.slice(4).trim():null;
+function trcCerrar(){const T=st.trc;if(T){clearInterval(T.loop);if(T.stream)for(const tr of T.stream.getTracks())tr.stop()}st.trc=null;const o=$('#trcam');if(o)o.remove();document.body.classList.remove('trcam-on')}
+async function trcAbrir(idPre){trcCerrar();if(!window.jsQR&&!('BarcodeDetector' in window))cargaJs('jsqr.js',()=>{});
+  const T=st.trc={trap:idPre||null,qr:false,stage:'live',warn:[],res:null,nueva:true,busy:false};const o=document.createElement('div');o.id='trcam';o.className='trcam';o.setAttribute('role','dialog');o.setAttribute('aria-label','Foto de trampa');
+  o.innerHTML=`<video id="trc_v" playsinline muted autoplay></video><img id="trc_img" alt="Foto de la placa" hidden><div class="trc-guia" id="trc_g"><span></span></div><div class="trc-p" id="trc_p"></div><input type="file" accept="image/*" capture="environment" id="trc_f" hidden>`;
+  document.body.appendChild(o);document.body.classList.add('trcam-on');trcPanel();
+  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;T.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}},audio:false});if(st.trc!==T){for(const tr of T.stream.getTracks())tr.stop();return}
+    const v=$('#trc_v');v.srcObject=T.stream;await v.play().catch(()=>{});T.loop=setInterval(trcBusca,600)}
+  catch(e){T.sinCam=true;const v=$('#trc_v');if(v)v.hidden=true;const g=$('#trc_g');if(g)g.hidden=true;trcPanel()}}
+async function trcBusca(){const T=st.trc,v=$('#trc_v');if(!T||T.stage!=='live'||!v||!v.videoWidth||T.leyendo)return;T.leyendo=true;
+  try{const W=720,s=W/v.videoWidth,c=document.createElement('canvas');c.width=W;c.height=Math.round(v.videoHeight*s);c.getContext('2d').drawImage(v,0,0,c.width,c.height);const id=trcIdQR(await trcLeeQR(c));if(id&&id!==T.trap){T.trap=id;T.qr=true;trcPanel()}}finally{if(st.trc)st.trc.leyendo=false}}
+// El marco guía en coordenadas del vídeo (el vídeo se muestra con object-fit: cover)
+function trcGuiaVideo(v){const g=$('#trc_g').getBoundingClientRect(),R=v.getBoundingClientRect(),s=Math.max(R.width/v.videoWidth,R.height/v.videoHeight),ox=R.left+(R.width-v.videoWidth*s)/2,oy=R.top+(R.height-v.videoHeight*s)/2;
+  const x=Math.max(0,(g.left-ox)/s),y=Math.max(0,(g.top-oy)/s);return{x,y,w:Math.min(v.videoWidth-x,g.width/s),h:Math.min(v.videoHeight-y,g.height/s)}}
+async function trcDispara(){const T=st.trc,v=$('#trc_v');if(!T||!v||!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  const g=trcGuiaVideo(v);await trcRevisa(c,g)}
+async function trcDeArchivo(f){const T=st.trc;if(!T||!f)return;const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)}).catch(()=>null);if(!img)return toast('No se pudo abrir la foto');
+  const c=document.createElement('canvas');const s=Math.min(1,4000/Math.max(img.naturalWidth,img.naturalHeight));c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);await trcRevisa(c,null)}
+async function trcRevisa(c,guia){const T=st.trc;if(!T)return;if(!T.trap||!T.qr){const W=Math.min(1600,c.width),s=W/c.width,q=document.createElement('canvas');q.width=W;q.height=Math.round(c.height*s);q.getContext('2d').drawImage(c,0,0,q.width,q.height);const id=trcIdQR(await trcLeeQR(q));if(id){T.trap=id;T.qr=true}}
+  const{cv,an}=trcRecorta(c,guia);T.cv=cv;T.warn=an.av;T.stage='review';const img=$('#trc_img');if(img){img.src=cv.toDataURL('image/jpeg',.85);img.hidden=false}const v=$('#trc_v');if(v)v.hidden=true;const g=$('#trc_g');if(g)g.hidden=true;trcPanel()}
+function trcRepite(){const T=st.trc;if(!T)return;T.stage=T.sinCam?'live':'live';T.res=null;T.cv=null;T.warn=[];const img=$('#trc_img');if(img){img.hidden=true;img.removeAttribute('src')}if(!T.sinCam){const v=$('#trc_v');if(v)v.hidden=false;const g=$('#trc_g');if(g)g.hidden=false}trcPanel()}
+async function trcCuenta(){const T=st.trc;if(!T||!T.cv||T.busy)return;const t=trById(T.trap);if(!t)return toast('Elige de qué trampa es la foto');T.busy=true;T.stage='contando';trcPanel();
+  try{const blob=await new Promise((res,rej)=>T.cv.toBlob(b=>b?res(b):rej(0),'image/jpeg',.88));T.blob=blob;const r=trcLimpia(await iaFotoJson(TRC_PROMPT(t),[blob]));if(!r)throw{code:'vacio'};if(st.trc!==T)return;T.res=r;T.stage='res'}
+  catch(e){if(st.trc!==T)return;T.stage='review';toast(e&&e.code==='sin_ia'?'La IA no está activada en este móvil (Más → Asistente IA)':'La IA no ha podido contar la foto. Inténtalo otra vez',5000)}
+  if(st.trc===T){T.busy=false;trcPanel()}}
+// Capturas nuevas: si la placa es la misma de la última foto, lo de ahora menos lo de entonces (sin bajar de 0)
+function trcNuevas(t,r,nueva){const o={};const u=trUlt(t,null),U=u&&u[0]===st.fecha?trUlt(t,st.fecha):u;for(const[k]of TR_CAMPOS){const v=r[k];if(v==null){o[k]=null;continue}o[k]=nueva||!U||U[1][k]==null?v:Math.max(0,v-U[1][k])}return o}
+async function trcApunta(){const T=st.trc;if(!T||!T.res||T.busy)return;const t=trById(T.trap);if(!t)return toast('Elige de qué trampa es la foto');T.busy=true;trcPanel();
+  let adj=null;try{if(Adj.can()&&T.blob)adj=await Adj.put(new File([T.blob],'trampa-'+t.id+'-'+st.fecha+'.jpg',{type:'image/jpeg'}))}catch(e){adj=null}
+  const r=T.res,nu=trcNuevas(t,r,T.nueva),rec={mb:r.mb,tri:r.tri,tuta:r.tuta,aux:r.aux,nuevas:nu,nueva:!!T.nueva,conf:r.confianza??null,...(r.estimado?{est:true}:{}),...(r.auxQue?{auxQue:r.auxQue}:{}),ts:r.ts,...(adj?{adj}:{})};
+  for(const k of Object.keys(rec))if(rec[k]===undefined)delete rec[k];
+  plPon(t.cab,t.z,d=>{d.tr={...(d.tr||{}),[t.id]:rec};if(t.riesgo!==false){for(const k of trCamposNave(t))if(nu[k]!=null)d[k]=nu[k];d.foto={trampa:t.tipo,trap:t.id,conf:r.confianza??null,ts:r.ts}}});
+  trcCerrar();if(st.tab==='plagas'){if(st.cab===t.cab)st.es.z=t.z;renderMain()}renderSave();toast(`Trampa ${t.id} apuntada${adj?' con la foto':''}: pulsa Guardar`)}
+function trcPanel(){const T=st.trc,p=$('#trc_p');if(!T||!p)return;const t=trById(T.trap),L=trDe(st.cab).length?trDe(st.cab):trTodas();
+  const sel=`<div class="inp sm"><select data-trc="trap" aria-label="Trampa"><option value="">¿Qué trampa es?</option>${L.map(x=>`<option value="${esc(x.id)}" ${x.id===T.trap?'selected':''}>${esc(x.id)} · ${esc(cabNombre(x.cab))} · ${esc(trZLab(x))}</option>`).join('')}</select></div>`;
+  const quien=t?`<b>Trampa ${esc(t.id)}</b> · ${esc(trZLab(t))} · ${esc(trTipoTxt(t))}${T.qr?' <span class="pill ok">QR leído</span>':''}`:`<b>Buscando el QR de la placa…</b>`;
+  let h='';
+  if(T.stage==='live'){h=`<div class="trc-t">${quien}</div>${T.sinCam?`<div class="note">La app no puede abrir la cámara aquí. Haz la foto con la cámara del móvil: la placa entera, de frente, sin flash.</div>`:`<div class="trc-s">Encuadra la placa entera dentro del marco · de frente · sin flash</div>`}
+    ${t&&T.qr?'':sel}<div class="row trc-b">${T.sinCam?`<label class="btn pri" for="trc_f">📷 Hacer foto</label>`:`<button class="btn pri" type="button" data-trc="foto">📷 Hacer foto</button>`}<button class="btn" type="button" data-trc="cerrar">Cancelar</button></div>`}
+  else if(T.stage==='review'||T.stage==='contando'){h=`<div class="trc-t">${quien}</div>${T.warn.length?`<ul class="trc-w">${T.warn.map(([,m])=>`<li>${esc(m)}</li>`).join('')}</ul>`:`<div class="trc-s ok">La foto se ve bien</div>`}${t&&T.qr?'':sel}
+    <div class="row trc-b">${T.stage==='contando'?`<button class="btn pri dis" type="button">Contando…</button>`:`<button class="btn pri" type="button" data-trc="contar">${T.warn.length?'Usar igualmente':'Contar con la IA'}</button>`}<button class="btn" type="button" data-trc="repite">Repetir foto</button><button class="btn" type="button" data-trc="cerrar">Cancelar</button></div>`}
+  else if(T.stage==='res'){const r=T.res,nu=t?trcNuevas(t,r,T.nueva):{},c=r.confianza;
+    h=`<div class="trc-t">${quien}${c!=null?` <span class="pill ${c>=75?'ok':c>=50?'warn':'nd'}">${c>=75?'Fiable':c>=50?'Probable':'Dudosa'} · ${c} %</span>`:''}</div>
+      <ul class="plf-n trc-n">${TR_CAMPOS.map(([k,l])=>`<li><span>${l}</span><input class="plf-in" data-trcv="${k}" inputmode="numeric" value="${inVal(r[k]??0)}" aria-label="${l}"><small>${!T.nueva&&nu[k]!=null?'+'+nu[k]+' nuevas':''}${r.estimado?' aprox.':''}</small></li>`).join('')}</ul>
+      ${r.auxQue?`<div class="trc-s">Auxiliares: ${esc(r.auxQue)}</div>`:''}${r.notas?`<div class="trc-s">${esc(r.notas)}</div>`:''}
+      <label class="chk"><input type="checkbox" data-trc="nueva" ${T.nueva?'checked':''}> Placa nueva desde la última foto</label>
+      <div class="row trc-b"><button class="btn pri${T.busy?' dis':''}" type="button" data-trc="apunta">${T.busy?'Guardando…':'Apuntar'}</button><button class="btn" type="button" data-trc="repite">Repetir foto</button><button class="btn" type="button" data-trc="cerrar">Cancelar</button></div>
+      <div class="note">La IA cuenta aproximado: repasa los números antes de apuntarlos.${t&&t.riesgo===false?' Esta trampa no cuenta para el riesgo.':''}</div>`}
+  p.innerHTML=h}
+document.addEventListener('click',e=>{if(!st.trc)return;const b=e.target.closest&&e.target.closest('#trcam [data-trc]');if(!b||b.tagName==='SELECT'||b.tagName==='INPUT')return;const a=b.dataset.trc;
+  if(a==='foto')trcDispara();else if(a==='cerrar')trcCerrar();else if(a==='repite')trcRepite();else if(a==='contar')trcCuenta();else if(a==='apunta')trcApunta()});
+document.addEventListener('change',e=>{if(!st.trc||!e.target.closest||!e.target.closest('#trcam'))return;const t=e.target;
+  if(t.id==='trc_f'){const f=t.files&&t.files[0];t.value='';if(f)trcDeArchivo(f)}
+  else if(t.dataset.trc==='trap'){st.trc.trap=t.value||null;st.trc.qr=false;trcPanel()}
+  else if(t.dataset.trc==='nueva'){st.trc.nueva=t.checked;trcPanel()}});
+document.addEventListener('input',e=>{if(!st.trc||!e.target.dataset||e.target.dataset.trcv==null||!st.trc.res)return;const v=num(e.target.value);st.trc.res[e.target.dataset.trcv]=v==null?null:Math.max(0,Math.round(v))},true);
+document.addEventListener('keydown',e=>{if(st.trc&&e.key==='Escape')trcCerrar()});
 $('#main').addEventListener('input',e=>{const t=e.target;if(!t.dataset)return;
   if(t.dataset.pl!=null){const v=num(t.value),k=t.dataset.pl;plPon(st.cab,st.es.z,d=>{if(v==null)delete d[k];else d[k]=v});softUpdate();renderSave()}
   else if(t.dataset.plu!=null&&esGestor()){const v=num(t.value);st.cfg.plagas={...(st.cfg.plagas||{})};if(v==null)delete st.cfg.plagas[t.dataset.plu];else st.cfg.plagas[t.dataset.plu]=v;st.dirtyCfg=true;softUpdate();renderSave()}});
@@ -9830,7 +9991,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v259-paloma-riego';
+window.APP_V='abonado-v260-paloma-riego';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;

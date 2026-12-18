@@ -497,14 +497,15 @@ const EMAIL_OK = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i;
 async function correoDemo(env, d, id) {
   if (!env.EMAIL || !env.DEMO_PARA) return { enviado: false, motivo: 'sin_correo' };
   const de = env.DEMO_DE || 'demo@fieldanddata.com', enc = t => '=?UTF-8?B?' + b64t(t) + '?=';
-  const texto = ['Nueva solicitud de demo desde fieldanddata.com', '',
+  const alta = d.tipo === 'alta';
+  const texto = [alta ? 'Formulario de alta rellenado en fieldanddata.com/alta' : 'Nueva solicitud de demo desde fieldanddata.com', '',
     'Nombre: ' + d.nombre, 'Finca o empresa: ' + (d.empresa || '—'), 'Correo: ' + (d.email || '—'), 'Teléfono: ' + (d.telefono || '—'),
-    'Módulos: ' + (d.modulos.length ? d.modulos.join(', ') : '—'), '', 'Mensaje:', d.mensaje || '—', '',
+    'Módulos: ' + (d.modulos.length ? d.modulos.join(', ') : '—'), '', 'Mensaje:', d.mensaje || '—', '', ...(alta ? ['RESPUESTAS DEL FORMULARIO', '', d.datos || '—', ''] : []),
     'Fecha: ' + new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid' }), 'La tienes también en el panel → Solicitudes de demo.',
     d.email ? 'Si respondes a este correo, le contestas directamente.' : ''].join('\n');
   const raw = ['From: ' + enc('FIELD & DATA · Web') + ' <' + de + '>', 'To: <' + env.DEMO_PARA + '>',
     ...(d.email && EMAIL_OK.test(d.email) ? ['Reply-To: <' + d.email + '>'] : []),
-    'Subject: ' + enc('Solicitud de demo: ' + d.nombre + (d.empresa ? ' (' + d.empresa + ')' : '')),
+    'Subject: ' + enc((alta ? 'Formulario de alta: ' : 'Solicitud de demo: ') + d.nombre + (d.empresa ? ' (' + d.empresa + ')' : '')),
     'Date: ' + new Date().toUTCString(), 'Message-ID: <demo-' + id + '-' + Date.now() + '@fieldanddata.com>', 'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64t(texto).match(/.{1,76}/g).join('\r\n')].join('\r\n');
   await env.EMAIL.send(new EmailMessage(de, env.DEMO_PARA, raw));
@@ -514,7 +515,9 @@ async function demo(env, b, ip) {
   if (b.web) return [{ ok: true }, 200];   // trampa para robots: se hace como que va bien y no se guarda nada
   const d = { nombre: corto(una(b.nombre), 80), empresa: corto(una(b.empresa), 100), email: corto(una(b.email), 120).toLowerCase(),
     telefono: corto(una(b.telefono), 30), mensaje: corto(String(b.mensaje || '').trim(), 1500),
-    modulos: (Array.isArray(b.modulos) ? b.modulos : []).slice(0, 12).map(x => corto(una(x), 60)).filter(Boolean) };
+    modulos: (Array.isArray(b.modulos) ? b.modulos : []).slice(0, 12).map(x => corto(una(x), 60)).filter(Boolean),
+    tipo: b.tipo === 'alta' ? 'alta' : 'demo' };
+  if (d.tipo === 'alta') d.datos = corto(String(b.datos || '').trim(), 30000);   // formulario de alta (fieldanddata.com/alta): todas las respuestas en texto
   if (d.nombre.length < 2) return [{ error: 'nombre' }, 400];
   if (d.email && !EMAIL_OK.test(d.email)) return [{ error: 'email' }, 400];
   if (!d.email && (d.telefono.match(/\d/g) || []).length < 9) return [{ error: 'contacto' }, 400];
@@ -530,7 +533,7 @@ async function demo(env, b, ip) {
   let aviso = { enviado: false };
   if ((env.AVISOS_SVC || env.AVISOS_URL) && env.INTERNO_TOKEN) {
     const para = await destinosSoporte(env).catch(() => []);
-    if (para.length) { const t = 'Solicitud de demo: ' + d.nombre + (d.empresa ? ' (' + d.empresa + ')' : ''), c = [d.email, d.telefono].filter(Boolean).join(' · ') + (d.mensaje ? ' — ' + corto(d.mensaje, 160) : '');
+    if (para.length) { const t = (d.tipo === 'alta' ? 'Formulario de alta: ' : 'Solicitud de demo: ') + d.nombre + (d.empresa ? ' (' + d.empresa + ')' : ''), c = [d.email, d.telefono].filter(Boolean).join(' · ') + (d.mensaje ? ' — ' + corto(d.mensaje, 160) : '');
       const x = await avisosFetch(env, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.INTERNO_TOKEN },
         body: JSON.stringify({ para, titulo: t, cuerpo: c, tag: 'demo-' + id, cuerpoTg: t + '\n' + c + '\n\nLa tienes en el panel → Solicitudes de demo.' }) }).catch(() => null);
       aviso = { enviado: !!(x && x.ok) }; }
@@ -548,7 +551,7 @@ export default {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsDemo(org) });
       if (request.method !== 'POST') return jsonD({ error: 'metodo' }, 405, org);
       if (!WEB_DEMO(org)) return jsonD({ error: 'origen' }, 403, org);
-      let s; try { s = JSON.parse(corto(await request.text(), 6000)); } catch { return jsonD({ error: 'peticion' }, 400, org); }
+      let s; try { s = JSON.parse(corto(await request.text(), 40000)); } catch { return jsonD({ error: 'peticion' }, 400, org); }
       try { const [o, st] = await demo(env, s || {}, request.headers.get('cf-connecting-ip') || ''); return jsonD(o, st, org); }
       catch (e) { return jsonD({ error: 'servidor', detalle: corto(e.message, 200) }, 500, org); }
     }
