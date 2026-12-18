@@ -39,7 +39,7 @@ h1{font-size:28px;line-height:1;color:var(--navy);font-weight:700}
 @media (max-width:560px){.mfb{font-size:12px;padding:8px 4px}}
 .esley{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;font-weight:600;color:var(--muted)}.esley span{display:inline-flex;align-items:center;gap:5px}.esley i{width:12px;height:12px;border-radius:3px}
 .essvg{width:100%;height:auto;display:block;max-height:70vh;border-radius:12px}
-.esform{display:grid;gap:10px}.eshojas{display:flex;flex-wrap:wrap;gap:6px}.eshojas .inp{flex:1 1 80px;min-width:80px}
+.esform{display:grid;gap:10px}.plf{border:1px dashed var(--line);border-radius:12px;padding:10px;display:grid;gap:8px}.plf-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.plf-h small{display:block;color:var(--muted);font-size:12px}.plf-r{display:grid;gap:8px}.plf-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.plf-n{list-style:none;margin:0;padding:0;display:grid;gap:6px}.plf-n li{display:grid;grid-template-columns:1fr 90px auto;align-items:center;gap:8px}.plf-in{width:90px;font-size:18px;font-weight:700;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit}.plf .note.bad{color:var(--bad);font-weight:600}.btn.dis{opacity:.6;pointer-events:none}.eshojas{display:flex;flex-wrap:wrap;gap:6px}.eshojas .inp{flex:1 1 80px;min-width:80px}
 .essem{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--c) 14%,var(--surface));border:1px solid var(--c)}.essem i{width:14px;height:14px;border-radius:50%;background:var(--c)}.essem b{font-size:17px}.essem span{color:var(--muted);font-size:13px}
 .esvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.esv{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:grid;gap:2px}.esv span{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.05em}.esv b{font-size:18px}.esv small{font-size:11px;color:var(--muted)}
 .esmot{list-style:none;margin:0;padding:0;display:grid;gap:6px}.esmot li{border-left:4px solid var(--c);padding:6px 10px;background:var(--surface);border-radius:6px;display:grid;gap:2px}.esmot span{font-size:13px;color:var(--muted)}
@@ -4532,6 +4532,7 @@ function plFormHTML(cab,x){const d=plTr(st.reg,cab,x.k)||{},f=(id,l,u)=>`<div cl
   return `<div class="esform"><div class="frm">${f('tuta','Tuta: capturas en la trampa de feromona','nº')}${f('mb','Mosca blanca: por placa amarilla','nº')}${f('tri','Trips: por placa azul','nº')}${f('col','Frutos con mal color','%')}${f('vir','Plantas con síntomas de rugoso','nº')}</div>
     <div class="field"><label>Análisis de rugoso de esta nave</label><div class="row" style="gap:6px">${[['','Sin análisis'],[0,'Negativo'],[1,'Positivo']].map(([v,t])=>`<button class="chip" type="button" data-plrl="${v}" aria-pressed="${v===''?d.rl==null:d.rl===v}">${t}</button>`).join('')}</div></div>
     <div class="field"><label>Araña roja en el envés</label><div class="row" style="gap:6px">${PL_ARA.map((t,i)=>`<button class="chip" type="button" data-plara="${i}" aria-pressed="${d.ara===i}">${t}</button>`).join('')}</div></div>
+    ${plfHTML(cab,x)}
     <div class="note">Una vez por semana, el mismo día. Las capturas y las placas, desde el último conteo. Las máximas, mínimas y horas de humedad se apuntan en «Clima y estrés».</div></div>`}
 function plAjHTML(){if(!esGestor())return '';const U=plU();
   return `<section class="card"><button class="esajb" type="button" data-plact="aj" aria-expanded="${!!st.pl.aj}"><h3>Umbrales de plagas</h3><span class="sub">Orientativos: ajústalos con tu técnico</span></button>
@@ -4548,6 +4549,47 @@ function vPlagas(){const cab=st.cab,c=cabById(cab);if(!c)return '';if(st.hist===
     <section class="card"><div><h3>Trampas y revisión · ${esc(x.lab)}</h3><div class="sub">Lo de hoy (${plFC(st.fecha)})</div></div>${plFormHTML(cab,x)}</section>`;
   return h+plAjHTML()}
 function plPon(cab,k,f){const r=st.reg;if(!r.trampa)r.trampa={};const key=cab+':'+k,d={...(r.trampa[key]||{})};f(d);r.trampa[key]=d;marcaReg('trampa.'+key)}
+/* ---------- Contar la trampa con una foto: la IA cuenta los insectos de la placa adhesiva o de la trampa de feromona.
+   Es un conteo aproximado: la persona lo repasa y pulsa «Apuntar» para pasarlo a la nave (alimenta Plagas y Riesgo). ---------- */
+const PLF_PROMPT=`Eres técnico de plagas de tomate en invernadero. La foto es una trampa: placa adhesiva amarilla, placa adhesiva azul o trampa de feromona (delta o de agua) para Tuta absoluta.
+Cuenta los insectos que se ven pegados o caídos en la trampa:
+- mosca blanca (Bemisia o Trialeurodes): pequeños, blancos, alas en tejado;
+- trips: alargados, finos, oscuros o amarillentos, de 1-2 mm;
+- Tuta absoluta: polillas pequeñas, grisáceas, de unos 6-7 mm, alas estrechas con flecos.
+No cuentes manchas, gotas, restos de planta ni otros insectos (moscas, mosquitos, abejas, auxiliares como Nesidiocoris o Macrolophus).
+Si la trampa tiene muchos insectos (más de 100 de un tipo), cuenta un trozo representativo y multiplica: pon "estimado":true.
+Si la foto está borrosa, cortada, con reflejos o no es una trampa, dilo en "calidad" y baja la confianza. No inventes.
+Devuelve únicamente este JSON, sin texto alrededor:
+{"trampa":"amarilla|azul|feromona|otra|no_es_trampa","mb":0,"tri":0,"tuta":0,"estimado":false,"confianza":0-100,"calidad":"buena|regular|mala","notas":"una frase corta: qué has contado y qué dudas tienes"}`;
+st.plf=st.plf||{};
+const plfK=(cab,k)=>cab+':'+k;
+function plfLimpia(r){if(!r||typeof r!=='object')return null;const n=v=>{const x=Math.round(+v);return isFinite(x)&&x>=0?Math.min(x,5000):null},c=+r.confianza;
+  return{trampa:['amarilla','azul','feromona','otra','no_es_trampa'].includes(r.trampa)?r.trampa:'otra',mb:n(r.mb),tri:n(r.tri),tuta:n(r.tuta),estimado:!!r.estimado,
+    confianza:isFinite(c)?Math.max(0,Math.min(100,Math.round(c))):null,calidad:['buena','regular','mala'].includes(r.calidad)?r.calidad:null,notas:String(r.notas||'').slice(0,240),ts:ahoraISO()}}
+async function plfContar(cab,k,file){const K=plfK(cab,k);if((st.plf[K]||{}).busy)return;st.plf[K]={busy:true};if(st.tab==='plagas')renderMain();
+  try{let b=file;try{b=await compressImg(file)}catch(e){}const r=plfLimpia(await iaFotoJson(PLF_PROMPT,[b]));if(!r)throw{code:'vacio'};st.plf[K]={res:r}}
+  catch(e){st.plf[K]={err:e&&e.code==='sin_ia'?'La IA no está activada en este móvil (Más → Asistente IA).':'La IA no ha podido contar la foto. Inténtalo otra vez, con la placa entera y buena luz.'}}
+  if(st.tab==='plagas')renderMain()}
+// Qué campos se apuntan según la trampa: amarilla → mosca blanca (y trips si salen), azul → trips, feromona → Tuta
+const plfCampos=r=>!r||r.trampa==='no_es_trampa'?[]:r.trampa==='feromona'?[['tuta','Tuta absoluta']]:r.trampa==='azul'?[['tri','Trips']]:r.trampa==='amarilla'?[['mb','Mosca blanca'],...(r.tri?[['tri','Trips']]:[])]:[['mb','Mosca blanca'],['tri','Trips'],['tuta','Tuta absoluta']].filter(([c])=>r[c]);
+function plfHTML(cab,x){const P=st.plf[plfK(cab,x.k)]||{},r=P.res;
+  let h=`<div class="plf"><div class="plf-h"><div><b>Contar la trampa con una foto</b><small>Placa amarilla, azul o trampa de feromona. Entera, de frente y con buena luz.</small></div>
+    <label class="btn sm${P.busy?' dis':''}"><input type="file" accept="image/*" capture="environment" data-plfoto hidden${P.busy?' disabled':''}>${P.busy?'Contando…':'📷 Hacer foto'}</label></div>`;
+  if(P.err)h+=`<div class="note bad">${esc(P.err)}</div>`;
+  if(r){const C=plfCampos(r),c=r.confianza,mala=r.trampa==='no_es_trampa'||r.calidad==='mala'||(c!=null&&c<40);
+    h+=`<div class="plf-r"><div class="plf-t"><span class="plg-ico">IA</span><b>${r.trampa==='no_es_trampa'?'No parece una trampa':'Trampa '+({amarilla:'amarilla',azul:'azul',feromona:'de feromona',otra:''}[r.trampa]||'')}</b>${c!=null?`<span class="pill ${c>=75?'ok':c>=50?'warn':'nd'}">${c>=75?'Fiable':c>=50?'Probable':'Dudosa'} · ${c} %</span>`:''}</div>
+      ${C.length?`<ul class="plf-n">${C.map(([k,t])=>`<li><span>${t}</span><input class="plf-in" data-plfv="${k}" inputmode="numeric" value="${inVal(r[k]??0)}" aria-label="${t}"><small>${r.estimado?'aprox.':''}</small></li>`).join('')}</ul>`:''}
+      ${r.notas?`<p class="sub">${esc(r.notas)}</p>`:''}
+      ${mala?`<div class="note bad">La foto no se ve bien para contar. Haz otra más cerca, sin reflejos y con la placa entera.</div>`:''}
+      ${C.length?`<div class="row" style="gap:6px"><button class="btn sm pri" type="button" data-plfact="ok">Apuntar en ${esc(x.lab)}</button><button class="btn sm" type="button" data-plfact="no">Descartar</button></div>`:`<div class="row"><button class="btn sm" type="button" data-plfact="no">Cerrar</button></div>`}
+      <div class="note">La IA cuenta aproximado: repasa los números (puedes cambiarlos) antes de apuntarlos.</div></div>`}
+  return h+`</div>`}
+document.addEventListener('change',e=>{if(st.tab!=='plagas'||!e.target.matches||!e.target.matches('[data-plfoto]'))return;const f=e.target.files&&e.target.files[0];e.target.value='';if(f&&st.es.z)plfContar(st.cab,st.es.z,f)});
+document.addEventListener('input',e=>{if(st.tab!=='plagas'||!e.target.dataset||e.target.dataset.plfv==null)return;const P=st.plf[plfK(st.cab,st.es.z)];if(P&&P.res){const v=num(e.target.value);P.res[e.target.dataset.plfv]=v==null?null:Math.max(0,Math.round(v))}},true);
+document.addEventListener('click',e=>{if(st.tab!=='plagas')return;const b=e.target.closest&&e.target.closest('[data-plfact]');if(!b)return;const K=plfK(st.cab,st.es.z),P=st.plf[K];
+  if(b.dataset.plfact==='ok'&&P&&P.res){const r=P.res,C=plfCampos(r);plPon(st.cab,st.es.z,d=>{for(const[k]of C)if(r[k]!=null)d[k]=r[k];d.foto={trampa:r.trampa,conf:r.confianza??null,...(r.estimado?{est:true}:{}),ts:r.ts}});
+    delete st.plf[K];renderMain();renderSave();toast('Conteo apuntado: pulsa Guardar para que quede en la nave')}
+  else if(b.dataset.plfact==='no'){delete st.plf[K];renderMain()}});
 $('#main').addEventListener('input',e=>{const t=e.target;if(!t.dataset)return;
   if(t.dataset.pl!=null){const v=num(t.value),k=t.dataset.pl;plPon(st.cab,st.es.z,d=>{if(v==null)delete d[k];else d[k]=v});softUpdate();renderSave()}
   else if(t.dataset.plu!=null&&esGestor()){const v=num(t.value);st.cfg.plagas={...(st.cfg.plagas||{})};if(v==null)delete st.cfg.plagas[t.dataset.plu];else st.cfg.plagas[t.dataset.plu]=v;st.dirtyCfg=true;softUpdate();renderSave()}});
@@ -5934,7 +5976,7 @@ async function miPatch(id,p,msg){const i=(st.inc||[]).find(x=>x.id===id);if(!i)r
 const PLG_PROMPT=`Eres técnico de campo de tomate en invernadero en Almería. Mira la foto (hoja, fruto, tallo o trampa) y di qué plaga, enfermedad o carencia se ve.
 No inventes: si no se ve claro, pon confianza baja o tipo "no_se_ve".
 Devuelve únicamente este JSON, sin texto alrededor:
-{"tipo":"plaga|enfermedad|carencia|sano|no_se_ve","nombre":"nombre común (nombre científico)","confianza":0-100,"gravedad":"baja|media|alta","senales":"qué se ve en la foto que lo indica, una frase corta","que":"qué hacer ahora, 1 o 2 frases, primero medidas culturales y biológicas","ma":"materia activa autorizada habitual en tomate si hace falta tratar, o vacío"}`;
+{"tipo":"plaga|enfermedad|carencia|sano|no_se_ve","nombre":"nombre común (nombre científico)","confianza":0-100,"gravedad":"baja|media|alta","senales":"qué se ve en la foto que lo indica, una frase corta","que":"qué revisar y qué hacer ahora, 1 o 2 frases: medidas culturales y biológicas; nunca nombres productos, materias activas ni dosis"}`;
 let miBlobs=[];
 function plgLimpia(r){if(!r||typeof r!=='object')return null;const tipo=['plaga','enfermedad','carencia','sano','no_se_ve'].includes(r.tipo)?r.tipo:'no_se_ve',c=+r.confianza;
   return{tipo,tipoInc:tipo==='carencia'?'nutricion':['plaga','enfermedad'].includes(tipo)?tipo:null,nombre:String(r.nombre||'').slice(0,120),confianza:isFinite(c)?Math.max(0,Math.min(100,Math.round(c))):null,
@@ -5949,7 +5991,7 @@ async function plgInc(id){const i=(st.inc||[]).find(x=>x.id===id);if(!i||!(i.fot
   st.plgBusy=null;renderMain()}
 function plgHTML(r){if(!r)return '';const nada=r.tipo==='no_se_ve'||!r.nombre,c=r.confianza;
   return `<div class="plg"><div class="plg-h"><span class="plg-ico">IA</span><div><b>${esc(nada?'No se ve claro en la foto':r.tipo==='sano'?'Parece sana':r.nombre)}</b><small>${c!=null?`Seguridad ${c} %`:''}${r.gravedad&&!nada&&r.tipo!=='sano'?` · gravedad ${esc(r.gravedad)}`:''}</small></div>${c!=null?`<span class="pill ${c>=75?'ok':c>=50?'warn':'nd'}">${c>=75?'Fiable':c>=50?'Probable':'Dudosa'}</span>`:''}</div>
-    ${r.senales?`<p>${esc(r.senales)}</p>`:''}${r.que?`<p><b>Qué hacer:</b> ${esc(r.que)}</p>`:''}${r.ma?`<p class="note">Materia activa habitual: ${esc(r.ma)}. Comprueba en la etiqueta que está autorizada en tomate y la dosis.</p>`:''}
+    ${r.senales?`<p>${esc(r.senales)}</p>`:''}${r.que?`<p><b>Qué hacer:</b> ${esc(r.que)}</p>`:''}<p class="note">Si hay que tratar, el producto y la dosis los decide tu técnico.</p>
     <div class="note">Es una ayuda: confírmalo mirando la planta${c!=null&&c<50?' o haz otra foto más cerca y con luz':''}.</div></div>`}
 /* Orden de tratamiento desde una incidencia: lugar y plaga ya puestos */
 function plgTrat(id){const i=(st.inc||[]).find(x=>x.id===id);if(!i)return;otNueva();const f=st.ot.form;f.cab=i.cab;f.nave=i.nave!=null?String(i.nave):'';f.plaga=(i.ia&&i.ia.tipo!=='no_se_ve'&&i.ia.nombre)||i.txt||'';f.notas=i.pasillo?'Foco en el pasillo '+i.pasillo:'';f.inc=i.id;

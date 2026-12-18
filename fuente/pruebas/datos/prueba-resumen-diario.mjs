@@ -1,6 +1,6 @@
 // Puente: resumen diario de las 10:00 (cuentas y drenajes) a encargados y administrador. Firestore y servidor de avisos simulados.
 import fs from 'node:fs'; import vm from 'node:vm';
-const src = fs.readFileSync(process.argv[2], 'utf8').replace('export default {', 'globalThis.__w = {');
+const src = fs.readFileSync(process.argv[2], 'utf8').replace('export default {', 'globalThis.__w = {').replace("import { EmailMessage } from 'cloudflare:email';", 'class EmailMessage { constructor(f, t, r) { this.from = f; this.to = t; this.raw = r; } }');
 const llamadas = []; let avisosEstado = 200, peticiones = 0;
 const ctx = vm.createContext({ console, Date, JSON, Math, URL, Response: class { constructor(b, o) { this.b = b; this.o = o; } }, TextEncoder, TextDecoder, crypto: globalThis.crypto, atob, btoa, Promise, Object, Array, Set, Map, Number, String, isFinite,
   fetch: async (url, o) => { peticiones++; llamadas.push({ url, body: JSON.parse(o.body) }); return { ok: avisosEstado === 200, status: avisosEstado, json: async () => ({ ok: true, enviados: JSON.parse(o.body).para.length }), text: async () => 'x' }; } });

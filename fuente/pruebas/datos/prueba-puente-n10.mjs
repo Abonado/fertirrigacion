@@ -1,6 +1,6 @@
 // Puente: N10 (válvulas de una máquina antigua) por /p. Al abrirse una válvula avisa con el sector que dice la app (config → valv).
 import fs from 'node:fs'; import vm from 'node:vm';
-const src = fs.readFileSync(process.argv[2], 'utf8').replace('export default {', 'globalThis.__w = {');
+const src = fs.readFileSync(process.argv[2], 'utf8').replace('export default {', 'globalThis.__w = {').replace("import { EmailMessage } from 'cloudflare:email';", 'class EmailMessage { constructor(f, t, r) { this.from = f; this.to = t; this.raw = r; } }');
 const llamadas = [], escrito = []; let valv = null;
 const ctx = vm.createContext({ console, Date, JSON, Math, URL, Response: class { constructor(b, o) { this.b = b; this.o = o; } }, TextEncoder, TextDecoder, crypto: globalThis.crypto, atob, btoa,
   fetch: async (url, o) => { llamadas.push({ url, body: JSON.parse(o.body) }); return { ok: true, status: 200, json: async () => ({ ok: true, enviados: 1 }) }; } });

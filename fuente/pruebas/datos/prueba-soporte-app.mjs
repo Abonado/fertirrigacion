@@ -1,6 +1,6 @@
 // Puente: incidencias desde la app de cada cliente → panel de control de FIELD & DATA (POST /soporte). Firestore y avisos simulados.
 import fs from 'node:fs'; import vm from 'node:vm'; import { createHash } from 'node:crypto';
-const src = fs.readFileSync(process.argv[2], 'utf8').replace('export default {', 'globalThis.__w = {');
+const src = fs.readFileSync(process.argv[2], 'utf8').replace('export default {', 'globalThis.__w = {').replace("import { EmailMessage } from 'cloudflare:email';", 'class EmailMessage { constructor(f, t, r) { this.from = f; this.to = t; this.raw = r; } }');
 const avisos = [];
 const ctx = vm.createContext({ console, Date, JSON, Math, URL, Response, TextEncoder, TextDecoder, crypto: globalThis.crypto, atob, btoa, Promise, Object, Array, Set, Map, Number, String, isFinite,
   fetch: async (url, o) => { avisos.push({ url, body: JSON.parse(o.body) }); return { ok: true, status: 200, json: async () => ({ ok: true }), text: async () => 'x' }; } });
