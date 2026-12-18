@@ -51,11 +51,11 @@ async def main():
             assert len(r.pages) == pags and (round(float(mb.width)), round(float(mb.height))) == tam and 'Trampa T01' in txt and 'Trampa T02' in txt and 'FIELD & DATA' in txt
             subprocess.run(['pdftoppm', '-r', '300' if fmt != 'rollo' else '600', '-png', '-f', '1', '-l', '1', ruta, ruta[:-4]], check=True)
             png = [f for f in os.listdir('pruebas/salida') if f.startswith(f't190-peg-{fmt}-') and f.endswith('.png')][0]
-            v = leeqr('pruebas/salida/' + png); print(' QR:', v); assert v in ('FDT:T01', 'FDT:T02'), v
+            v = leeqr('pruebas/salida/' + png); print(' QR:', v); assert v.startswith('http://localhost:8776/') and v.endswith(('#tr=T01', '#tr=T02')), v
         async with pg.expect_download() as dl: await pg.click('[data-tract="qr"][data-id="T01"]')
         d = await dl.value; assert d.suggested_filename == 'pegatinas-qr-trampa-t01.pdf', d.suggested_filename
         async with pg.expect_download() as dl: await pg.click('[data-tract="png"][data-id="T02"]')
-        d = await dl.value; await d.save_as('pruebas/salida/t190-peg.png'); v = leeqr('pruebas/salida/t190-peg.png'); print('PNG QR:', v); assert v == 'FDT:T02'
+        d = await dl.value; await d.save_as('pruebas/salida/t190-peg.png'); v = leeqr('pruebas/salida/t190-peg.png'); print('PNG QR:', v); assert v == 'http://localhost:8776/#tr=T02'
         await pg.select_option('[data-trpeg]', 'a4-24')
         # cámara sin permiso → foto del móvil; la foto sintética lleva el QR de T01
         await pg.evaluate("navigator.mediaDevices.getUserMedia=async()=>{throw new Error('no')};window.__R={mb:58,tri:4,tuta:0,aux:3,aux_que:'2 Nesidiocoris y 1 Eretmocerus',estimado:false,confianza:80,calidad:'buena',notas:'ok'};iaFotoJson=async(pr,bs)=>{window.__P=pr;window.__B=bs[0].size;return window.__R};1")
@@ -94,6 +94,15 @@ async def main():
         # análisis: una foto oscura y lisa avisa
         a = await pg.evaluate("(()=>{const c=document.createElement('canvas');c.width=800;c.height=600;const x=c.getContext('2d');x.fillStyle='#202020';x.fillRect(0,0,800,600);return trcAnaliza(c).av.map(v=>v[0])})()")
         assert 'placa' in a and 'luz' in a and 'movida' in a, a
+        # pestaña Trampas QR y enlace de la pegatina
+        assert await pg.evaluate("grupoDe('trampas').id") == 'plagas'
+        await pg.click('[data-trir]'); await pg.wait_for_timeout(500)
+        assert await pg.evaluate("st.tab") == 'trampas' and await pg.locator('#trcard').count() == 1 and await pg.locator('[data-trz]').count() >= 1
+        assert await pg.evaluate("trcIdQR('https://x.y/riego/#tr=T02')") == 'T02' and await pg.evaluate("trcIdQR('FDT:T01')") == 'T01'
+        await pg.evaluate("st.tab='hoy';st.es.z='n1';renderAll();location.hash='#tr=T01'"); await pg.wait_for_timeout(1500)
+        E = await pg.evaluate("({tab:st.tab,z:st.es.z,cam:!!document.getElementById('trcam'),trap:st.trc&&st.trc.trap,h:location.hash})"); print('enlace:', E)
+        assert E['tab'] == 'trampas' and E['z'] == 'n3' and E['cam'] and E['h'] == ''
+        await pg.evaluate("trcCerrar();renderMain()"); await pg.wait_for_timeout(300)
         # alta de golpe: amarilla y azul en cada nave del cabezal, sin repetir la amarilla normal de la nave 3
         nz = await pg.evaluate("esZonas('gas').zs.length"); antes = await pg.evaluate("trTodas().length")
         await pg.select_option('[data-trg="tipos"]', 'amarilla,azul'); await pg.select_option('[data-trg="alc"]', 'cab'); await pg.click('[data-tract="golpe"]'); await pg.wait_for_timeout(600)
@@ -102,5 +111,9 @@ async def main():
         k = [(t['cab'], t['z'], t['tipo']) for t in T if not t['led']]; assert len(k) == len(set(k))
         assert await pg.evaluate("st.savedCfg.trampas.length") == len(T)
         await pg.click('[data-tract="golpe"]'); await pg.wait_for_timeout(300); assert await pg.evaluate("trTodas().length") == len(T), 'no repite'
+        # en frío: abrir la app con el enlace de la pegatina
+        await pg.goto('http://localhost:8776/#tr=T01'); await pg.wait_for_timeout(6000)
+        E = await pg.evaluate("({tab:st.tab,z:st.es.z,cam:!!document.getElementById('trcam'),fz:$('#fincas').hidden,h:location.hash})"); print('en frío:', E)
+        assert E['tab'] == 'trampas' and E['z'] == 'n3' and E['cam'] and E['fz'] and E['h'] == ''
         print('errs', errs); await b.close(); sys.exit(1 if errs else 0)
 asyncio.run(main())
