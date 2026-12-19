@@ -4,7 +4,7 @@
 <meta name="referrer" content="strict-origin">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c3b38">
+<meta name="theme-color" content="#2f3739">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Abonado · Riego">
@@ -944,6 +944,25 @@ h1,h2,h3,.hoyfh h3,.hoysal b{font-family:var(--f-body)!important;font-weight:650
 .carga{background:#424a4d!important}
 .carga .cnom{color:#8fbdb3!important}
 .carga .cbar{background:rgba(255,255,255,.18)!important}
+
+/* ===== Marca FIELD & DATA: colores de la web fieldanddata.com =====
+   pizarra #2f3739 (cabecera, barra de guardar, carga) · verde #3a8a37 (en botones y textos, un punto más oscuro, #347d31, para que se lea al sol)
+   verde lima #a2db75 (lo activo sobre pizarra) · turquesa #69ccc8 (detalles) · fondo gris verdoso #eef3f1 · tinta #263033 */
+:root{--bg:#eef3f1;--surface:#ffffff;--surface-2:#f5f8f7;--ink:#263033;--muted:#5a6569;--line:#d8e0de;--accent:#347d31;--navy:#2f3739;--ok-bg:#e3f1e5;--bar:#d3e6d6;--lima:#a2db75;--turq:#69ccc8}
+.top{background:#2f3739!important}
+.top .eyebrow,.top .hoysal span,#cabs .zn small{color:#c4cfcc!important}
+.top .tabs .tab{color:#c4cfcc!important}
+.top .tabs .tab[aria-selected="true"]{color:#fff!important;border-bottom-color:#a2db75!important}
+.hoyt svg{background:#e8f4dc;color:#2e6d2b}
+.btn.pri,.hoyfichar,button.pri{background:#347d31!important;border-color:#347d31!important}
+.savebar .btn.pri{background:#a2db75!important;border-color:#a2db75!important;color:#1d2a12!important}
+.bnav{background:#ffffff!important}
+.bnav .grp{color:#5a6569}
+.bnav .grp[aria-pressed="true"]{color:#2f3739!important}
+.bnav .grp[aria-pressed="true"] svg{background:#e3f1d6!important;color:#2e6d2b}
+.carga{background:#2f3739!important}
+.carga .cnom{color:#a2db75!important}
+.ajv.on .ajv-dot{background:#a2db75}
 }
 </style>
 
@@ -10171,7 +10190,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v265-paloma-riego';
+window.APP_V='abonado-v266-paloma-riego';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;

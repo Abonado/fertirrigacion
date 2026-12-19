@@ -32,7 +32,7 @@ async def main():
         assert await pg.evaluate("document.documentElement.scrollWidth") <= 390, 'la página no se sale de ancho'
         # 4) Fichar hoy: botón verde, letras blancas, encima de las filas
         fb = await pg.evaluate("(()=>{const e=document.querySelector('.hoyfich .btn'),c=getComputedStyle(e);return [c.backgroundColor,c.color]})()"); print('fichar', fb)
-        assert fb == ['rgb(20, 112, 95)', 'rgb(255, 255, 255)']  # verde del tema nuevo
+        assert fb == ['rgb(52, 125, 49)', 'rgb(255, 255, 255)']  # verde de la marca FIELD & DATA
         # cambiar de zona a propósito: vuelve al apartado en el que estabas
         await pg.click('.hoyfila[data-fila="riego"] .hoyt[data-tab="drenaje"]'); await pg.wait_for_timeout(400)
         await pg.click('#cabs [data-act="zonas"]'); await pg.wait_for_timeout(300)
