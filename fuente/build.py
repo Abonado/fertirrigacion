@@ -44,7 +44,7 @@ else:
     (out/'nube.js').unlink(missing_ok=True)
 _a, _b, _c = s.rpartition('</script>')   # solo en el script principal (el último), una vez
 s = _a + """
-window.APP_V='abonado-v266';
+window.APP_V='abonado-v267';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
@@ -75,22 +75,37 @@ s = s.replace('__LOGO_FD__', 'data:image/svg+xml;base64,' + base64.b64encode(pat
 lite_tag = ('<script>window.APP_LITE=' + json.dumps(VARI['lite'], ensure_ascii=False) + ';</script>\n') if VARI else ''
 if VARI:
     head = head.replace('Abonado-Fertirrigación', VARI['nombre']).replace('content="Abonado"', 'content="' + VARI['nombre'] + '"')
-    s = rep(s, "window.APP_V='abonado-v266';", "window.APP_V='abonado-v266-" + VAR + "';")
+    s = rep(s, "window.APP_V='abonado-v267';", "window.APP_V='abonado-v267-" + VAR + "';")
 (out/'index.html').write_text(head + lite_tag + s + "\n</body></html>\n")
 (out/'manifest.webmanifest').write_text(json.dumps({
  "name":(VARI["nombre"] if VARI else "Abonado-Fertirrigación"),"short_name":(VARI.get("corto",VARI["nombre"][:12]) if VARI else "Abonado"),"lang":"es","start_url":"./","scope":"./","display":"standalone",
  "background_color":"#2f3739","theme_color":"#2f3739",
  "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
           {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},ensure_ascii=False,indent=1))
-(out/'sw.js').write_text("""const C='abonado-v266';
+(out/'sw.js').write_text("""const C='abonado-v267';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./badge-96.png','./pdf-lib.min.js','./parte-tpl.js','./parte-tpl-p.js'"""+(",'./nube.js'" if nube else '')+"""];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))));self.skipWaiting()});   // siempre de la red, nunca de la caché del navegador
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
+/* La app abre al instante con lo guardado en el móvil (aunque no haya cobertura o la red bloquee el servidor, p. ej. los bloqueos de Cloudflare
+   en los partidos). La versión nueva se baja ENTERA por detrás al instalarse el service worker nuevo (install) y la app se recarga sola cuando
+   toma el control: nunca se mezclan archivos de dos versiones.
+   - Página de la app (la carpeta de este service worker) y sus archivos: primero lo guardado; si no está, la red, y se guarda.
+   - Librerías de Firebase (dirección con versión fija) y fuentes: primero lo guardado.
+   - Lo demás de la misma web (otras carpetas como riego/, fincas/, planos): la red, y si en 5 s no contesta o falla, lo guardado. */
+const BASE=new URL('./',self.location).pathname;
+const guarda=(req,r)=>{if(r&&r.ok&&(r.type==='basic'||r.type==='cors')){const cp=r.clone();caches.open(C).then(c=>c.put(req,cp)).catch(()=>{})}return r};
+const red=(req,opt)=>fetch(req,opt).then(r=>guarda(req,r));
+const conPlazo=(p,ms)=>new Promise((ok,ko)=>{const t=setTimeout(()=>ko(new Error('plazo')),ms);p.then(r=>{clearTimeout(t);ok(r)},e=>{clearTimeout(t);ko(e)})});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(u.origin!==location.origin&&!u.hostname.startsWith('fonts.g')&&!u.pathname.startsWith('/firebasejs/'))return;
-  const same=u.origin===location.origin;
-  const nav=e.request.mode==='navigate';   // Safari no deja reutilizar una petición de navegación con opciones: se pide por su dirección
-  e.respondWith((nav?fetch(e.request.url,{cache:'no-cache',credentials:'same-origin'}):fetch(e.request,same?{cache:'no-cache'}:undefined)).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r})
-    .catch(()=>caches.match(e.request).then(r=>r||caches.match('./index.html'))))});
+  const same=u.origin===location.origin,nav=e.request.mode==='navigate';
+  const propia=same&&u.pathname.startsWith(BASE)&&!u.pathname.slice(BASE.length).includes('/');   // archivos de esta app, no de subcarpetas (otra app o mapas)
+  if(nav&&propia&&(u.pathname===BASE||u.pathname===BASE+'index.html')){   // abrir la app: lo guardado al momento
+    e.respondWith(caches.match('./index.html').then(r=>r||red(e.request.url,{cache:'no-cache',credentials:'same-origin'})));return}
+  if(!nav&&(propia||!same)){   // archivos de la app, Firebase y fuentes: lo guardado al momento
+    e.respondWith(caches.match(e.request).then(r=>r||red(e.request,same?{cache:'no-cache'}:undefined)));return}
+  // resto: la red con plazo; si no contesta, lo guardado; si no hay nada guardado, se sigue esperando a la red
+  const pr=nav?red(e.request.url,{cache:'no-cache',credentials:'same-origin'}):red(e.request,{cache:'no-cache'});
+  e.respondWith(conPlazo(pr,5000).catch(()=>caches.match(e.request).then(r=>r||(nav?caches.match('./index.html'):null)).then(r=>r||pr)))});
 /* Avisos con la app cerrada */
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(_){d={b:e.data?e.data.text():''}}
   e.waitUntil(self.registration.showNotification(d.t||'Abonado-Fertirrigación',{body:d.b||'',icon:'icon-192.png',badge:'badge-96.png',tag:d.tag||undefined,renotify:!!d.tag,vibrate:[120,60,120],data:{tab:d.tab||''}}))});
@@ -99,7 +114,7 @@ self.addEventListener('notificationclick',e=>{e.notification.close();const tab=(
     return self.clients.openWindow('./'+(tab?'#ir='+tab:''))}))});
 """)
 if VARI:
-    _sw = out/'sw.js'; _sw.write_text(_sw.read_text().replace("const C='abonado-v266'", "const C='abonado-v266-" + VAR + "'").replace('Abonado-Fertirrigación', VARI['nombre']))
+    _sw = out/'sw.js'; _sw.write_text(_sw.read_text().replace("const C='abonado-v267'", "const C='abonado-v267-" + VAR + "'").replace('Abonado-Fertirrigación', VARI['nombre']))
 (out/'_headers').write_text("/sw.js\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n")
 import shutil
 shutil.copy('libs/pdf-lib.min.js', out/'pdf-lib.min.js')
