@@ -126,6 +126,9 @@ if not VARI:
 <style>body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#2f3739;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}a{color:#a2db75;font-weight:700}</style></head>
 <body><div><p id="m">Reparando la app…</p><p><a href="../">Abrir la app</a> · <a href="../riego/">Abrir la app de riego</a></p></div>
 <script>(async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(self.caches){for(const k of await caches.keys())await caches.delete(k)}document.getElementById('m').textContent='Listo. Tus datos no se han tocado. Abre la app:'}catch(e){document.getElementById('m').textContent='No se ha podido reparar: '+e}})()</script></body></html>''')
+if not VARI:
+    _r=(out/'arreglar'/'index.html').read_text().replace('href="../"','href="./"').replace('href="../riego/"','href="./riego/"')
+    (out/'reparar.html').write_text(_r)
 (out/'_headers').write_text("/sw.js\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n")
 import shutil
 shutil.copy('libs/pdf-lib.min.js', out/'pdf-lib.min.js')
