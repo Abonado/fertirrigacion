@@ -8,6 +8,8 @@ RAIZ = os.path.abspath('netlify/abonado'); BLOQ = '/tmp/t192-bloqueo'; PUERTO = 
 class H(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if os.path.exists(BLOQ): time.sleep(40); return
+        if self.path.split('?')[0].endswith('/index.html'):   # como Cloudflare Pages
+            self.send_response(308); self.send_header('Location', self.path.split('?')[0][:-10] or '/'); self.end_headers(); return
         return super().do_GET()
     def log_message(self, *a): pass
 class S(socketserver.ThreadingMixIn, http.server.HTTPServer): daemon_threads = True; allow_reuse_address = True
