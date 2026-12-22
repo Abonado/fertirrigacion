@@ -257,12 +257,22 @@ async function chatGemini(chat,contexto,blob){let I;try{I=await iaInit()}catch(e
   let ult=null;for(const m of IA_MODELOS){try{const model=I.AI.getGenerativeModel(I.ai,{model:m,systemInstruction:SISTEMA_CHAT+(contexto?'\n\nDatos de la finca de quien pregunta (úsalos solo si vienen al caso):\n'+contexto:''),generationConfig:{temperature:0.4}});
       const r=await model.generateContent({contents});return r.response.text()}catch(e){console.error('Chat',m,e);ult=iaCode(e);if(ult!=='ia_modelo')throw{code:ult}}}
   throw{code:ult||'ia_error'}}
-N.ia={nombre:()=>{if(!iaUrl())return 'Gemini';iaSondear();return iaProv()||'la IA del servidor'},async chat(chat,contexto,blob){if(!navigator.onLine)throw{code:'red'};chat=chat.slice(-20);return iaUrl()?chatClaude(chat,contexto,blob):chatGemini(chat,contexto,blob)},async json(prompt,blobs,opts){if(!navigator.onLine)throw{code:'red'};if(iaUrl())return iaClaude(prompt,blobs,opts);let I;try{I=await iaInit()}catch(e){console.error(e);throw{code:'red'}}
+/* Gemini por su cuenta (respaldo si el servidor no contesta: bloqueos de Cloudflare en los partidos, sin saldo, saturado) */
+async function geminiJson(prompt,blobs){let I;try{I=await iaInit()}catch(e){console.error(e);throw{code:'red'}}
   const parts=[prompt];for(const b of blobs||[])parts.push({inlineData:{data:await aB64(b),mimeType:b.type||'image/jpeg'}});
   let ult=null;for(const m of IA_MODELOS){try{const model=I.AI.getGenerativeModel(I.ai,{model:m,generationConfig:{responseMimeType:'application/json',temperature:0.3}});
-      const r=await model.generateContent(parts);return r.response.text()}
+      const r=await model.generateContent(parts);N.ia.ultimo='Gemini';return r.response.text()}
     catch(e){console.error('IA',m,e);ult=iaCode(e);if(ult!=='ia_modelo')throw{code:ult}}}
-  throw{code:ult||'ia_error'}}};
+  throw{code:ult||'ia_error'}}
+/* Fallos del servidor en los que sí merece la pena probar con Gemini (no los de permisos o sesión: esos tiene que verlos la persona) */
+const IA_RESPALDO=['red','ia_tiempo','ia_ocupada','ia_creditos','ia_cuota','ia_error','ia_clave','ia_origen'];
+async function conRespaldo(serv,gem){try{return await serv()}catch(e){const c=e&&e.code;if(!IA_RESPALDO.includes(c))throw e;console.warn('IA servidor falló ('+c+'): pruebo con Gemini');
+    try{const t=await gem();N.ia.respaldo=true;return t}catch(e2){console.error('Respaldo Gemini',e2);throw e}}}
+N.ia={nombre:()=>{if(!iaUrl())return 'Gemini';iaSondear();return iaProv()||'la IA del servidor'},respaldo:false,
+  async chat(chat,contexto,blob){if(!navigator.onLine)throw{code:'red'};chat=chat.slice(-20);N.ia.respaldo=false;
+    return iaUrl()?conRespaldo(()=>chatClaude(chat,contexto,blob),()=>chatGemini(chat,contexto,blob)):chatGemini(chat,contexto,blob)},
+  async json(prompt,blobs,opts){if(!navigator.onLine)throw{code:'red'};N.ia.respaldo=false;
+    if(iaUrl())return conRespaldo(()=>iaClaude(prompt,blobs,opts),()=>geminiJson(prompt,blobs));return geminiJson(prompt,blobs)}};
 
 window.addEventListener('online',()=>{if(!N.user)return;if(N.user.admin)cargarAcc();else refrescarAcceso()});
 /* Si el administrador cambia el nombre, se actualiza al volver a la app */

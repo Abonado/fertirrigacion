@@ -578,6 +578,15 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .splash .frase small{display:block;margin-top:6px;font:600 11px var(--f-body);letter-spacing:.12em;color:var(--muted)}
 .splash .entrar{width:100%;font:700 22px var(--f-display);letter-spacing:.06em;padding:16px;border-radius:12px}
 .dgp{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:5px}
+.drthumbs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.drthumbs .thumb{width:64px;height:64px;cursor:default}
+.drt-ok{outline:3px solid var(--ok);outline-offset:-3px}.drt-warn{outline:3px solid var(--warn);outline-offset:-3px}.drt-bad{outline:3px solid var(--bad);outline-offset:-3px}
+.drbar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0;width:100%}.drbar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.drgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:10px}
+.drf{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface,#fff);min-width:0}
+.drf-ok{border-left-color:var(--ok)}.drf-warn{border-left-color:var(--warn)}.drf-bad{border-left-color:var(--bad)}
+.drimg{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--surface-2)}.drf .adjs{padding:8px 8px 0}
+.drfb{padding:10px;display:grid;gap:6px}.drfb p{margin:0}.drfb .h{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.drh{border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}.drh b::first-letter{text-transform:uppercase}.drfb>.mini{justify-self:start}
 .dgp .h{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .dgp p,.dgres{margin:0;font-size:14px;line-height:1.5}
 .dgres{font-size:15px}
@@ -1143,7 +1152,7 @@ function kgDia(cab){const o={};for(const b of bidonesDe(cab)){const L=litros(b,c
 function dosisPrincipales(cab){const out={};for(const b of bidonesDe(cab)){const x=b.productos.find(p=>p.p===b.principal);if(!x||!x.dosis)continue;out[b.id]={real:dosisReal(b,x,cab),des:x.dosis}}return out}
 
 /* ---------- Vistas ---------- */
-const TABS=[['hoy','Hoy'],['mas','Más'],['choy','Hoy'],['cmas','Más'],['ccamp','Campaña'],['notas','Mis notas'],['cnotas','Mis notas'],['cuentas','Cuentas del día'],['cmbid','CM de bidones'],['drenaje','Drenaje'],['rellenar','Rellenar depósito'],['receta','Receta'],['aforo','Cálculo del aforo'],['instal','Mapa de la finca'],['planriego','Planos de riego'],['diseno','Diseño a mano'],['estres','Clima y estrés'],['plagas','Trampas y revisión'],['trampas','Trampas QR'],['riesgo','Riesgo'],['solucion','Solución nutritiva'],['parte','Parte diario'],['partes','Partes recibidos'],['global','Datos totales'],['ubic','Fichar y ubicación'],['cubic','Fichar y ubicación'],['mapa','Mapa de naves'],['vivo','Finca en vivo'],['cvivo','Finca en vivo'],['tareas','Tareas'],['almacen','Almacén'],['material','Material'],['montaje','Montaje con IA'],['cultivo','Crecimiento'],['historial','Historial'],['graficas','Gráficas'],['informe','Informe'],['cuaderno','Cuaderno de explotación'],['diagnostico','Diagnóstico por foto'],['chatia','Asistente IA'],['mensajes','Mensajes'],['consultas','Consultas al técnico'],['casist','Asistencia'],['cincid','Incidencias'],['ctareas','Tareas'],['otrat','Tratamientos'],['mant','Mantenimiento'],['cotrat','Tratamientos'],['corend','Rendimiento'],['coparte','Parte del día'],['cmensajes','Mensajes'],['ctiempo','Tiempo'],['cajustes','Ajustes'],['cogente','Collas y gente'],['qrtaller','Entrada al taller'],['cqrtaller','Entrada al taller'],['tiempo','Tiempo'],['climanv','Clima de las naves'],['m3mes','M³ del mes'],['ajriego','Ajuste del riego'],['calcriego','Calculadora de riego'],['ucprueba','Probar uCrop'],['satelite','Satélite'],['ajustes','Ajustes'],['estructura','Fincas y cabezales'],['catalogo','Catálogo'],['taller','Taller de sensores'],['robolab','RoboLab XXI'],['aparatos','Mis aparatos'],['cajon','Cajón y compra']];
+const TABS=[['hoy','Hoy'],['mas','Más'],['choy','Hoy'],['cmas','Más'],['ccamp','Campaña'],['notas','Mis notas'],['cnotas','Mis notas'],['cuentas','Cuentas del día'],['cmbid','CM de bidones'],['drenaje','Drenaje'],['rellenar','Rellenar depósito'],['receta','Receta'],['aforo','Cálculo del aforo'],['instal','Mapa de la finca'],['planriego','Planos de riego'],['diseno','Diseño a mano'],['estres','Clima y estrés'],['plagas','Trampas y revisión'],['trampas','Trampas QR'],['riesgo','Riesgo'],['solucion','Solución nutritiva'],['parte','Parte diario'],['partes','Partes recibidos'],['global','Datos totales'],['ubic','Fichar y ubicación'],['cubic','Fichar y ubicación'],['mapa','Mapa de naves'],['vivo','Finca en vivo'],['cvivo','Finca en vivo'],['tareas','Tareas'],['almacen','Almacén'],['material','Material'],['montaje','Montaje con IA'],['cultivo','Crecimiento'],['historial','Historial'],['graficas','Gráficas'],['informe','Informe'],['cuaderno','Cuaderno de explotación'],['diagnostico','Diagnóstico por foto'],['dron','Inspección con dron'],['chatia','Asistente IA'],['mensajes','Mensajes'],['consultas','Consultas al técnico'],['casist','Asistencia'],['cincid','Incidencias'],['ctareas','Tareas'],['otrat','Tratamientos'],['mant','Mantenimiento'],['cotrat','Tratamientos'],['corend','Rendimiento'],['coparte','Parte del día'],['cmensajes','Mensajes'],['ctiempo','Tiempo'],['cajustes','Ajustes'],['cogente','Collas y gente'],['qrtaller','Entrada al taller'],['cqrtaller','Entrada al taller'],['tiempo','Tiempo'],['climanv','Clima de las naves'],['m3mes','M³ del mes'],['ajriego','Ajuste del riego'],['calcriego','Calculadora de riego'],['ucprueba','Probar uCrop'],['satelite','Satélite'],['ajustes','Ajustes'],['estructura','Fincas y cabezales'],['catalogo','Catálogo'],['taller','Taller de sensores'],['robolab','RoboLab XXI'],['aparatos','Mis aparatos'],['cajon','Cajón y compra']];
 /* ---------- Fincas ---------- */
 /* Qué fincas ve cada persona (lo decide el administrador en Ajustes) */
 /* …y qué zonas (cabezales) de cada finca: si de una finca no tiene ninguna elegida, ve todas las de esa finca */
@@ -1290,7 +1299,7 @@ window.addEventListener('popstate',()=>{try{if(volver())navGuarda()}catch(e){con
 /* Menú en 5 apartados */
 const IC_HOY='<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',IC_MAS='<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>';
 const GRUPOS_RIEGO=[{id:'hoy',n:'Hoy',tabs:['hoy'],ic:IC_HOY},{id:'riego',n:'Riego',tabs:['cuentas','cmbid','drenaje','ajriego','calcriego','ucprueba','rellenar','receta','aforo','instal','planriego','diseno','mapa','vivo','estres','solucion','parte','partes','global'],ic:'<path d="M12 3c3 4 6 7.2 6 10.5A6 6 0 0 1 6 13.5C6 10.2 9 7 12 3z"/>'},
-  {id:'plagas',n:'Plagas',tabs:['riesgo','plagas','trampas','diagnostico','otrat'],ic:'<ellipse cx="12" cy="13.5" rx="4.2" ry="5.5"/><path d="M12 8V19M9.5 5.5 11 8M14.5 5.5 13 8M7.8 11 4 9.5M7.8 14.5H3.5M8.3 17.5 5 20M16.2 11 20 9.5M16.2 14.5h4.3M15.7 17.5 19 20"/>'},
+  {id:'plagas',n:'Plagas',tabs:['riesgo','plagas','trampas','diagnostico','dron','otrat'],ic:'<ellipse cx="12" cy="13.5" rx="4.2" ry="5.5"/><path d="M12 8V19M9.5 5.5 11 8M14.5 5.5 13 8M7.8 11 4 9.5M7.8 14.5H3.5M8.3 17.5 5 20M16.2 11 20 9.5M16.2 14.5h4.3M15.7 17.5 19 20"/>'},
   {id:'equipo',n:'Equipo',tabs:['tareas','mant','mensajes','consultas','ubic','qrtaller'],ic:'<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M15.5 14.4c2.6-.3 4.6 1.3 5 4.1"/>'},
   {id:'almacen',n:'Almacén',tabs:['almacen','material','montaje'],ic:'<path d="M3.5 8.5 12 4l8.5 4.5V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M8 20v-6h8v6M8 17h8"/>'},
   {id:'datos',n:'Datos',tabs:['m3mes','climanv','cultivo','historial','graficas','informe','cuaderno','chatia','tiempo','satelite'],ic:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'},
@@ -2454,7 +2463,7 @@ const HOY_T=[['cuentas','Cuentas del día','<path d="M5 4h14v16H5z"/><path d="M8
   ['parte','Parte diario','<path d="M6.5 3.5h8l3.5 3.5v13.5h-11.5z"/><path d="M9.5 12l2 2 3.5-4"/>'],['mapa','Mapa de la finca','<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>'],['climanv','Clima de las naves','<path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0z"/>'],
   ['receta','Receta','<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>'],['tareas','Tareas','<path d="M4 6h3M4 12h3M4 18h3"/><path d="M10 6h10M10 12h10M10 18h10"/>'],['otrat','Tratamientos','<path d="M9 3h6M10 3v4l-4 6v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7l-4-6V3"/><path d="M6 14h12"/>'],['almacen','Almacén','<path d="M3.5 8.5 12 4l8.5 4.5V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M8 20v-6h8v6"/>'],['informe','Informe del mes','<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'],
   ['global','Datos totales','<path d="M4 19h16"/><path d="M6 16l4-5 3 3 5-7"/><circle cx="18" cy="7" r="1.5"/>'],['taller','Taller','<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/>']];
-const HOY_IC={trampas:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2"/>',mant:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.3-.6-.6-2.3z"/>',cmbid:'<path d="M7 3h10v18H7z"/><path d="M7 7h3M7 11h4M7 15h3M7 19h4"/>',calcriego:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2M16 16h0"/>',ajriego:'<circle cx="12" cy="12" r="8"/><path d="M12 12l4-3"/><path d="M12 4v2M20 12h-2M4 12h2"/>',
+const HOY_IC={dron:'<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 11 5.5 7.5M15 11l3.5-3.5M9 13l-3.5 3.5M15 13l3.5 3.5"/><circle cx="5" cy="7" r="2.3"/><circle cx="19" cy="7" r="2.3"/><circle cx="5" cy="17" r="2.3"/><circle cx="19" cy="17" r="2.3"/>',trampas:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2"/>',mant:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.3-.6-.6-2.3z"/>',cmbid:'<path d="M7 3h10v18H7z"/><path d="M7 7h3M7 11h4M7 15h3M7 19h4"/>',calcriego:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M16 12h0M8 16h2M12 16h2M16 16h0"/>',ajriego:'<circle cx="12" cy="12" r="8"/><path d="M12 12l4-3"/><path d="M12 4v2M20 12h-2M4 12h2"/>',
   aforo:'<path d="M5 4h14l-2 6H7z"/><path d="M12 10v4"/><path d="M9 20c0-2 1.5-3.5 3-6 1.5 2.5 3 4 3 6a3 3 0 0 1-6 0z"/>',instal:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
   solucion:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="9" r="2.4"/><circle cx="11" cy="16" r="3.4"/>',partes:'<path d="M4 7h16v12H4z"/><path d="M4 7l8 6 8-6"/>',
   mensajes:'<path d="M4 5h16v11H9l-5 4z"/>',ubic:'<path d="M12 21s-6-6-6-11a6 6 0 1 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',material:'<path d="M4 8l8-4 8 4-8 4z"/><path d="M4 8v8l8 4 8-4V8M12 12v8"/>',
@@ -6664,6 +6673,7 @@ function vDiagnostico(){const g=st.dg,cab=g.cab??st.cab;
     <div class="field"><label for="dg_sint">${rg?'Qué ves':'Qué le notas'}</label><textarea id="dg_sint" data-dg="sint" rows="3" placeholder="${rg?'Ej.: en el sector 2 hay goteros que no echan agua y otros con costra blanca':'Ej.: hojas de abajo amarillas entre los nervios desde hace una semana'}">${esc(g.sint)}</textarea></div>
     ${g.fotos.length?`<div class="adjs">${g.fotos.map((f,i)=>`<span class="adjwrap"><span class="thumb"><img alt="Foto ${i+1}" src="${f.url}"></span><button class="rm" data-rmfoto="${i}" aria-label="Quitar foto ${i+1}">×</button></span>`).join('')}</div>`:''}
     <label class="chk"><input type="checkbox" id="dg_datos" data-dg="datos" ${g.datos?'checked':''}> Incluir los datos de ${rg?'riego y drenaje por sector':'fertirrigación'} del ${fFecha(st.fecha)}</label>
+    ${rg?'':'<div class="note">¿Muchas fotos desde el aire? Usa <button class="btn sm" type="button" data-drir>Inspección con dron</button></div>'}
     <div class="row">${fotosOk?`<label class="btn" for="dg_foto">Añadir foto</label><input type="file" id="dg_foto" data-dg="file" accept="image/*" multiple hidden>`:''}
       ${g.busy?`<button class="btn" data-act="dg-stop">Parar</button>`:`<button class="btn pri" data-act="dg-run">Analizar con IA</button>`}</div></section>`;
   if(g.busy)h+=`<section class="card"><div class="dgwait"><b>Analizando…</b><span class="note">Puede tardar hasta un minuto.</span></div></section>`;
@@ -6680,6 +6690,142 @@ function onDgInput(e){const t=e.target,k=t.dataset.dg;if(!k)return;const g=st.dg
   if(k==='file'){if(e.type==='change'&&t.files.length){const fs=[...t.files];t.value='';dgAddFotos(fs)}return}
   if(k==='datos')g.datos=t.checked;else if(k==='cab')g.cab=t.value;else g[k]=t.value}
 $('#main').addEventListener('input',onDgInput);$('#main').addEventListener('change',onDgInput);
+
+/* ---------- Inspección con dron: muchas fotos de una zona, cada una troceada para ver el detalle, la IA analiza foto a foto y hace el informe de la zona ---------- */
+const DR_MAX=30,DR_LADO=1568,DR_TROZO=2600;
+const DR_CUB=[['aire','Aire libre (se ve el cultivo)'],['inv','Invernadero (se ve el plástico)']];
+const DR_EST={bien:['ok','Bien'],vigilar:['warn','Vigilar'],problema:['bad','Problema']};
+const drSt=()=>st.dr||(st.dr={fotos:[],cab:null,zona:'',cultivo:'',cub:'aire',alt:'',nota:'',busy:false,prog:null,res:null,err:null,ctl:null,solo:false,lista:null,confirm:null,resId:null});
+/* Coordenadas GPS de la foto (EXIF), si el dron las guarda: así cada foto sabe dónde se hizo */
+async function drGps(file){try{const buf=await file.slice(0,262144).arrayBuffer(),v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;let o=2;
+    while(o+4<v.byteLength){const m=v.getUint16(o),len=v.getUint16(o+2);if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949,u16=p=>v.getUint16(p,le),u32=p=>v.getUint32(p,le);
+        const ifd=(p,tag)=>{const n=u16(p);for(let i=0;i<n;i++){const e=p+2+i*12;if(u16(e)===tag)return e}return null};
+        const g=ifd(t+u32(t+4),0x8825);if(g==null)return null;const gp=t+u32(g+8);
+        const rat=e=>{if(e==null)return null;const off=t+u32(e+8),r=k=>u32(off+k*8)/(u32(off+k*8+4)||1);return r(0)+r(1)/60+r(2)/3600};
+        const ref=e=>e==null?'':String.fromCharCode(v.getUint8(e+8));
+        let lat=rat(ifd(gp,2)),lon=rat(ifd(gp,4));if(lat==null||lon==null||(!lat&&!lon))return null;if(ref(ifd(gp,1))==='S')lat=-lat;if(ref(ifd(gp,3))==='W')lon=-lon;
+        return{lat:+lat.toFixed(6),lon:+lon.toFixed(6)}}
+      if((m&0xFF00)!==0xFF00||m===0xFFDA)break;o+=2+len}}catch(e){}return null}
+const drImg=file=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});
+function drRecorte(img,x,y,w,h,lado,q){const s=Math.min(1,lado/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+  c.getContext('2d').drawImage(img,x,y,w,h,0,0,c.width,c.height);return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('img')),'image/jpeg',q||0.85))}
+/* La foto entera + (si es grande) sus dos mitades con un poco de solape: la IA ve el conjunto y el detalle sin pasar de 3 imágenes por consulta */
+async function drPrepara(file){const img=await drImg(file);try{const W=img.naturalWidth,H=img.naturalHeight,ov=await drRecorte(img,0,0,W,H,DR_LADO);const trozos=[];
+    if(Math.max(W,H)>=DR_TROZO){const sol=0.06;if(W>=H){const w=Math.round(W*(0.5+sol));trozos.push(await drRecorte(img,0,0,w,H,DR_LADO),await drRecorte(img,W-w,0,w,H,DR_LADO))}
+      else{const h=Math.round(H*(0.5+sol));trozos.push(await drRecorte(img,0,0,W,h,DR_LADO),await drRecorte(img,0,H-h,W,h,DR_LADO))}}
+    return{ov,trozos,W,H,apaisada:W>=H}}finally{URL.revokeObjectURL(img.src)}}
+async function drAdd(files){const D=drSt();let fuera=0;for(const f of files){if(!/^image\//.test(f.type||'image/jpeg')){fuera++;continue}if(D.fotos.length>=DR_MAX){toast('Máximo '+DR_MAX+' fotos por inspección');break}
+    let th=null;try{const img=await drImg(f);try{th=await drRecorte(img,0,0,img.naturalWidth,img.naturalHeight,360,0.7)}finally{URL.revokeObjectURL(img.src)}}catch(e){fuera++;continue}
+    D.fotos.push({file:f,nombre:f.name||('foto-'+(D.fotos.length+1)+'.jpg'),thumb:th,url:URL.createObjectURL(th),gps:await drGps(f),res:null,err:null});renderMain()}
+  if(fuera)toast(fuera===1?'Una foto no se pudo abrir':fuera+' fotos no se pudieron abrir');D.res=null;renderMain()}
+function drPrompt(D,trozos,apaisada){const inv=D.cub==='inv';
+  return `Eres un técnico agrónomo del sureste de España que revisa fotos aéreas de dron de una finca${D.cultivo?` de ${D.cultivo}`:''}.
+Te paso ${trozos?`3 imágenes de la MISMA foto: la 1 es la foto entera y la 2 y la 3 son sus dos mitades (${apaisada?'izquierda y derecha':'de arriba y de abajo'}) a más resolución para ver el detalle`:'una foto'}.
+Zona: ${D.zona||'sin indicar'}${D.cab?` · cabezal ${cabNombre(D.cab)}`:''}. ${inv?'Es una zona de INVERNADEROS: desde arriba se ve sobre todo la cubierta de plástico, no las plantas.':'Cultivo al aire libre: se ve el cultivo desde arriba.'}${D.alt?` Altura de vuelo aproximada: ${D.alt} m.`:''}${D.nota.trim()?`\nLo que nos preocupa: ${D.nota.trim()}`:''}
+Busca, según lo que se vea: ${inv?'plásticos rotos, rajados, sueltos o sucios, ventanas abiertas o rotas, charcos o agua estancada entre naves, canalones atascados, daños de viento o de granizo, malas hierbas y suciedad alrededor, y cualquier cosa rara':'zonas con menos vigor o de otro color (amarilleo, clorosis, plantas secas), marras o huecos sin plantas, charcos, encharcamiento o fugas de riego, zonas secas que apunten a goteros atascados, malas hierbas, daños de viento o de granizo, posibles focos de plaga o enfermedad (solo como sospecha), y cualquier cosa rara'}.
+Reglas:
+- Sé prudente: desde el aire muchas cosas no se pueden confirmar. Si no estás seguro, dilo y di cómo comprobarlo a pie.
+- No inventes: si la foto está movida, quemada o no deja ver, pon calidad mala y explica por qué.
+- Si todo se ve normal, estado bien y hallazgos vacío.
+- Para "donde" usa la posición en la foto entera (arriba izquierda, centro, abajo derecha…) y, si ayuda, cerca de qué (camino, final de las líneas, esquina de la nave…).
+- Plagas y enfermedades: nunca indiques productos ni dosis de fitosanitarios; di que lo confirme y lo prescriba el técnico.
+- Español de España, frases cortas para alguien de campo; cada texto como mucho 2 frases, sin saltos de línea ni comillas dobles dentro.
+Responde solo con un objeto JSON con esta forma exacta, sin nada antes ni después:
+{"vista":"cultivo|cubierta de invernadero|suelo sin cultivo|mezcla|otro","calidad":"buena|regular|mala","estado":"bien|vigilar|problema","resumen":"1-2 frases","hallazgos":[{"tipo":"vigor bajo|amarilleo|marras|charco o fuga|zona seca|malas hierbas|plástico roto|daño de viento o granizo|posible plaga o enfermedad|otro","donde":"posición en la foto","gravedad":"baja|media|alta","detalle":"lo que se ve","comprobar":"qué mirar a pie"}]}`}
+function drPromptInforme(D){const L=D.fotos.map((p,i)=>{if(!p.res)return `Foto ${i+1}: sin analizar${p.err?' ('+p.err+')':''}`;const r=p.res;
+    return `Foto ${i+1}${p.gps?` (${p.gps.lat}, ${p.gps.lon})`:''}: estado ${r.estado||'?'}, calidad ${r.calidad||'?'}. ${r.resumen||''}${(r.hallazgos||[]).map(h=>`\n  - ${h.tipo} (${h.gravedad||'?'}) en ${h.donde||'?'}: ${h.detalle||''}`).join('')}`}).join('\n');
+  return `Eres un técnico agrónomo del sureste de España. Un dron ha hecho ${D.fotos.length} fotos de la zona «${D.zona||'sin nombre'}»${D.cab?` (cabezal ${cabNombre(D.cab)})`:''}${D.cultivo?`, cultivo ${D.cultivo}`:''}, ${D.cub==='inv'?'zona de invernaderos (desde arriba se ve la cubierta)':'al aire libre'}. Este es el análisis de cada foto:
+${L}
+
+Haz el informe de la zona para el encargado: junta lo que se repite, ordena por urgencia y di qué hacer. Sé prudente y no inventes nada que no esté arriba. Fitosanitarios: nunca productos ni dosis, eso lo prescribe el técnico. Español de España, frases cortas, sin saltos de línea ni comillas dobles dentro de los textos.
+Responde solo con un objeto JSON con esta forma exacta:
+{"estado":"bien|vigilar|problema","resumen":"2-3 frases","prioridades":[{"que":"problema","fotos":"números de foto, p. ej. 3, 7","urgencia":"baja|media|alta","accion":"qué hacer"}],"siguiente":"qué fotografiar o revisar en la próxima inspección, o cadena vacía"}`}
+async function drIa(prompt,blobs,signal){const modo=iaModo();if(!modo)throw{code:'sin_ia'};
+  if(modo==='claude'){if(blobs.length&&!smImgs)throw{code:'sin_fotos'};return await SM.json(prompt,{signal,modelTier:'default',cache:false,...(blobs.length?{images:blobs}:{})})}
+  if(modo==='gemini'){const t=await NUBE.ia.json(prompt,blobs);if(signal.aborted)throw{code:'cancelled'};const o=jsonSuelto(t);if(!o)throw{code:'invalid_json'};return o}
+  return await iaServidor(prompt,blobs,signal)}
+const DR_PARAR=['pin','ia_sesion','ia_sinacceso','ia_creditos','ia_clave','sin_ia','sin_fotos','cancelled'];
+async function drRun(){const D=drSt();if(D.busy)return;if(!D.fotos.length){toast('Añade las fotos del dron');return}if(!iaModo()){toast('Conecta la IA primero');return}
+  D.busy=true;D.err=null;D.res=null;D.resId=null;D.ctl=new AbortController();const sig=D.ctl.signal;const pend=D.fotos.filter(p=>!p.res);D.prog={i:0,n:pend.length};renderMain();
+  try{for(const p of pend){if(sig.aborted)throw{code:'cancelled'};D.prog.i++;renderMain();
+      try{const P=await drPrepara(p.file);const r=await drIa(drPrompt(D,P.trozos.length>0,P.apaisada),[P.ov,...P.trozos],sig);
+        if(!r||typeof r!=='object'||!r.estado)throw{code:'invalid_json'};if(!Array.isArray(r.hallazgos))r.hallazgos=[];p.res=r;p.err=null;p._ov=P.ov}
+      catch(e){if(e&&DR_PARAR.includes(e.code))throw e;p.err=dgErr(e)}}
+    const ok=D.fotos.filter(p=>p.res);if(!ok.length)throw{code:'nada'};
+    D.prog={i:D.prog.n,n:D.prog.n,informe:true};renderMain();
+    let inf=null;if(ok.length===1){const r=ok[0].res;inf={estado:r.estado,resumen:r.resumen,prioridades:(r.hallazgos||[]).map(h=>({que:h.tipo,fotos:String(D.fotos.indexOf(ok[0])+1),urgencia:h.gravedad,accion:h.comprobar})),siguiente:''}}
+    else{try{inf=await drIa(drPromptInforme(D),[],sig)}catch(e){if(e&&e.code==='cancelled')throw e}
+      if(!inf||!inf.estado){const peor=ok.some(p=>p.res.estado==='problema')?'problema':ok.some(p=>p.res.estado==='vigilar')?'vigilar':'bien';inf={estado:peor,resumen:'No se pudo hacer el resumen de la zona: mira el resultado de cada foto.',prioridades:[],siguiente:''}}}
+    if(!Array.isArray(inf.prioridades))inf.prioridades=[];D.res=inf;await drGuarda()}
+  catch(e){if(e&&e.code==='nada')D.err='No se pudo analizar ninguna foto. '+(D.fotos.find(p=>p.err)||{}).err;else if(!e||e.code!=='cancelled')D.err=dgErr(e);else if(D.fotos.some(p=>p.res))D.err='Parado: las fotos ya analizadas se quedan; pulsa Analizar para seguir con las demás.'}
+  D.busy=false;D.ctl=null;D.prog=null;renderMain()}
+/* Se guarda el informe y, de las fotos con algo que vigilar, una copia reducida (hasta 10) para verlas luego en el historial */
+async function drGuarda(){const D=drSt(),fotos=[];let n=0;
+  for(let i=0;i<D.fotos.length;i++){const p=D.fotos[i];let adj=null;
+    if(p.res&&p.res.estado!=='bien'&&n<10&&Adj.can()){try{const img=await drImg(p._ov||p.file);let b;try{b=await drRecorte(img,0,0,img.naturalWidth,img.naturalHeight,1024,0.8)}finally{URL.revokeObjectURL(img.src)}adj=await Adj.put(new File([b],`dron-${i+1}.jpg`,{type:'image/jpeg'}));n++}catch(e){}}
+    fotos.push({n:i+1,nombre:p.nombre,gps:p.gps||null,res:p.res||null,err:p.err||null,adj})}
+  const d={ts:new Date().toISOString(),fecha:hoy(),cab:D.cab??st.cab,zona:D.zona.trim(),cultivo:D.cultivo.trim(),cub:D.cub,alt:D.alt,nota:D.nota.trim(),fotos,informe:D.res,autor:autorActual()};
+  try{const id=await Store.addCol('inspecciones',d);D.resId=id;if(D.lista)D.lista.unshift({...d,id})}catch(e){toast('La inspección no se pudo guardar en el historial')}}
+async function drCarga(){const D=drSt();try{D.lista=await Store.listCol('inspecciones',50)}catch(e){D.lista=[]}if(st.tab==='dron')renderMain()}
+function drMapa(g){return g?`<a class="mini" href="https://www.google.com/maps?q=${g.lat},${g.lon}" target="_blank" rel="noopener">📍 ${g.lat.toFixed(5)}, ${g.lon.toFixed(5)}</a>`:''}
+function drFotoHTML(p,i,img){const r=p.res,e=r?DR_EST[r.estado]||['nd',r.estado]:null;
+  return `<div class="drf ${e?'drf-'+e[0]:''}">${img||''}<div class="drfb"><div class="h"><b>Foto ${i+1}</b>${e?`<span class="pill ${e[0]}">${esc(e[1])}</span>`:p.err?'<span class="pill bad">Error</span>':'<span class="pill nd">Sin analizar</span>'}${r&&r.calidad&&r.calidad!=='buena'?`<span class="pill nd">Calidad ${esc(r.calidad)}</span>`:''}</div>
+    ${drMapa(p.gps)}${r&&r.resumen?`<p>${esc(r.resumen)}</p>`:''}${p.err&&!r?`<p class="note">${esc(p.err)}</p>`:''}
+    ${r&&r.hallazgos&&r.hallazgos.length?r.hallazgos.map(h=>`<div class="drh"><b>${esc(h.tipo||'')}</b>${h.gravedad?` <span class="pill ${URG[h.gravedad]||'nd'}">${esc(h.gravedad)}</span>`:''}${h.donde?`<div class="mini">${esc(h.donde)}</div>`:''}${h.detalle?`<div>${esc(h.detalle)}</div>`:''}${h.comprobar?`<div class="mini"><b>Comprobar:</b> ${esc(h.comprobar)}</div>`:''}</div>`).join(''):''}</div></div>`}
+function drInformeHTML(inf,id){const e=DR_EST[inf.estado]||['nd',inf.estado||''];
+  return `<div class="tank-h"><div><h3>Informe de la zona</h3><div class="sub">Orientativo: confírmalo a pie y con tu técnico</div></div><span class="pill ${e[0]}">${esc(e[1])}</span></div>
+    ${inf.resumen?`<p class="dgres">${esc(inf.resumen)}</p>`:''}
+    ${inf.prioridades&&inf.prioridades.length?inf.prioridades.map((x,i)=>`<div class="dgp"><div class="h"><b>${i+1}. ${esc(x.que||'')}</b>${x.urgencia?`<span class="pill ${URG[x.urgencia]||'nd'}">Urgencia ${esc(x.urgencia)}</span>`:''}${x.fotos?`<span class="pill nd">Fotos ${esc(x.fotos)}</span>`:''}</div>${x.accion?`<p><b>Qué hacer:</b> ${esc(x.accion)}</p>`:''}</div>`).join(''):''}
+    ${inf.siguiente?`<p class="note"><b>Próxima vez:</b> ${esc(inf.siguiente)}</p>`:''}
+    ${id?`<div class="row"><button class="btn" data-dract="msg" data-id="${esc(id)}">Enviar a Mensajes</button></div>`:''}`}
+async function drMsg(id){const D=drSt(),d=(D.lista||[]).find(x=>x.id===id);if(!d||!d.informe)return;const inf=d.informe;
+  const txt=`Inspección con dron${d.zona?' · '+d.zona:''} (${d.fotos.length} fotos): ${inf.resumen||''}${inf.prioridades&&inf.prioridades.length?'\nPrioridades: '+inf.prioridades.map(x=>x.que+(x.fotos?' (fotos '+x.fotos+')':'')).join(', '):''}`;
+  const adjs=d.fotos.map(f=>f.adj).filter(Boolean).slice(0,4);
+  const m={ts:new Date().toISOString(),fecha:hoy(),autor:autorActual(),...autorEmail(),cab:d.cab||'',txt,resuelto:false,adjuntos:adjs};
+  try{const mid=await Store.addMsg(m);if(st.msgs)st.msgs.unshift({...m,id:mid});pushEnviar(quienVeCab(m.cab),'Mensaje de '+(m.autor||'alguien')+(m.cab?' · '+cabNombre(m.cab):''),txt,'msg-'+mid,'mensajes');toast('Enviado a Mensajes')}catch(e){toast(errMsg(e))}}
+async function drBorra(id){const D=drSt(),d=(D.lista||[]).find(x=>x.id===id);try{await Store.delCol('inspecciones',id);for(const f of (d&&d.fotos)||[])if(f.adj)await Adj.del(f.adj);D.lista=D.lista.filter(x=>x.id!==id);D.confirm=null;renderMain();toast('Inspección borrada')}catch(e){toast(errMsg(e))}}
+function vDron(){const D=drSt(),cab=D.cab??st.cab;if(!smReady)return '<div class="card"><div class="note">Preparando la IA…</div></div>';
+  const modo=iaModo();if(D.lista===null){D.lista=[];drCarga()}
+  if(!modo)return `<section class="card"><div><h3>Inspección con dron</h3><div class="sub">Hace falta la IA</div></div>${window.claude?'<div class="note">La IA no está disponible ahora mismo en esta página.</div>':iaForm()}</section>`;
+  const conGps=D.fotos.filter(p=>p.gps).length,hechas=D.fotos.filter(p=>p.res).length;
+  let h=`<section class="card"><div><h3>Inspección con dron</h3><div class="sub">Sube las fotos de una zona (hasta ${DR_MAX}). La app trocea cada foto para que la IA vea el detalle y te da el informe de la zona.</div></div>
+    <div class="frm"><div class="field"><label for="dr_zona">Zona</label><div class="inp"><input class="wide" id="dr_zona" data-dr="zona" value="${esc(D.zona)}" placeholder="Ej.: Parcela 3, naves 1 a 6"></div></div>
+    <div class="field"><label for="dr_cab">Cabezal</label><div class="inp"><select id="dr_cab" data-dr="cab">${cabsFinca().map(c=>`<option value="${c.id}" ${cab===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div></div>
+    <div class="field"><label for="dr_cultivo">Cultivo</label><div class="inp"><input class="wide" id="dr_cultivo" data-dr="cultivo" value="${esc(D.cultivo)}" placeholder="Ej.: tomate, almendro, melón"></div></div>
+    <div class="field"><label for="dr_alt">Altura de vuelo (m)</label><div class="inp"><input id="dr_alt" data-dr="alt" inputmode="numeric" value="${esc(D.alt)}" placeholder="Opcional"></div></div></div>
+    <div class="pick" role="group" aria-label="Qué se ve desde arriba">${DR_CUB.map(([k,t])=>`<button class="chip" data-drcub="${k}" aria-pressed="${D.cub===k}">${t}</button>`).join('')}</div>
+    ${D.cub==='inv'?'<div class="note">En invernadero, desde arriba solo se ve la cubierta: la IA revisa plásticos, ventanas, charcos y alrededores. Para las plantas de dentro usa <b>Diagnóstico por foto</b>.</div>':''}
+    <div class="field"><label for="dr_nota">Qué te preocupa (opcional)</label><textarea id="dr_nota" data-dr="nota" rows="2" placeholder="Ej.: tras el viento de ayer; zona que riega peor">${esc(D.nota)}</textarea></div>
+    ${D.fotos.length?`<div class="sub">${D.fotos.length} foto${D.fotos.length>1?'s':''}${conGps?` · ${conGps} con ubicación GPS`:' · sin ubicación GPS'}${hechas?` · ${hechas} analizada${hechas>1?'s':''}`:''}</div>
+      <div class="drthumbs">${D.fotos.map((p,i)=>`<span class="adjwrap"><span class="thumb ${p.res?'drt-'+((DR_EST[p.res.estado]||['nd'])[0]):''}"><img alt="Foto ${i+1}" src="${p.url}"></span>${D.busy?'':`<button class="rm" data-drrm="${i}" aria-label="Quitar foto ${i+1}">×</button>`}</span>`).join('')}</div>`:''}
+    <div class="row">${D.busy?'':`<label class="btn" for="dr_foto">Añadir fotos</label><input type="file" id="dr_foto" data-dr="file" accept="image/*" multiple hidden>`}
+      ${D.busy?`<button class="btn" data-dract="stop">Parar</button>`:`<button class="btn pri" data-dract="run" ${D.fotos.length?'':'disabled'}>${hechas&&hechas<D.fotos.length?'Seguir analizando':'Analizar con IA'}</button>`}
+      ${!D.busy&&D.fotos.length?`<button class="btn" data-dract="vaciar">Empezar otra</button>`:''}</div></section>`;
+  if(D.busy&&D.prog){const pc=Math.round(100*(D.prog.informe?1:(D.prog.i-1)/Math.max(1,D.prog.n)));h+=`<section class="card"><div class="dgwait"><b>${D.prog.informe?'Haciendo el informe de la zona…':`Analizando foto ${D.prog.i} de ${D.prog.n}…`}</b><div class="drbar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></div><span class="note">Cada foto tarda unos segundos. Puedes parar y seguir luego.</span></div></section>`}
+  if(D.err)h+=`<div class="banner">${esc(D.err)}</div>`;
+  if(D.res)h+=`<section class="card">${drInformeHTML(D.res,D.resId)}</section>`;
+  if(hechas){const L=D.fotos.map((p,i)=>[p,i]).filter(([p])=>!D.solo||(p.res&&p.res.estado!=='bien'));
+    h+=`<section class="card"><div class="tank-h"><div><h3>Foto a foto</h3><div class="sub">${D.fotos.filter(p=>p.res&&p.res.estado!=='bien').length} con algo que vigilar</div></div><label class="chk"><input type="checkbox" data-dr="solo" ${D.solo?'checked':''}> Solo las que tienen algo</label></div>
+      <div class="drgrid">${L.map(([p,i])=>drFotoHTML(p,i,`<img class="drimg" alt="Foto ${i+1}" src="${p.url}">`)).join('')||'<div class="note">Ninguna foto con problemas.</div>'}</div></section>`}
+  const ls=D.lista||[];
+  h+=`<section class="card"><div><h3>Inspecciones anteriores</h3><div class="sub">${ls.length} guardada${ls.length===1?'':'s'}</div></div>`+(ls.length?`<div class="msgs">${ls.map(d=>{const e=d.informe?DR_EST[d.informe.estado]||['nd','']:['nd',''];const fa=(d.fotos||[]).filter(f=>f.res&&f.res.estado!=='bien');
+      return `<div class="msg"><div class="h"><b>${fFecha(d.fecha)}</b><span class="mini">${esc(d.zona||'Sin zona')} · ${esc(cabNombre(d.cab))} · ${(d.fotos||[]).length} fotos</span>${e[1]?`<span class="pill ${e[0]}">${esc(e[1])}</span>`:''}</div>
+      ${d.informe&&d.informe.resumen?`<p>${esc(d.informe.resumen)}</p>`:''}<details class="tv"><summary>Ver informe y fotos</summary>${d.informe?drInformeHTML(d.informe,null):''}
+      ${fa.length?`<div class="drgrid">${fa.map(f=>drFotoHTML(f,f.n-1,f.adj?adjHTML([f.adj],false):'')).join('')}</div>`:'<div class="note">Todas las fotos se veían bien.</div>'}</details>
+      <div class="row">${D.confirm===d.id?`<span class="note">¿Borrar inspección?</span><button class="btn danger" data-dract="del-yes" data-id="${esc(d.id)}">Sí, borrar</button><button class="btn" data-dract="del-no">Cancelar</button>`:`<button class="btn" data-dract="msg" data-id="${esc(d.id)}">Enviar a Mensajes</button><button class="btn" data-dract="del" data-id="${esc(d.id)}">Borrar</button>`}</div></div>`}).join('')}</div>`:`<div class="note">Todavía no hay inspecciones.</div>`)+`</section>`;
+  return h}
+function onDrInput(e){if(st.tab!=='dron')return;const t=e.target,k=t.dataset&&t.dataset.dr;if(!k)return;const D=drSt();
+  if(k==='file'){if(e.type==='change'&&t.files.length){const fs=[...t.files];t.value='';drAdd(fs)}return}
+  if(k==='solo'){D.solo=t.checked;renderMain();return}if(k==='cab')D.cab=t.value;else D[k]=t.value}
+$('#main').addEventListener('input',onDrInput);$('#main').addEventListener('change',onDrInput);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-drir]');if(b){e.preventDefault();st.tab='dron';renderAll();window.scrollTo(0,0)}});
+document.addEventListener('click',e=>{if(st.tab!=='dron'||!e.target.closest)return;const D=drSt();
+  const c=e.target.closest('[data-drcub]');if(c){D.cub=c.dataset.drcub;renderMain();return}
+  const rm=e.target.closest('[data-drrm]');if(rm&&!D.busy){const p=D.fotos.splice(+rm.dataset.drrm,1)[0];if(p)URL.revokeObjectURL(p.url);D.res=null;renderMain();return}
+  const a=e.target.closest('[data-dract]');if(!a)return;const act=a.dataset.dract,id=a.dataset.id;
+  if(act==='run')drRun();else if(act==='stop'){if(D.ctl)D.ctl.abort()}
+  else if(act==='vaciar'){for(const p of D.fotos)URL.revokeObjectURL(p.url);Object.assign(D,{fotos:[],res:null,err:null,resId:null,nota:''});renderMain()}
+  else if(act==='msg')drMsg(id);else if(act==='del'){D.confirm=id;renderMain()}else if(act==='del-no'){D.confirm=null;renderMain()}else if(act==='del-yes')drBorra(id)});
 
 /* ---------- Pantalla de bienvenida ---------- */
 const AGUILAS={lat:37.4063,lon:-1.5829,nombre:'Águilas (Murcia)'};
@@ -7695,7 +7841,7 @@ const mtInput=e=>{if(st.tab!=='mant'||!e.target.dataset)return;const d=e.target.
   else if(d.mtfrec!=null&&e.type==='change'){mtGuarda(m=>{m.tareas=m.tareas.length?m.tareas:mtCfg().tareas;const t=m.tareas.find(x=>x.id===d.mtfrec);if(t)t.frec=v});renderMain()}};
 document.addEventListener('input',mtInput,true);document.addEventListener('change',mtInput,true);
 document.addEventListener('change',async e=>{if(st.tab!=='mant'||!e.target.matches||!e.target.matches('[data-mtfoto]')||!st.mt.av)return;const f=e.target.files&&e.target.files[0];if(!f)return;try{let b=f;try{b=await compressImg(f)}catch(_){}if(Adj.can()){st.mt.av.adj=await Adj.put(b instanceof File?b:new File([b],'averia.jpg',{type:'image/jpeg'}));renderMain()}else toast('No se pueden guardar fotos en este dispositivo')}catch(_){toast('No se ha podido guardar la foto')}});
-const VIEWS={trampas:vTrampas,mant:vMant,ucprueba:vUcPrueba,riesgo:vRiesgo,consultas:vConsultas,qrtaller:vQrTaller,cqrtaller:vQrTaller,ccamp:vCCamp,choy:vCHoy,cmas:vMas,diseno:vDiseno,planriego:vPlanRiego,cajon:vCajon,aparatos:vAparatos,estructura:vEstructura,mapa:vMapa,cultivo:vCultivo,parte:vParte,partes:vPartes,cuentas:vCuentas,tareas:vTareas,material:vMaterial,drenaje:vDrenaje,aforo:vAforo,instal:vInstal,estres:vEstres,plagas:vPlagas,rellenar:vRellenar,receta:vReceta,historial:vHistorial,graficas:vGraficas,mensajes:vMensajes,almacen:vAlmacen,informe:vInforme,tiempo:vTiempo,diagnostico:vDiagnostico,ajustes:vAjustes,coparte:()=>vCollas('parte'),corend:()=>vCollas('rend'),cogente:()=>vCollas('gestion'),casist:()=>vCollas('asis'),cincid:vCIncid,ctareas:vCTareas,otrat:vOtrat,cotrat:vOtrat,cmensajes:vCMensajes,ctiempo:vTiempo,cajustes:vCAjustes,notas:vNotas,cnotas:vNotas,solucion:vSolucion,cuaderno:vCuaderno,satelite:vSatelite,global:vGlobal,ubic:vUbic,cubic:vUbic,chatia:vChat,m3mes:vM3Mes,ajriego:vAjRiego,calcriego:vCalcRiego,cmbid:vCmBid,hoy:vHoy,mas:vMas,climanv:vClimaNaves,vivo:vVivo,cvivo:vVivo,montaje:vMontaje,taller:vTaller,robolab:vRobolab,catalogo:vCatalogo};
+const VIEWS={dron:vDron,trampas:vTrampas,mant:vMant,ucprueba:vUcPrueba,riesgo:vRiesgo,consultas:vConsultas,qrtaller:vQrTaller,cqrtaller:vQrTaller,ccamp:vCCamp,choy:vCHoy,cmas:vMas,diseno:vDiseno,planriego:vPlanRiego,cajon:vCajon,aparatos:vAparatos,estructura:vEstructura,mapa:vMapa,cultivo:vCultivo,parte:vParte,partes:vPartes,cuentas:vCuentas,tareas:vTareas,material:vMaterial,drenaje:vDrenaje,aforo:vAforo,instal:vInstal,estres:vEstres,plagas:vPlagas,rellenar:vRellenar,receta:vReceta,historial:vHistorial,graficas:vGraficas,mensajes:vMensajes,almacen:vAlmacen,informe:vInforme,tiempo:vTiempo,diagnostico:vDiagnostico,ajustes:vAjustes,coparte:()=>vCollas('parte'),corend:()=>vCollas('rend'),cogente:()=>vCollas('gestion'),casist:()=>vCollas('asis'),cincid:vCIncid,ctareas:vCTareas,otrat:vOtrat,cotrat:vOtrat,cmensajes:vCMensajes,ctiempo:vTiempo,cajustes:vCAjustes,notas:vNotas,cnotas:vNotas,solucion:vSolucion,cuaderno:vCuaderno,satelite:vSatelite,global:vGlobal,ubic:vUbic,cubic:vUbic,chatia:vChat,m3mes:vM3Mes,ajriego:vAjRiego,calcriego:vCalcRiego,cmbid:vCmBid,hoy:vHoy,mas:vMas,climanv:vClimaNaves,vivo:vVivo,cvivo:vVivo,montaje:vMontaje,taller:vTaller,robolab:vRobolab,catalogo:vCatalogo};
 for(const k of TL_TABS){const f=VIEWS[k];VIEWS[k]=()=>tlAbierto()?tlAviso()+f()+tlPie():vTlLlave()}
 for(const k of MF_VISTAS)VIEWS[k]=(f=>()=>mfHead()+f())(VIEWS[k]);
 // Plagas tiene su apartado propio en el menú de abajo: arriba, el aviso de plazo de seguridad (no recolectar) si lo hay
