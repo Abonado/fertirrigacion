@@ -586,6 +586,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .drf-ok{border-left-color:var(--ok)}.drf-warn{border-left-color:var(--warn)}.drf-bad{border-left-color:var(--bad)}
 .drimg{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--surface-2)}.drf .adjs{padding:8px 8px 0}
 .drfb{padding:10px;display:grid;gap:6px}.drfb p{margin:0}.drfb .h{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.trz-img{display:block;width:100%;max-width:520px;border-radius:10px;margin:8px 0;border:1px solid var(--line)}
 .drh{border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}.drh b::first-letter{text-transform:uppercase}.drfb>.mini{justify-self:start}
 .dgp .h{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .dgp p,.dgres{margin:0;font-size:14px;line-height:1.5}
@@ -4578,6 +4579,64 @@ function vPlagas(){const cab=st.cab,c=cabById(cab);if(!c)return '';if(st.hist===
     <section class="card"><div class="tank-h"><div><h3>Trampas y revisión · ${esc(x.lab)}</h3><div class="sub">Lo de hoy (${plFC(st.fecha)})</div></div><button class="btn sm" type="button" data-trir>🏷 Trampas QR y pegatinas</button></div>${plFormHTML(cab,x)}</section>${trCardHTML(cab,x)}`;
   return h+plAjHTML()}
 function plPon(cab,k,f){const r=st.reg;if(!r.trampa)r.trampa={};const key=cab+':'+k,d={...(r.trampa[key]||{})};f(d);r.trampa[key]=d;marcaReg('trampa.'+key)}
+
+/* ---------- Conteo por trozos: la placa se parte en una rejilla de trozos con un margen; cada trozo va a la IA a buena resolución
+   con un recuadro rosa y solo se cuentan los insectos con el centro dentro del recuadro (así no se cuentan dos veces ni se pierden los del borde).
+   Las moscas blancas miden 1-1,5 mm: con la foto entera reducida ocupan 8-10 píxeles; por trozos, 3-4 veces más. ---------- */
+const TRZ_LADO=1100,TRZ_MAX=12,TRZ_MIN=1300,TRZ_PAR=3,TRZ_K=['mb','tri','tuta','aux'];
+function trzBlob(cv,q){return new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej({code:'img'}),'image/jpeg',q||.9))}
+function trzReduce(cv,M){const s=Math.min(1,M/Math.max(cv.width,cv.height));if(s>=1)return cv;const c=document.createElement('canvas');c.width=Math.round(cv.width*s);c.height=Math.round(cv.height*s);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c}
+async function trzCanvasDeArchivo(f,M){const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)});
+  try{const s=Math.min(1,(M||4000)/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
+  finally{URL.revokeObjectURL(img.src)}}
+function trzRejilla(W,H){if(Math.max(W,H)<TRZ_MIN)return{cols:1,rows:1};let cols=Math.max(1,Math.round(W/TRZ_LADO)),rows=Math.max(1,Math.round(H/TRZ_LADO));
+  while(cols*rows>TRZ_MAX){if(cols>=rows)cols--;else rows--}return{cols,rows}}
+function trzTrozos(cv){const W=cv.width,H=cv.height,{cols,rows}=trzRejilla(W,H),T=[];if(cols*rows===1)return{cols,rows,T};
+  const cw=W/cols,ch=H/rows,m=Math.round(Math.min(cw,ch)*.1);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const cx=Math.round(c*cw),cy=Math.round(r*ch),cx2=Math.round((c+1)*cw),cy2=Math.round((r+1)*ch);
+    const x0=Math.max(0,cx-m),y0=Math.max(0,cy-m),x1=Math.min(W,cx2+m),y1=Math.min(H,cy2+m),tw=x1-x0,th=y1-y0,s=Math.min(1,1568/Math.max(tw,th));
+    const t=document.createElement('canvas');t.width=Math.round(tw*s);t.height=Math.round(th*s);const g=t.getContext('2d');g.drawImage(cv,x0,y0,tw,th,0,0,t.width,t.height);
+    g.strokeStyle='#ff00ff';g.lineWidth=Math.max(3,Math.round(t.width/400));g.strokeRect((cx-x0)*s,(cy-y0)*s,(cx2-cx)*s,(cy2-cy)*s);
+    T.push({r,c,n:T.length+1,cv:t})}
+  return{cols,rows,T}}
+const TRZ_REGLA=(t,N,rows,cols)=>`
+
+IMPORTANTE: esta imagen es el TROZO ${t.n} de ${N} de la foto de la trampa (fila ${t.r+1} de ${rows}, columna ${t.c+1} de ${cols}), ampliado para ver bien los insectos pequeños. Tiene un RECUADRO ROSA.
+- Cuenta SOLO los insectos cuyo centro queda DENTRO del recuadro rosa. Los que están fuera, en el margen, ya se cuentan en el trozo de al lado: no los cuentes.
+- Recorre el recuadro por franjas, de arriba abajo y de izquierda a derecha, y cuenta uno a uno. Estima solo si en este trozo hay más de 150 de un tipo.
+- Si en el recuadro solo hay borde de la placa, la etiqueta o el fondo, devuelve ceros.
+- En "notas" di solo lo de este trozo. Responde con el mismo JSON de arriba.`;
+const TRZ_PARAR=['sin_ia','pin','ia_sesion','ia_sinacceso','ia_creditos','ia_clave'];
+/* Cuenta una placa (canvas recortado a la placa). limpia: plfLimpia o trcLimpia. prog(hechos,total) para la barra. */
+async function trzCuenta(cv,prompt,limpia,prog){const R=trzTrozos(cv),T=R.T;
+  if(!T.length){const b=await trzBlob(trzReduce(cv,1800),.88);const r=limpia(await iaFotoJson(prompt,[b]));if(!r)throw{code:'vacio'};return r}
+  const res=new Array(T.length).fill(null);let hechos=0,sig=0;prog&&prog(0,T.length);
+  const una=async k=>{const t=T[k],b=await trzBlob(t.cv,.9),pr=prompt+TRZ_REGLA(t,T.length,R.rows,R.cols);
+    for(let i=0;i<2&&!res[k];i++){try{res[k]=limpia(await iaFotoJson(pr,[b]))}catch(e){if(e&&TRZ_PARAR.includes(e.code))throw e}}
+    hechos++;prog&&prog(hechos,T.length)};
+  const obrero=async()=>{while(sig<T.length)await una(sig++)};
+  await Promise.all(Array.from({length:Math.min(TRZ_PAR,T.length)},obrero));
+  const ok=res.filter(Boolean);if(!ok.length)throw{code:'vacio'};
+  const f=T.length/ok.length,o={...ok[0]};
+  for(const k of TRZ_K)if(k in o){const v=ok.map(r=>r[k]).filter(v=>v!=null);o[k]=v.length?Math.round(v.reduce((a,b)=>a+b,0)*f):null}
+  o.estimado=ok.some(r=>r.estimado)||ok.length<T.length;
+  const cf=ok.map(r=>r.confianza).filter(v=>v!=null);o.confianza=cf.length?Math.round(cf.reduce((a,b)=>a+b,0)/cf.length*(ok.length/T.length)):null;
+  const malas=ok.filter(r=>r.calidad==='mala').length;o.calidad=malas*3>=ok.length?'mala':ok.some(r=>r.calidad!=='buena')?'regular':'buena';
+  if('trampa' in o){const v={};for(const r of ok)if(r.trampa&&r.trampa!=='no_es_trampa')v[r.trampa]=(v[r.trampa]||0)+1;const best=Object.entries(v).sort((a,b)=>b[1]-a[1])[0];o.trampa=best?best[0]:'no_es_trampa'}
+  if('auxQue' in o)o.auxQue=[...new Set(ok.map(r=>r.auxQue).filter(Boolean))].join('; ').slice(0,120);
+  const nota=[...new Set(ok.map(r=>r.notas).filter(n=>n&&/dud|borros|reflej|confund|tapad|no se ve|movid|sombra|cortad|desenfoc/i.test(n)))].slice(0,2).join(' ');
+  o.notas=(`Contado en ${T.length} trozos${ok.length<T.length?` (${T.length-ok.length} sin leer: el total está calculado)`:''}.`+(nota?' '+nota:'')).slice(0,240);
+  o.trozos=T.length;o.rejilla=trzImg(cv,R,res);o.ts=ahoraISO();return o}
+/* Imagen de la placa con la rejilla y lo contado en cada trozo, para repasar */
+function trzImg(cv,R,res){const c=trzReduce(cv,900),out=document.createElement('canvas');out.width=c.width;out.height=c.height;const g=out.getContext('2d');g.drawImage(c,0,0);
+  const W=out.width,H=out.height;g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=2;g.setLineDash([7,5]);
+  for(let i=1;i<R.cols;i++){const x=Math.round(i*W/R.cols)+.5;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}
+  for(let i=1;i<R.rows;i++){const y=Math.round(i*H/R.rows)+.5;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  g.setLineDash([]);const fs=Math.max(15,Math.round(Math.min(W/R.cols,H/R.rows)/5));g.font=`700 ${fs}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';
+  R.T.forEach((t,k)=>{const r=res[k],txt=r?String(TRZ_K.reduce((a,kk)=>a+(r[kk]||0),0)):'?',cx=(t.c+.5)*W/R.cols,cy=(t.r+.5)*H/R.rows,w=g.measureText(txt).width+fs,h=fs*1.45;
+    g.fillStyle=r?'rgba(18,40,30,.8)':'rgba(170,30,30,.88)';if(g.roundRect){g.beginPath();g.roundRect(cx-w/2,cy-h/2,w,h,h/2);g.fill()}else g.fillRect(cx-w/2,cy-h/2,w,h);
+    g.fillStyle='#fff';g.fillText(txt,cx,cy+1)});
+  return out.toDataURL('image/jpeg',.82)}
 /* ---------- Contar la trampa con una foto: la IA cuenta los insectos de la placa adhesiva o de la trampa de feromona.
    Es un conteo aproximado: la persona lo repasa y pulsa «Apuntar» para pasarlo a la nave (alimenta Plagas y Riesgo). ---------- */
 const PLF_PROMPT=`Eres técnico de plagas de tomate en invernadero. La foto es una trampa: placa adhesiva amarilla, placa adhesiva azul o trampa de feromona (delta o de agua) para Tuta absoluta.
@@ -4596,17 +4655,22 @@ function plfLimpia(r){if(!r||typeof r!=='object')return null;const n=v=>{const x
   return{trampa:['amarilla','azul','feromona','otra','no_es_trampa'].includes(r.trampa)?r.trampa:'otra',mb:n(r.mb),tri:n(r.tri),tuta:n(r.tuta),estimado:!!r.estimado,
     confianza:isFinite(c)?Math.max(0,Math.min(100,Math.round(c))):null,calidad:['buena','regular','mala'].includes(r.calidad)?r.calidad:null,notas:String(r.notas||'').slice(0,240),ts:ahoraISO()}}
 async function plfContar(cab,k,file){const K=plfK(cab,k);if((st.plf[K]||{}).busy)return;st.plf[K]={busy:true};if(st.tab==='plagas')renderMain();
-  try{let b=file;try{b=await compressImg(file)}catch(e){}const r=plfLimpia(await iaFotoJson(PLF_PROMPT,[b]));if(!r)throw{code:'vacio'};st.plf[K]={res:r}}
+  try{let cv=null;try{cv=trcRecorta(await trzCanvasDeArchivo(file,4000),null,4000).cv}catch(e){}let r;
+    if(cv)r=await trzCuenta(cv,PLF_PROMPT,plfLimpia,(a,n)=>{const P=st.plf[K];if(P&&P.busy&&n>1){P.prog=[a,n];if(st.tab==='plagas')renderMain()}});
+    else{let b=file;try{b=await compressImg(file)}catch(e){}r=plfLimpia(await iaFotoJson(PLF_PROMPT,[b]))}
+    if(!r)throw{code:'vacio'};st.plf[K]={res:r}}
   catch(e){st.plf[K]={err:e&&e.code==='sin_ia'?'La IA no está activada en este móvil (Más → Asistente IA).':'La IA no ha podido contar la foto. Inténtalo otra vez, con la placa entera y buena luz.'}}
   if(st.tab==='plagas')renderMain()}
 // Qué campos se apuntan según la trampa: amarilla → mosca blanca (y trips si salen), azul → trips, feromona → Tuta
 const plfCampos=r=>!r||r.trampa==='no_es_trampa'?[]:r.trampa==='feromona'?[['tuta','Tuta absoluta']]:r.trampa==='azul'?[['tri','Trips']]:r.trampa==='amarilla'?[['mb','Mosca blanca'],...(r.tri?[['tri','Trips']]:[])]:[['mb','Mosca blanca'],['tri','Trips'],['tuta','Tuta absoluta']].filter(([c])=>r[c]);
 function plfHTML(cab,x){const P=st.plf[plfK(cab,x.k)]||{},r=P.res;
   let h=`<div class="plf"><div class="plf-h"><div><b>Contar la trampa con una foto</b><small>Placa amarilla, azul o trampa de feromona. Entera, de frente y con buena luz.</small></div>
-    <label class="btn sm${P.busy?' dis':''}"><input type="file" accept="image/*" capture="environment" data-plfoto hidden${P.busy?' disabled':''}>${P.busy?'Contando…':'📷 Hacer foto'}</label></div>`;
+    <label class="btn sm${P.busy?' dis':''}"><input type="file" accept="image/*" capture="environment" data-plfoto hidden${P.busy?' disabled':''}>${P.busy?(P.prog?`Contando ${P.prog[0]} de ${P.prog[1]}…`:'Contando…'):'📷 Hacer foto'}</label></div>`;
+  if(P.busy&&P.prog)h+=`<div class="note">Contando la placa por trozos para no dejarse ningún insecto: trozo ${P.prog[0]} de ${P.prog[1]}.</div>`;
   if(P.err)h+=`<div class="note bad">${esc(P.err)}</div>`;
   if(r){const C=plfCampos(r),c=r.confianza,mala=r.trampa==='no_es_trampa'||r.calidad==='mala'||(c!=null&&c<40);
     h+=`<div class="plf-r"><div class="plf-t"><span class="plg-ico">IA</span><b>${r.trampa==='no_es_trampa'?'No parece una trampa':'Trampa '+({amarilla:'amarilla',azul:'azul',feromona:'de feromona',otra:''}[r.trampa]||'')}</b>${c!=null?`<span class="pill ${c>=75?'ok':c>=50?'warn':'nd'}">${c>=75?'Fiable':c>=50?'Probable':'Dudosa'} · ${c} %</span>`:''}</div>
+      ${r.rejilla?`<img class="trz-img" src="${r.rejilla}" alt="La placa con lo contado en cada trozo">`:''}
       ${C.length?`<ul class="plf-n">${C.map(([k,t])=>`<li><span>${t}</span><input class="plf-in" data-plfv="${k}" inputmode="numeric" value="${inVal(r[k]??0)}" aria-label="${t}"><small>${r.estimado?'aprox.':''}</small></li>`).join('')}</ul>`:''}
       ${r.notas?`<p class="sub">${esc(r.notas)}</p>`:''}
       ${mala?`<div class="note bad">La foto no se ve bien para contar. Haz otra más cerca, sin reflejos y con la placa entera.</div>`:''}
@@ -4616,7 +4680,7 @@ function plfHTML(cab,x){const P=st.plf[plfK(cab,x.k)]||{},r=P.res;
 document.addEventListener('change',e=>{if(st.tab!=='plagas'||!e.target.matches||!e.target.matches('[data-plfoto]'))return;const f=e.target.files&&e.target.files[0];e.target.value='';if(f&&st.es.z)plfContar(st.cab,st.es.z,f)});
 document.addEventListener('input',e=>{if(st.tab!=='plagas'||!e.target.dataset||e.target.dataset.plfv==null)return;const P=st.plf[plfK(st.cab,st.es.z)];if(P&&P.res){const v=num(e.target.value);P.res[e.target.dataset.plfv]=v==null?null:Math.max(0,Math.round(v))}},true);
 document.addEventListener('click',e=>{if(st.tab!=='plagas')return;const b=e.target.closest&&e.target.closest('[data-plfact]');if(!b)return;const K=plfK(st.cab,st.es.z),P=st.plf[K];
-  if(b.dataset.plfact==='ok'&&P&&P.res){const r=P.res,C=plfCampos(r);plPon(st.cab,st.es.z,d=>{for(const[k]of C)if(r[k]!=null)d[k]=r[k];d.foto={trampa:r.trampa,conf:r.confianza??null,...(r.estimado?{est:true}:{}),ts:r.ts}});
+  if(b.dataset.plfact==='ok'&&P&&P.res){const r=P.res,C=plfCampos(r);plPon(st.cab,st.es.z,d=>{for(const[k]of C)if(r[k]!=null)d[k]=r[k];d.foto={trampa:r.trampa,conf:r.confianza??null,...(r.estimado?{est:true}:{}),...(r.trozos?{trz:r.trozos}:{}),ts:r.ts}});
     delete st.plf[K];renderMain();renderSave();toast('Conteo apuntado: pulsa Guardar para que quede en la nave')}
   else if(b.dataset.plfact==='no'){delete st.plf[K];renderMain()}});
 /* ---------- Trampas FIELD & DATA: cada placa con su código QR (FDT:T01), la cámara de la app con un marco guía,
@@ -4774,10 +4838,10 @@ function trcAnaliza(cv){const W=Math.min(480,cv.width),s=W/cv.width,H=Math.max(1
   const av=[];if(!caja||cub<.45)av.push(['placa','No se ve la placa entera dentro del marco']);if(glare/n>.03)av.push(['reflejo','Hay reflejos: inclina un poco el móvil o quita el flash']);
   if(brillo/n/255<.3)av.push(['luz','Hay poca luz']);if(lap<12)av.push(['movida','La foto parece movida o desenfocada']);return{caja,cub,lap,glare:glare/n,brillo:brillo/n/255,av}}
 // Recorta la placa: del marco guía (si hay vídeo) y luego al recuadro de color de la placa
-function trcRecorta(src,r){const pad=.01,c=document.createElement('canvas');let x=r?r.x:0,y=r?r.y:0,w=r?r.w:src.width,h=r?r.h:src.height;
+function trcRecorta(src,r,MX){const pad=.01,c=document.createElement('canvas');let x=r?r.x:0,y=r?r.y:0,w=r?r.w:src.width,h=r?r.h:src.height;
   const c0=document.createElement('canvas');c0.width=Math.round(w);c0.height=Math.round(h);c0.getContext('2d').drawImage(src,x,y,w,h,0,0,c0.width,c0.height);
   const A=trcAnaliza(c0);let k=A.caja;if(k){const px=k.w*pad,py=k.h*pad;k={x:Math.max(0,k.x-px),y:Math.max(0,k.y-py),w:Math.min(c0.width,k.w+2*px),h:Math.min(c0.height,k.h+2*py)}}else k={x:0,y:0,w:c0.width,h:c0.height};
-  const M=1800,s=Math.min(1,M/Math.max(k.w,k.h));c.width=Math.round(k.w*s);c.height=Math.round(k.h*s);c.getContext('2d').drawImage(c0,k.x,k.y,k.w,k.h,0,0,c.width,c.height);return{cv:c,an:A}}
+  const M=MX||1800,s=Math.min(1,M/Math.max(k.w,k.h));c.width=Math.round(k.w*s);c.height=Math.round(k.h*s);c.getContext('2d').drawImage(c0,k.x,k.y,k.w,k.h,0,0,c.width,c.height);return{cv:c,an:A}}
 // Lee el QR de un canvas: BarcodeDetector (Android/Chrome) o jsQR (iPhone)
 let trcBD=null;
 async function trcLeeQR(cv){try{if(trcBD===null)trcBD=('BarcodeDetector' in window)&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code')?new BarcodeDetector({formats:['qr_code']}):false}catch(e){trcBD=false}
@@ -4803,17 +4867,18 @@ async function trcDispara(){const T=st.trc,v=$('#trc_v');if(!T||!v||!v.videoWidt
 async function trcDeArchivo(f){const T=st.trc;if(!T||!f)return;const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(f)}).catch(()=>null);if(!img)return toast('No se pudo abrir la foto');
   const c=document.createElement('canvas');const s=Math.min(1,4000/Math.max(img.naturalWidth,img.naturalHeight));c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);await trcRevisa(c,null)}
 async function trcRevisa(c,guia){const T=st.trc;if(!T)return;if(!T.trap||!T.qr){const W=Math.min(1600,c.width),s=W/c.width,q=document.createElement('canvas');q.width=W;q.height=Math.round(c.height*s);q.getContext('2d').drawImage(c,0,0,q.width,q.height);const id=trcIdQR(await trcLeeQR(q));if(id){T.trap=id;T.qr=true}}
-  const{cv,an}=trcRecorta(c,guia);T.cv=cv;T.warn=an.av;T.stage='review';const img=$('#trc_img');if(img){img.src=cv.toDataURL('image/jpeg',.85);img.hidden=false}const v=$('#trc_v');if(v)v.hidden=true;const g=$('#trc_g');if(g)g.hidden=true;trcPanel()}
+  const{cv,an}=trcRecorta(c,guia,4000);T.cv=cv;T.warn=an.av;T.stage='review';const img=$('#trc_img');if(img){img.src=trzReduce(cv,1800).toDataURL('image/jpeg',.85);img.hidden=false}const v=$('#trc_v');if(v)v.hidden=true;const g=$('#trc_g');if(g)g.hidden=true;trcPanel()}
 function trcRepite(){const T=st.trc;if(!T)return;T.stage=T.sinCam?'live':'live';T.res=null;T.cv=null;T.warn=[];const img=$('#trc_img');if(img){img.hidden=true;img.removeAttribute('src')}if(!T.sinCam){const v=$('#trc_v');if(v)v.hidden=false;const g=$('#trc_g');if(g)g.hidden=false}trcPanel()}
-async function trcCuenta(){const T=st.trc;if(!T||!T.cv||T.busy)return;const t=trById(T.trap);if(!t)return toast('Elige de qué trampa es la foto');T.busy=true;T.stage='contando';trcPanel();
-  try{const blob=await new Promise((res,rej)=>T.cv.toBlob(b=>b?res(b):rej(0),'image/jpeg',.88));T.blob=blob;const r=trcLimpia(await iaFotoJson(TRC_PROMPT(t),[blob]));if(!r)throw{code:'vacio'};if(st.trc!==T)return;T.res=r;T.stage='res'}
+async function trcCuenta(){const T=st.trc;if(!T||!T.cv||T.busy)return;const t=trById(T.trap);if(!t)return toast('Elige de qué trampa es la foto');T.busy=true;T.stage='contando';T.prog=null;trcPanel();
+  try{const blob=await trzBlob(trzReduce(T.cv,1800),.88);T.blob=blob;const r=await trzCuenta(T.cv,TRC_PROMPT(t),trcLimpia,(a,n)=>{if(st.trc===T&&n>1){T.prog=[a,n];trcPanel()}});if(!r)throw{code:'vacio'};if(st.trc!==T)return;T.res=r;T.stage='res';
+    if(r.rejilla){const img=$('#trc_img');if(img)img.src=r.rejilla}}
   catch(e){if(st.trc!==T)return;T.stage='review';toast(e&&e.code==='sin_ia'?'La IA no está activada en este móvil (Más → Asistente IA)':'La IA no ha podido contar la foto. Inténtalo otra vez',5000)}
   if(st.trc===T){T.busy=false;trcPanel()}}
 // Capturas nuevas: si la placa es la misma de la última foto, lo de ahora menos lo de entonces (sin bajar de 0)
 function trcNuevas(t,r,nueva){const o={};const u=trUlt(t,null),U=u&&u[0]===st.fecha?trUlt(t,st.fecha):u;for(const[k]of TR_CAMPOS){const v=r[k];if(v==null){o[k]=null;continue}o[k]=nueva||!U||U[1][k]==null?v:Math.max(0,v-U[1][k])}return o}
 async function trcApunta(){const T=st.trc;if(!T||!T.res||T.busy)return;const t=trById(T.trap);if(!t)return toast('Elige de qué trampa es la foto');T.busy=true;trcPanel();
   let adj=null;try{if(Adj.can()&&T.blob)adj=await Adj.put(new File([T.blob],'trampa-'+t.id+'-'+st.fecha+'.jpg',{type:'image/jpeg'}))}catch(e){adj=null}
-  const r=T.res,nu=trcNuevas(t,r,T.nueva),rec={mb:r.mb,tri:r.tri,tuta:r.tuta,aux:r.aux,nuevas:nu,nueva:!!T.nueva,conf:r.confianza??null,...(r.estimado?{est:true}:{}),...(r.auxQue?{auxQue:r.auxQue}:{}),ts:r.ts,...(adj?{adj}:{})};
+  const r=T.res,nu=trcNuevas(t,r,T.nueva),rec={mb:r.mb,tri:r.tri,tuta:r.tuta,aux:r.aux,nuevas:nu,nueva:!!T.nueva,conf:r.confianza??null,...(r.estimado?{est:true}:{}),...(r.auxQue?{auxQue:r.auxQue}:{}),...(r.trozos?{trz:r.trozos}:{}),ts:r.ts,...(adj?{adj}:{})};
   for(const k of Object.keys(rec))if(rec[k]===undefined)delete rec[k];
   plPon(t.cab,t.z,d=>{d.tr={...(d.tr||{}),[t.id]:rec};if(t.riesgo!==false){for(const k of trCamposNave(t))if(nu[k]!=null)d[k]=nu[k];d.foto={trampa:t.tipo,trap:t.id,conf:r.confianza??null,ts:r.ts}}});
   trcCerrar();if(trTab()){if(st.cab===t.cab)st.es.z=t.z;renderMain()}renderSave();toast(`Trampa ${t.id} apuntada${adj?' con la foto':''}: pulsa Guardar`)}
@@ -4824,7 +4889,7 @@ function trcPanel(){const T=st.trc,p=$('#trc_p');if(!T||!p)return;const t=trById
   if(T.stage==='live'){h=`<div class="trc-t">${quien}</div>${T.sinCam?`<div class="note">La app no puede abrir la cámara aquí. Haz la foto con la cámara del móvil: la placa entera, de frente, sin flash.</div>`:`<div class="trc-s">Encuadra la placa entera dentro del marco · de frente · sin flash</div>`}
     ${t&&T.qr?'':sel}<div class="row trc-b">${T.sinCam?`<label class="btn pri" for="trc_f">📷 Hacer foto</label>`:`<button class="btn pri" type="button" data-trc="foto">📷 Hacer foto</button>`}<button class="btn" type="button" data-trc="cerrar">Cancelar</button></div>`}
   else if(T.stage==='review'||T.stage==='contando'){h=`<div class="trc-t">${quien}</div>${T.warn.length?`<ul class="trc-w">${T.warn.map(([,m])=>`<li>${esc(m)}</li>`).join('')}</ul>`:`<div class="trc-s ok">La foto se ve bien</div>`}${t&&T.qr?'':sel}
-    <div class="row trc-b">${T.stage==='contando'?`<button class="btn pri dis" type="button">Contando…</button>`:`<button class="btn pri" type="button" data-trc="contar">${T.warn.length?'Usar igualmente':'Contar con la IA'}</button>`}<button class="btn" type="button" data-trc="repite">Repetir foto</button><button class="btn" type="button" data-trc="cerrar">Cancelar</button></div>`}
+    <div class="row trc-b">${T.stage==='contando'?`<button class="btn pri dis" type="button">${T.prog?`Contando trozo ${T.prog[0]} de ${T.prog[1]}…`:'Contando…'}</button>`:`<button class="btn pri" type="button" data-trc="contar">${T.warn.length?'Usar igualmente':'Contar con la IA'}</button>`}<button class="btn" type="button" data-trc="repite">Repetir foto</button><button class="btn" type="button" data-trc="cerrar">Cancelar</button></div>`}
   else if(T.stage==='res'){const r=T.res,nu=t?trcNuevas(t,r,T.nueva):{},c=r.confianza;
     h=`<div class="trc-t">${quien}${c!=null?` <span class="pill ${c>=75?'ok':c>=50?'warn':'nd'}">${c>=75?'Fiable':c>=50?'Probable':'Dudosa'} · ${c} %</span>`:''}</div>
       <ul class="plf-n trc-n">${TR_CAMPOS.map(([k,l])=>`<li><span>${l}</span><input class="plf-in" data-trcv="${k}" inputmode="numeric" value="${inVal(r[k]??0)}" aria-label="${l}"><small>${!T.nueva&&nu[k]!=null?'+'+nu[k]+' nuevas':''}${r.estimado?' aprox.':''}</small></li>`).join('')}</ul>

@@ -58,7 +58,7 @@ async def main():
         d = await dl.value; await d.save_as('pruebas/salida/t190-peg.png'); v = leeqr('pruebas/salida/t190-peg.png'); print('PNG QR:', v); assert v == 'http://localhost:8776/#tr=T02'
         await pg.select_option('[data-trpeg]', 'a4-24')
         # cámara sin permiso → foto del móvil; la foto sintética lleva el QR de T01
-        await pg.evaluate("navigator.mediaDevices.getUserMedia=async()=>{throw new Error('no')};window.__R={mb:58,tri:4,tuta:0,aux:3,aux_que:'2 Nesidiocoris y 1 Eretmocerus',estimado:false,confianza:80,calidad:'buena',notas:'ok'};iaFotoJson=async(pr,bs)=>{window.__P=pr;window.__B=bs[0].size;return window.__R};1")
+        await pg.evaluate("navigator.mediaDevices.getUserMedia=async()=>{throw new Error('no')};window.__R={mb:58,tri:4,tuta:0,aux:3,aux_que:'2 Nesidiocoris y 1 Eretmocerus',estimado:false,confianza:80,calidad:'buena',notas:'ok'};iaFotoJson=async(pr,bs)=>{window.__P=pr;window.__B=bs[0].size;const m=/TROZO (\\d+) de/.exec(pr);if(m&&+m[1]>1)return {mb:0,tri:0,tuta:0,aux:0,aux_que:'',estimado:false,confianza:window.__R.confianza,calidad:window.__R.calidad,notas:''};return window.__R};1")
         await pg.click('#trcard .tank-h [data-tract="foto"]'); await pg.wait_for_timeout(1500)
         assert await pg.locator('#trcam').count() == 1 and 'no puede abrir la cámara' in await pg.text_content('#trc_p')
         await pg.evaluate(f"(async()=>{{const f=await ({FOTO})('T01');await trcDeArchivo(f)}})()"); await pg.wait_for_timeout(2500)
