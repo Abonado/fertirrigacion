@@ -990,6 +990,23 @@ h1,h2,h3,.hoyfh h3,.hoysal b{font-family:var(--f-body)!important;font-weight:650
 <div class="lb" id="lb" hidden><img id="lbimg" alt="Foto del mensaje"><button class="btn" data-act="lb-close">Cerrar</button></div>
 
 <script>
+/* ---------- Registro de arranque: apunta qué carga la app, cuánto pesa y cuánta memoria lleva, paso a paso y en el momento.
+   Si la app se cierra sola («Out of Memory»), el registro queda en el navegador y se ve abriendo la app con ?diag (sin cargar datos). */
+const DIAG=(()=>{const K='abono.diag',t0=performance.now(),modo=/[?&]diag\b/.test(location.search);
+  const mem=()=>{try{return performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null}catch(e){return null}};
+  let ses=[];try{ses=JSON.parse(localStorage.getItem(K)||'[]');if(!Array.isArray(ses))ses=[]}catch(e){ses=[]}
+  const D={ini:new Date().toISOString(),v:window.APP_V||'',ua:(navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari)\/[\d.]+/g)||[]).join(' '),
+    ram:navigator.deviceMemory||null,lim:(()=>{try{return Math.round(performance.memory.jsHeapSizeLimit/1048576)}catch(e){return null}})(),pasos:[],cerrada:false,max:0};
+  const guarda=()=>{if(modo)return;D.v=window.APP_V||D.v;try{localStorage.setItem(K,JSON.stringify([...ses.slice(-2),D]))}catch(e){}};
+  const paso=(p,x)=>{if(modo)return;const h=mem();if(h!=null&&h>D.max)D.max=h;D.pasos.push({s:Math.round((performance.now()-t0)/100)/10,p:String(p).slice(0,80),h,...(x||{})});
+    if(D.pasos.length>160)D.pasos.splice(30,1);guarda()};
+  if(!modo){let ult=mem()||0;setInterval(()=>{const h=mem();if(h!=null&&Math.abs(h-ult)>=40){ult=h;paso('· memoria')}},1500);
+    addEventListener('pagehide',()=>{D.cerrada=true;D.fin=Math.round((performance.now()-t0)/1000);guarda()});
+    addEventListener('error',e=>paso('error: '+(e.message||'')));addEventListener('unhandledrejection',e=>paso('error: '+((e.reason&&(e.reason.message||e.reason.code))||e.reason||'')));
+    guarda()}
+  /* tamaño aproximado (kB) de lo leído: con muchos documentos se mide una muestra y se calcula el resto */
+  const kb=r=>{try{if(r==null)return null;if(!Array.isArray(r))return Math.round(JSON.stringify(r).length/1024);const n=r.length,m=Math.min(n,3000);let s=0;for(let i=0;i<m;i++)s+=JSON.stringify(r[i]).length;return Math.round(s*(n/Math.max(1,m))/1024)}catch(e){return null}};
+  return{paso,kb,modo,ses,D,mem}})();
 /* ---------- Datos de partida ---------- */
 const PRODUCTOS = {
   kno3:{n:'Nitrato potásico',liq:false,ce:1.27,un:13},
@@ -10399,10 +10416,30 @@ document.addEventListener('change',async e=>{if(st.tab!=='chatia')return;const t
   if(k==='foto'&&t.files&&t.files[0]){let b=t.files[0];try{b=await compressImg(b)}catch(_){}st.chFoto={blob:b,url:URL.createObjectURL(b)};t.value='';renderMain()}});
 document.addEventListener('keydown',e=>{if(st.tab==='chatia'&&e.target.id==='ch_txt'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();chEnviar(e.target.value)}});
 
+/* ---------- Registro de arranque: qué lee de la nube (documentos y kB) y qué pantallas tardan ---------- */
+for(const k of ['listado','listCol','listRegs','listCambios','listMsgs','getConfig','getReg']){const f=Store[k];if(typeof f!=='function')continue;
+  Store[k]=async function(...a){const n=typeof a[0]==='string'?' '+a[0]:'';DIAG.paso('→ '+k+n);const t=performance.now();
+    try{const r=await f.apply(this,a);DIAG.paso('✓ '+k+n,{n:Array.isArray(r)?r.length:null,kb:DIAG.kb(r),ms:Math.round(performance.now()-t)});return r}
+    catch(e){DIAG.paso('✗ '+k+n+' '+((e&&(e.code||e.message))||''));throw e}}}
+{const rm=renderMain,ra=renderAll;
+  renderMain=function(){const t=performance.now();const r=rm.apply(this,arguments);const ms=performance.now()-t;if(ms>150)DIAG.paso('pinta '+st.tab,{ms:Math.round(ms)});return r};
+  renderAll=function(){const t=performance.now();const r=ra.apply(this,arguments);const ms=performance.now()-t;if(ms>150)DIAG.paso('pinta todo '+st.tab,{ms:Math.round(ms)});return r}}
+function diagPantalla(){const S=DIAG.ses,e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let ls=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);ls+=k.length+(localStorage.getItem(k)||'').length}}catch(x){}
+  const ses=(d,i)=>{const pesados=d.pasos.filter(p=>p.kb>=500||p.ms>=3000).sort((a,b)=>(b.kb||0)-(a.kb||0)).slice(0,8);
+    return `<section class="card"><h3>${i===S.length-1?'Última vez':'Antes'} · ${e(new Date(d.ini).toLocaleString('es-ES'))}</h3>
+    <div class="note">${d.cerrada?`Se cerró normal a los ${e(d.fin)} s`:'<b style="color:#b3261e">NO se cerró normal (se colgó o se cerró sola)</b>'} · memoria máx. ${e(d.max)} MB${d.lim?' de '+e(d.lim):''} · ${e(d.v)} · ${e(d.ua)}${d.ram?' · RAM '+e(d.ram)+' GB':''}</div>
+    ${pesados.length?`<div class="note"><b>Lo más pesado:</b> ${pesados.map(p=>`${e(p.p.replace(/^✓ /,''))}: ${e(p.n??'')} doc · ${e(p.kb)} kB · ${e(p.ms)} ms`).join(' · ')}</div>`:''}
+    <div style="font:12px/1.45 ui-monospace,monospace;max-height:55vh;overflow:auto;border:1px solid #ccc;padding:6px">${d.pasos.slice(-70).map(p=>`${e(p.s)}s ${p.h!=null?e(p.h)+'MB':''} ${e(p.p)}${p.n!=null?' · '+e(p.n)+' doc':''}${p.kb!=null?' · '+e(p.kb)+' kB':''}${p.ms!=null?' · '+e(p.ms)+' ms':''}`).join('<br>')}</div></section>`};
+  const el=document.createElement('div');el.id='diagp';el.style.cssText='position:fixed;inset:0;z-index:99999;overflow:auto;background:#fff;color:#222;padding:16px max(16px,env(safe-area-inset-left))';
+  el.innerHTML=`<h2 style="margin:0 0 6px">Diagnóstico de arranque</h2><div class="note">Haz una foto de esta pantalla y mándasela a quien te lleva la app. Aquí no se cargan datos. Datos guardados en el navegador: ${Math.round(ls/1024)} kB.</div>
+    ${S.length?S.map(ses).reverse().join(''):'<p>No hay registro todavía: abre la app normal una vez y vuelve aquí.</p>'}
+    <p><a class="btn pri" href="${e(location.pathname)}">Abrir la app normal</a></p>`;
+  document.body.appendChild(el);try{$('#splash').hidden=true}catch(x){}}
 /* ---------- Arranque ---------- */
-(async function boot(){st.reg=ejemploReg(st.fecha);abrirSplash();renderAll();if(window.NUBE){await NUBE.ready();if(NUBE.user&&NUBE.user.nombre)st.autor=NUBE.user.nombre;setTimeout(()=>accApuntar(),3000);{const ok=cabsVis().map(c=>c.id);if(ok.length&&!ok.includes(st.cab))st.cab=ok[0];if(st.finca&&!fincaAct())st.finca=null}renderSplash()}await Store.init();await Adj.init();
+(async function boot(){if(DIAG.modo){diagPantalla();return}DIAG.paso('arranca');st.reg=ejemploReg(st.fecha);abrirSplash();renderAll();if(window.NUBE){await NUBE.ready();DIAG.paso('sesión lista');if(NUBE.user&&NUBE.user.nombre)st.autor=NUBE.user.nombre;setTimeout(()=>accApuntar(),3000);{const ok=cabsVis().map(c=>c.id);if(ok.length&&!ok.includes(st.cab))st.cab=ok[0];if(st.finca&&!fincaAct())st.finca=null}renderSplash()}await Store.init();await Adj.init();DIAG.paso('almacén listo');
   try{const c=await Store.getConfig();if(c&&c.v===DEFAULT_CONFIG.v&&Array.isArray(c.bidones)){c.productos={...(c.productos||{}),...PRODUCTOS};c.alertas={...DEFAULT_CONFIG.alertas,...(c.alertas||{})};if(!c.ubic||c.ubic.lat==null||c.ubic.lon==null)c.ubic={...DEFAULT_CONFIG.ubic};c.stockMin=c.stockMin||{};c.cultivo=c.cultivo||{gas:{cultivo:'Tomate',variedad:'',plantacion:'2026-08-20',guias:2}};c.saco=c.saco||{};c.riego=c.riego||{...DEFAULT_CONFIG.riego};if(c.medidaV!==2){c.medida='cm';c.medidaV=2}if(!Array.isArray(c.fincas))c.fincas=clone(DEFAULT_CONFIG.fincas);if(!Array.isArray(c.almacenes))c.almacenes=clone(DEFAULT_CONFIG.almacenes);c.bidones.forEach(b=>{b.nombre=String(b.nombre).replace(/Bid[oó]n/gi,'Depósito')});st.cfg=c;st.savedCfg=clone(c);splashLogo()}}catch(e){}
-  st.ready=true;pendCarga();renderRed();loadFich();migNavesGas().then(migModoManual).then(migMetalicos).then(migNavesPlanos).then(migM3Franco);if(!veRiego()){st.tab=tabPermitida('choy')?'choy':'casist';renderAll()}else if(!st.dirtyReg)await loadFecha(st.fecha);else renderAll();if(veRiego()){loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();setTimeout(wkBorrarRestos,20000);
+  st.ready=true;DIAG.paso('app lista · '+st.tab);pendCarga();renderRed();loadFich();migNavesGas().then(migModoManual).then(migMetalicos).then(migNavesPlanos).then(migM3Franco);if(!veRiego()){st.tab=tabPermitida('choy')?'choy':'casist';renderAll()}else if(!st.dirtyReg)await loadFecha(st.fecha);else renderAll();if(veRiego()){loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();setTimeout(wkBorrarRestos,20000);
   setTimeout(()=>{pushSuscribir(false);pushEstado()},4000);
   const ir=/[#&]ir=([\w:-]+)/.exec(location.hash);if(ir){history.replaceState(null,'',location.pathname+location.search);irA(ir[1])}
   const trh=/[#&]tr=([\w-]+)/.exec(location.hash);if(trh){history.replaceState(null,'',location.pathname+location.search);if(veRiego())irTrampa(decodeURIComponent(trh[1]));else toast('Las trampas las ve el personal de riego')}
