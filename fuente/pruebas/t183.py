@@ -1,9 +1,9 @@
-"""v248: un encargado que entra con la nube lenta (más de 8 s para leer los permisos) ya no se queda de trabajador: la app vuelve a
+"""v248 (v271): un encargado que entra con la nube lenta (más de 8 s para leer los permisos) ya no se queda de trabajador: la app vuelve a
 leer sus permisos a los pocos segundos, sin recargar, y le salen los botones de editar del almacén."""
 import asyncio, sys
 from playwright.async_api import async_playwright
 MOCK = open('mock-firebase.js').read()
-MOCK = MOCK.replace("async get(o){await sleep(5);if(!allowed(path,false))", "async get(o){await sleep(path.endsWith('acceso/usuarios')&&localStorage.getItem('slowAcc')?9500:5);if(!allowed(path,false))", 1)
+MOCK = MOCK.replace("async get(o){await sleep(5);await redLee(o);if(!allowed(path,false))", "async get(o){await sleep(path.endsWith('acceso/usuarios')&&localStorage.getItem('slowAcc')?9500:5);await redLee(o);if(!allowed(path,false))", 1)
 assert 'slowAcc' in MOCK, 'el mock cambió: ajusta la prueba'
 def ok(c, m=''):
     if not c: print('FALLA', m); sys.exit(1)
@@ -31,7 +31,7 @@ async def main():
         # 2) con la nube lenta entra sin permisos (la app avisa de que va sin conexión) y a los pocos segundos los recupera solo
         await pg.evaluate("NUBE.auth.signOut();localStorage.setItem('slowAcc','1')"); await pg.wait_for_timeout(1500); await pg.reload(); await pg.wait_for_timeout(1200)
         await entrar(pg, 'enc@demo.es', 'enc12345'); await pg.wait_for_timeout(9500)
-        r = await botones(pg); print('nube lenta, al entrar:', r); ok(r[0] == 'trabajador' and r[1] == 0, 'al entrar sin respuesta va como trabajador')
+        r = await botones(pg); print('nube lenta, al entrar:', r); ok(r[0] == 'encargado' and r[1] == 1, 'v271: entra ya como encargado con la copia de sus permisos guardada en el móvil')
         await pg.evaluate("localStorage.removeItem('slowAcc')"); await pg.wait_for_timeout(7000)
         r = await botones(pg); print('unos segundos después, sin recargar:', r); ok(r[0] == 'encargado' and r[1] == 1 and r[2] >= 1, 'recupera el rol de encargado solo')
         print('errs', errs); await b.close(); sys.exit(1 if errs else 0)

@@ -65,10 +65,30 @@ let fs;
 try{firebase.initializeApp(CFG);N.auth=firebase.auth();N.auth.languageCode='es';fs=firebase.firestore();fs.settings({ignoreUndefinedProperties:true});fs.enablePersistence({synchronizeTabs:true}).then(()=>{N.persist=true}).catch(()=>{N.persist=false})}
 catch(e){console.error(e);N.ready=()=>new Promise(()=>mostrarSinSdk());return}
 
-/* Escrituras: sin cobertura Firestore las guarda en el dispositivo y las sube al volver; no esperamos más de 1,5 s */
-function espera(p){p.catch(e=>{console.error(e);aviso(e&&e.code==='permission-denied'?'Sin permiso para guardar: vuelve a entrar':'No se pudo guardar en la nube')});return Promise.race([p,new Promise(r=>setTimeout(r,1500))])}
-const D=ref=>({get:o=>ref.get(o),set:d=>espera(ref.set(d)),merge:d=>espera(ref.set(d,{merge:true})),update:d=>espera(ref.update(d)),delete:()=>espera(ref.delete())});
-const Q=q=>({orderBy:(f,o)=>Q(q.orderBy(f,o)),limit:n=>Q(q.limit(n)),where:(f,op,v)=>Q(q.where(f,op,v)),get:o=>q.get(o)});
+/* ---------- Sin conexión ----------
+   Escrituras: sin cobertura Firestore las guarda en el dispositivo y las sube al volver; no esperamos más de 1,5 s.
+   Se cuentan las que están pendientes de subir para avisar («3 cambios por subir») y decir cuándo ha subido todo; si se cierra la app
+   con cambios pendientes, al volver a abrirla se espera a que Firestore los suba (waitForPendingWrites) y se avisa. */
+N.red={pend:0,lento:false,previos:false};
+const LSP='abono.pendientes';
+function redAviso(){try{window.dispatchEvent(new CustomEvent('nube-red',{detail:{...N.red,online:navigator.onLine}}))}catch(e){}}
+function marcaPend(){try{if(N.red.pend>0||N.red.previos)localStorage.setItem(LSP,'1');else localStorage.removeItem(LSP)}catch(e){}}
+function espera(p){N.red.pend++;marcaPend();redAviso();
+  p.then(()=>{},e=>{console.error(e);aviso(e&&e.code==='permission-denied'?'Sin permiso para guardar: vuelve a entrar':'No se pudo guardar en la nube')}).finally(()=>{N.red.pend=Math.max(0,N.red.pend-1);marcaPend();redAviso()});
+  return Promise.race([p,new Promise(r=>setTimeout(r,1500))])}
+/* Lecturas: sin red, directamente de lo guardado en el móvil; con cobertura mala, si el servidor no contesta en 4 s se usa lo guardado
+   (antes cada lectura podía quedarse 10 s esperando con una rayita de cobertura) */
+const LENTO_MS=4000;
+function leer(r,o){if(o)return r.get(o);const cache=()=>r.get({source:'cache'});
+  if(!navigator.onLine)return cache().catch(()=>r.get());
+  const srv=r.get();return new Promise((res,rej)=>{let hecho=false;const fin=(f,v)=>{if(!hecho){hecho=true;f(v)}};
+    const t=setTimeout(()=>{cache().then(sn=>{if(!hecho){N.red.lento=true;redAviso()}fin(res,sn)},()=>{})},LENTO_MS);
+    srv.then(sn=>{clearTimeout(t);if(N.red.lento){N.red.lento=false;redAviso()}fin(res,sn)},e=>{clearTimeout(t);if(e&&e.code==='permission-denied')return fin(rej,e);cache().then(sn=>fin(res,sn),()=>fin(rej,e))})})}
+window.addEventListener('online',()=>{redAviso();if(N.red.previos)subirPrevios()});window.addEventListener('offline',()=>{redAviso()});
+function subirPrevios(){if(!fs||!fs.waitForPendingWrites)return;fs.waitForPendingWrites().then(()=>{if(N.red.previos){N.red.previos=false;marcaPend();redAviso();if(!N.red.pend)aviso('Cambios guardados sin conexión: ya están en la nube')}}).catch(()=>{})}
+N.estadoRed=()=>({...N.red,online:navigator.onLine});
+const D=ref=>({get:o=>leer(ref,o),set:d=>espera(ref.set(d)),merge:d=>espera(ref.set(d,{merge:true})),update:d=>espera(ref.update(d)),delete:()=>espera(ref.delete())});
+const Q=q=>({orderBy:(f,o)=>Q(q.orderBy(f,o)),limit:n=>Q(q.limit(n)),where:(f,op,v)=>Q(q.where(f,op,v)),get:o=>leer(q,o)});
 const C=n=>{const c=fs.collection(P+n);return{...Q(c),doc:id=>D(c.doc(id)),add:async d=>{const r=c.doc();await espera(r.set(d));return{id:r.id}}}};
 const DB={doc:p=>{const i=p.indexOf('/');return D(fs.collection(P+p.slice(0,i)).doc(p.slice(i+1)))},collection:C};
 
@@ -90,7 +110,7 @@ const cabN=id=>((st.cfg.cabezales||[]).find(c=>c.id===id)||{}).nombre||id;
 function zonasHTML(e,i){const fs=(st.cfg.fincas||[]).filter(f=>(f.cabezales||[]).length>1&&(!Array.isArray(i.fincas)||i.fincas.includes(f.id))),z=Array.isArray(i.cabs)?i.cabs:[];if(!fs.length)return '';
   return `<div class="nfin nzon"><span>Zonas que ve:</span>${fs.map(f=>{const sel=f.cabezales.filter(x=>z.includes(x)),todas=!sel.length;
     return `<span class="nzf"><small>${escN(f.nombre)}</small>${f.cabezales.map(c=>`<button class="chip sm" data-nube="zon" data-em="${escN(e)}" data-f="${escN(f.id)}" data-c="${escN(c)}" aria-pressed="${todas||sel.includes(c)}">${escN(cabN(c))}</button>`).join('')}${todas?'<small>(todas)</small>':''}</span>`}).join('')}</div>`}
-async function leerAcceso(server){try{const s=await ACC().get(server?{source:'server'}:undefined);return s.exists?s.data():null}catch(e){if(e&&e.code==='permission-denied')return false;return undefined}}
+async function leerAcceso(server){if(server&&!navigator.onLine)return undefined;try{const s=await ACC().get(server?{source:'server'}:(navigator.onLine?undefined:{source:'cache'}));return s.exists?s.data():null}catch(e){if(e&&e.code==='permission-denied')return false;return undefined}}
 function nombreLocal(){try{return (localStorage.getItem('abono.autor')||'').trim()}catch(e){return ''}}
 
 N.ready=()=>new Promise(res=>{let listo=false;
@@ -99,16 +119,19 @@ N.ready=()=>new Promise(res=>{let listo=false;
     if(!u){mostrarLogin();return}
     const email=(u.email||'').toLowerCase(),admin=email===ADMIN;
     capa(`${CAB}<div class="sub">Comprobando acceso…</div>`);
-    let sinRed=false;let acc=await Promise.race([leerAcceso(),new Promise(r=>setTimeout(()=>{sinRed=true;r(undefined)},8000))]);   // si la nube no contesta en 8 s, se entra con lo guardado en el dispositivo
+    let sinRed=!navigator.onLine;let acc=await Promise.race([leerAcceso(),new Promise(r=>setTimeout(()=>{sinRed=true;r(undefined)},navigator.onLine?6000:1500))]);   // si la nube no contesta, se entra con lo guardado en el dispositivo
+    const kAcc='abono.perm.'+email;if(acc&&acc.info&&acc.info[email]){try{localStorage.setItem(kAcc,JSON.stringify(acc.info[email]))}catch(e){}}
+    else if(acc===undefined){try{const g=JSON.parse(localStorage.getItem(kAcc));if(g)acc={emails:[email],info:{[email]:g},soloLocal:true}}catch(e){}}
     if(admin&&(acc===null||(acc&&!(acc.emails||[]).includes(ADMIN)))){acc=acc||{emails:[],info:{}};acc.emails=[...new Set([...(acc.emails||[]),ADMIN])];acc.info={...(acc.info||{}),[ADMIN]:{nombre:nombreLocal()||'Juanjo',alta:new Date().toISOString(),admin:true}};await espera(ACC().set(acc))}
     const ok=admin||acc===undefined||(acc&&(acc.emails||[]).includes(email));
     if(!ok){mostrarSinAcceso(email);return}
     const inf=(acc&&acc.info&&acc.info[email])||{};let cache='';try{cache=localStorage.getItem('abono.nombre.'+email)||''}catch(e){}
-    N.user={email,admin,nombre:inf.nombre||cache||email.split('@')[0],fincas:Array.isArray(inf.fincas)?inf.fincas:null,encargado:!!inf.encargado,areas:Array.isArray(inf.areas)?inf.areas:null,cabs:Array.isArray(inf.cabs)?inf.cabs:null};try{if(inf.nombre)localStorage.setItem('abono.nombre.'+email,inf.nombre)}catch(e){}N.acc=acc||null;N.db=DB;listo=true;
-    quitarCapa();res();if(sinRed)setTimeout(()=>aviso('Sin conexión con la nube: trabajas con lo guardado en este dispositivo'),600);if(admin)cargarAcc();else if(sinRed)reintentarAcceso()})});
+    N.user={email,admin,nombre:inf.nombre||cache||email.split('@')[0],fincas:Array.isArray(inf.fincas)?inf.fincas:null,encargado:!!inf.encargado,areas:Array.isArray(inf.areas)?inf.areas:null,cabs:Array.isArray(inf.cabs)?inf.cabs:null};try{if(inf.nombre)localStorage.setItem('abono.nombre.'+email,inf.nombre)}catch(e){}N.acc=acc&&!acc.soloLocal?acc:null;N.db=DB;listo=true;
+    quitarCapa();res();try{N.red.previos=localStorage.getItem(LSP)==='1'}catch(e){}redAviso();if(N.red.previos&&navigator.onLine)subirPrevios();if(sinRed)setTimeout(()=>aviso('Sin conexión con la nube: trabajas con lo guardado en este dispositivo'),600);if(admin)cargarAcc();else if(sinRed)reintentarAcceso()})});
 
 N.salir=()=>N.auth.signOut();
 
+const conRed=()=>{if(!navigator.onLine)throw{msg:'Necesitas conexión para cambiar los permisos'}};
 async function guardarAcc(acc){await ACC().set(acc);N.acc=acc}
 async function cargarAcc(){const a=await leerAcceso(true);if(a)N.acc=a;try{renderMain()}catch(e){}}
 
@@ -120,13 +143,13 @@ N.alta=async(nombre,email,pass)=>{email=(email||'').trim().toLowerCase();nombre=
   catch(e){if(e&&e.code==='auth/email-already-in-use')existia=true;else throw e}finally{try{await a2.signOut()}catch(e){}}
   const acc=(await leerAcceso(true))||{emails:[],info:{}};acc.emails=[...new Set([...(acc.emails||[]),email])];acc.info={...(acc.info||{}),[email]:{nombre,alta:new Date().toISOString()}};
   await guardarAcc(acc);return existia};
-N.baja=async email=>{if(email===ADMIN)return;const acc=(await leerAcceso(true))||N.acc||{emails:[],info:{}};acc.emails=(acc.emails||[]).filter(e=>e!==email);const info={...(acc.info||{})};delete info[email];acc.info=info;await guardarAcc(acc)};
-N.setFincas=async(email,lista)=>{const acc=(await leerAcceso(true))||N.acc;if(!acc||!acc.info||!acc.info[email])return;const inf={...acc.info[email]};if(lista)inf.fincas=lista;else delete inf.fincas;acc.info={...acc.info,[email]:inf};await guardarAcc(acc)};
-N.setOficio=async(email,of)=>{const acc=(await leerAcceso(true))||N.acc;if(!acc||!acc.info||!acc.info[email])return;const inf={...acc.info[email]};if(of)inf.oficio=of;else delete inf.oficio;acc.info={...acc.info,[email]:inf};await guardarAcc(acc)};
-N.setCabs=async(email,lista)=>{const acc=(await leerAcceso(true))||N.acc;if(!acc||!acc.info||!acc.info[email])return;const inf={...acc.info[email]};if(lista&&lista.length)inf.cabs=lista;else delete inf.cabs;acc.info={...acc.info,[email]:inf};await guardarAcc(acc)};
-N.setAreas=async(email,lista)=>{const acc=(await leerAcceso(true))||N.acc;if(!acc||!acc.info||!acc.info[email])return;const inf={...acc.info[email]};inf.areas=lista;acc.info={...acc.info,[email]:inf};await guardarAcc(acc)};
-N.setEncargado=async(email,si)=>{const acc=(await leerAcceso(true))||N.acc;if(!acc||!acc.info||!acc.info[email])return;const inf={...acc.info[email]};if(si)inf.encargado=true;else delete inf.encargado;acc.info={...acc.info,[email]:inf};await guardarAcc(acc)};
-N.renombrar=async(email,nombre)=>{nombre=(nombre||'').trim();if(!nombre)throw{msg:'Escribe el nombre'};const acc=(await leerAcceso(true))||N.acc;if(!acc||!acc.info||!acc.info[email])return;acc.info={...acc.info,[email]:{...acc.info[email],nombre}};await guardarAcc(acc);if(email===N.user.email){N.user.nombre=nombre;try{st.autor=nombre}catch(e){}}};
+N.baja=async email=>{conRed();if(email===ADMIN)return;const acc=(await leerAcceso(true))||N.acc||{emails:[],info:{}};acc.emails=(acc.emails||[]).filter(e=>e!==email);const info={...(acc.info||{})};delete info[email];acc.info=info;await guardarAcc(acc)};
+N.setFincas=async(email,lista)=>{conRed();const acc=(await leerAcceso(true))||N.acc;if(!acc||!acc.info||!acc.info[email])return;const inf={...acc.info[email]};if(lista)inf.fincas=lista;else delete inf.fincas;acc.info={...acc.info,[email]:inf};await guardarAcc(acc)};
+N.setOficio=async(email,of)=>{conRed();const acc=(await leerAcceso(true))||N.acc;if(!acc||!acc.info||!acc.info[email])return;const inf={...acc.info[email]};if(of)inf.oficio=of;else delete inf.oficio;acc.info={...acc.info,[email]:inf};await guardarAcc(acc)};
+N.setCabs=async(email,lista)=>{conRed();const acc=(await leerAcceso(true))||N.acc;if(!acc||!acc.info||!acc.info[email])return;const inf={...acc.info[email]};if(lista&&lista.length)inf.cabs=lista;else delete inf.cabs;acc.info={...acc.info,[email]:inf};await guardarAcc(acc)};
+N.setAreas=async(email,lista)=>{conRed();const acc=(await leerAcceso(true))||N.acc;if(!acc||!acc.info||!acc.info[email])return;const inf={...acc.info[email]};inf.areas=lista;acc.info={...acc.info,[email]:inf};await guardarAcc(acc)};
+N.setEncargado=async(email,si)=>{conRed();const acc=(await leerAcceso(true))||N.acc;if(!acc||!acc.info||!acc.info[email])return;const inf={...acc.info[email]};if(si)inf.encargado=true;else delete inf.encargado;acc.info={...acc.info,[email]:inf};await guardarAcc(acc)};
+N.renombrar=async(email,nombre)=>{conRed();nombre=(nombre||'').trim();if(!nombre)throw{msg:'Escribe el nombre'};const acc=(await leerAcceso(true))||N.acc;if(!acc||!acc.info||!acc.info[email])return;acc.info={...acc.info,[email]:{...acc.info[email],nombre}};await guardarAcc(acc);if(email===N.user.email){N.user.nombre=nombre;try{st.autor=nombre}catch(e){}}};
 
 /* ---------- Subir lo guardado en este dispositivo ---------- */
 const COLS=[['msgs','mensajes'],['llenados','llenados'],['almacen','almacen'],['diagnosticos','diagnosticos'],['tareas','tareas'],['material','material'],['partes','partes'],['crecimiento','crecimiento'],['collas','collas'],['jornadas','jornadas'],['cincid','cincid'],['ctareas','ctareas'],['cuaderno','cuaderno']];
