@@ -6,7 +6,7 @@ MOCK = open('mock-firebase.js').read()
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        for vp, nom in (({'width': 412, 'height': 900}, 'movil'), ({'width': 1366, 'height': 768}, 'pc')):
+        for vp, nom in (({'width': 412, 'height': 900}, 'movil'), ({'width': 1366, 'height': 768}, 'pc'), ({'width': 1920, 'height': 1080}, 'pc1080')):
             ctx = await b.new_context(service_workers='block', viewport=vp, locale='es-ES', timezone_id='Europe/Madrid')
             pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
             await ctx.route('https://www.gstatic.com/**', lambda r: r.fulfill(content_type='application/javascript', body=MOCK if 'app-compat' in r.request.url else ''))

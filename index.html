@@ -26,7 +26,7 @@ body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area
 #carga .cg-b{position:absolute;left:50%;bottom:calc(8% + env(safe-area-inset-bottom,0px));width:min(46vw,220px);height:3px;transform:translateX(-50%);background:rgba(255,255,255,.28);border-radius:3px;overflow:hidden}
 #carga .cg-b i{display:block;height:100%;width:40%;background:#a2db75;border-radius:3px;animation:cgB 1.4s ease-in-out infinite}
 #carga .cg-f{display:none}
-@media (min-aspect-ratio:3/4){#carga .cg-f{display:block;position:absolute;inset:-60px;background:url(carga.jpg) center/cover;filter:blur(28px) brightness(.8)}#carga .cg-i{background-size:contain;background-position:center}#carga .cg-l{width:44vh}}
+@media (min-aspect-ratio:3/4){#carga .cg-i{background-position:center 76%}#carga .cg-s{background:linear-gradient(to bottom,rgba(16,26,36,.62),rgba(16,26,36,.25) 45%,rgba(16,26,36,0) 65%,rgba(16,26,36,.28))}#carga .cg-l{top:7%;width:min(40vw,46vh,560px)}}
 @keyframes cgZ{from{transform:scale(1.08)}to{transform:scale(1)}}
 @keyframes cgL{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes cgB{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
@@ -10658,7 +10658,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v276';
+window.APP_V='abonado-v277';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
