@@ -1114,7 +1114,7 @@ const Store={db:null,mode:'local',
 };
 
 /* ---------- Estado ---------- */
-const st={cfg:clone(DEFAULT_CONFIG),savedCfg:clone(DEFAULT_CONFIG),reg:null,fecha:hoy(),cab:'gas',tab:'cuentas',
+const st={cfg:clone(DEFAULT_CONFIG),savedCfg:clone(DEFAULT_CONFIG),reg:null,fecha:hoy(),cab:(DEFAULT_CONFIG.cabezales[0]||{}).id||'gas',tab:'cuentas',
   dirtyReg:false,dirtyCfg:false,fill:{},fillB:{},hist:null,cambios:null,ready:false,saving:false,confirmReset:false,
   gRange:30,dg:{tipo:'planta',cultivo:'Tomate',cab:null,sector:'',sint:'',fotos:[],datos:true,busy:false,res:null,err:null,ctl:null},diags:null,confirmDg:null,wx:null,wxErr:null,rv:null,rvI:0,rvZ:7,rvTimer:null,llen:null,alm:null,lf:null,confirmLl:null,confirmMv:null,mes:hoy().slice(0,7),
   ent:{p:'kno3',qty:null,fecha:hoy(),prov:'',alb:'',adj:[]},aj:{p:'kno3',real:null},msgs:null,msgCab:null,msgF:'todos',msgDraft:'',msgAdj:[],confirmDel:null,autor:(()=>{try{return localStorage.getItem('abono.autor')||''}catch(e){return ''}})()};
@@ -4513,7 +4513,9 @@ function plPrev(D,cab,k,bio,campo,nom){const B=PL_BIO[bio],f0=plBiofix(D,cab,k,c
   const g=Math.floor(A.s/B.gen)+1,falta=B.gen-A.s%B.gen,dias=A.R.r>0?Math.round(falta/A.R.r):null,f=dias!=null?plAdd(st.fecha,dias):null;
   return{dias,f,txt:`Desde la primera ${campo==='tuta'?'captura':'observación'} (${plFC(f0)}): ${fmt(A.s,0)} grados-día, generación ${g}. ${dias!=null?`Siguiente generación de ${nom} hacia el ${plFC(f)} (semana ${plSem(f)})`:'Hace demasiado frío para avanzar'}${A.med<A.tot?` · ${A.med} de ${A.tot} días medidos`:''}`}}
 /* Riesgo de cada problema en una nave: [nivel 0-2, motivo, previsión, qué hacer] */
-function plRiesgos(cab,z){const D=plDias(),k=z.k,U=plU(),EU=esU(),hoyT=plTr(D[st.fecha],cab,k)||{},out=[];
+/* Cultivos que no son tomate (st.cfg.noTomate): fuera Tuta y cambio de color del fruto */
+function plRiesgos(cab,z){const o=plRiesgos0(cab,z);return st.cfg&&st.cfg.noTomate?o.filter(x=>x.id!=='tuta'&&x.id!=='col'&&x.id!=='rug'):o}
+function plRiesgos0(cab,z){const D=plDias(),k=z.k,U=plU(),EU=esU(),hoyT=plTr(D[st.fecha],cab,k)||{},out=[];
   // Tuta absoluta
   {const c=plCuentas(D,cab,k,'tuta'),P=plPrev(D,cab,k,'tuta','tuta','adultos');let n=0,m;
     if(!c.length)m='Sin conteos: pon una trampa de feromona y apunta las capturas cada semana';
@@ -6794,6 +6796,12 @@ const SU_FASES={tomate:{n:'Tomate',fases:{arraigo:['Trasplante y arraigo',0.20,-
     cuaje:['Floración y cuaje',0.25,-5,'Fase crítica: humedad estable, sin dejar que se seque (culo negro).'],
     engorde:['Engorde del fruto',0.25,-5,'Humedad estable: los cambios bruscos rajan el fruto.'],
     madura:['Maduración',0.35,5,'Se puede apurar algo para subir grados Brix, sin cambios bruscos.']}},
+  calabacin:{n:'Calabacín',fases:{arraigo:['Trasplante y arraigo',0.20,-10,'Riegos cortos y frecuentes hasta que la raíz agarre.'],
+    veg:['Crecimiento vegetativo',0.30,0,'Humedad regular; sin encharcar, que el calabacín es sensible a la asfixia de raíz.'],
+    prod:['Floración y recolección',0.25,-5,'Fase de máximo consumo: humedad estable; los altibajos dan frutos curvados o con punta.']}},
+  pepino:{n:'Pepino',fases:{arraigo:['Trasplante y arraigo',0.20,-10,'Riegos cortos y frecuentes hasta que la raíz agarre.'],
+    veg:['Crecimiento vegetativo',0.30,0,'Humedad regular; consume más agua que el tomate.'],
+    prod:['Producción',0.25,-5,'Humedad estable: los altibajos dan frutos curvados y con punta estrecha.']}},
   horti:{n:'Otra hortícola',fases:{todo:['Todo el ciclo',0.30,0,'']}},
   frutal:{n:'Frutal o leñoso',fases:{todo:['Todo el ciclo',0.45,15,'El riego deficitario controlado lo decide el técnico según la fase.']}}};
 const SU_K='abono.suelo';

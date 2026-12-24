@@ -31,7 +31,15 @@ document.addEventListener('change',e=>{if(e.target.id!=='restore'||!e.target.fil
 /* ---------- Arranque ---------- */""")
 import os
 fbcfg = pathlib.Path(os.environ.get('FBCFG','firebase-config.json'))
-nube = fbcfg.exists()
+DEMO = bool(VARI and VARI.get('demo'))   # versión de demostración: sin nube (datos en el dispositivo) y con finca simulada
+nube = fbcfg.exists() and not DEMO
+if DEMO:
+    # la finca de demostración sustituye a la configuración real (y a sus nombres)
+    a = s.index('const T12='); b = s.index('\n\n/* ---------- Utilidades ---------- */')
+    s = s[:a] + pathlib.Path('demo/demo-config.js').read_text() + s[b:]
+    s = rep(s, '/* ---------- Arranque ---------- */', pathlib.Path('demo/demo-runtime.js').read_text() + '\n/* ---------- Arranque ---------- */')
+    s = rep(s, "  st.ready=true;DIAG.paso('app lista · '+st.tab);", "  if(window.APP_DEMO&&await demoArranque())return;\n  st.ready=true;DIAG.paso('app lista · '+st.tab);")
+    for x, y in VARI.get('textos', []): s = s.replace(x, y)
 if nube:
     cfg = json.loads(fbcfg.read_text())
     ns = pathlib.Path('nube.src.js').read_text().replace('__FIREBASE_CONFIG__', json.dumps(cfg['config'])).replace('__ADMIN__', json.dumps(cfg['admin'])).replace('__RECAPTCHA__', json.dumps(cfg.get('recaptcha','')))
@@ -44,7 +52,7 @@ else:
     (out/'nube.js').unlink(missing_ok=True)
 _a, _b, _c = s.rpartition('</script>')   # solo en el script principal (el último), una vez
 s = _a + """
-window.APP_V='abonado-v278';
+window.APP_V='abonado-v279';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
@@ -109,17 +117,24 @@ function lista(){try{var lg=document.getElementById('nb_em');if(lg&&lg.offsetPar
   if(typeof st!=='undefined'&&st&&st.ready){if(!st.cargaT)st.cargaT=Date.now();return st.hist!==null||(typeof veRiego==='function'&&!veRiego())||Date.now()-st.cargaT>6000}}catch(e){}return false}
 iv=setInterval(function(){var t=Date.now()-t0;if(t>=MAX||(t>=MIN&&lista()))quita()},200)})();</script>
 """, 1)
-lite_tag = ('<script>window.APP_LITE=' + json.dumps(VARI['lite'], ensure_ascii=False) + ';</script>\n') if VARI else ''
+lite_tag = (('<script>window.APP_LITE=' + json.dumps(VARI['lite'], ensure_ascii=False) + ';</script>\n') if VARI and VARI.get('lite') else '') + ('<script>window.APP_DEMO=true;</script>\n' if DEMO else '')
 if VARI:
     head = head.replace('Abonado-Fertirrigación', VARI['nombre']).replace('content="Abonado"', 'content="' + VARI['nombre'] + '"')
-    s = rep(s, "window.APP_V='abonado-v278';", "window.APP_V='abonado-v278-" + VAR + "';")
+    s = rep(s, "window.APP_V='abonado-v279';", "window.APP_V='abonado-v279-" + VAR + "';")
+if DEMO:
+    import re as _re
+    for _a, _b in (('Agrícola Paloma','Finca Valdeluz'),('Pinta Santos','Finca Valdeluz'),('Las Palacias','Finca Valdeluz'),('Gasolinera','Cabezal 1'),('Paloma','Valdeluz'),('juanjo.serrano3@gmail.com','info@fieldanddata.com'),('la calculadora de Juanjo','la calculadora de riego'),('foto de Juanjo','foto de un regador')):
+        s = s.replace(_a, _b)
+    s = _re.sub(r"(?<![\w])(?<!n:')Franco(?![-\w])", 'Cabezal 2', s)
+    s = s.replace('viene de Planos;', 'viene del cabezal;').replace('Control de riegos Planos', 'Control de riegos Cabezal 3').replace('/ Planos /', '/ Cabezal 3 /')
+    s = _re.sub(r"(?<=[ '\"(])Planos(?= y|'|\"| ·|,|\))", 'Cabezal 3', s)
 (out/'index.html').write_text(head + lite_tag + s + "\n</body></html>\n")
 (out/'manifest.webmanifest').write_text(json.dumps({
  "name":(VARI["nombre"] if VARI else "Abonado-Fertirrigación"),"short_name":(VARI.get("corto",VARI["nombre"][:12]) if VARI else "Abonado"),"lang":"es","start_url":"./","scope":"./","display":"standalone",
  "background_color":"#2f3739","theme_color":"#2f3739",
  "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
           {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},ensure_ascii=False,indent=1))
-(out/'sw.js').write_text("""const C='abonado-v278';
+(out/'sw.js').write_text("""const C='abonado-v279';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./badge-96.png','./pdf-lib.min.js','./parte-tpl.js','./parte-tpl-p.js'"""+(",'./nube.js'" if nube else '')+(",'./carga.jpg','./carga-pc.jpg'" if CARGA else '')+"""];
 /* Cloudflare Pages redirige /index.html a /: una respuesta que viene de una redirección NO se puede servir a una navegación
    (Safari: «Response served by service worker has redirections»), así que se guarda y se sirve siempre una copia limpia. */
@@ -155,7 +170,7 @@ self.addEventListener('notificationclick',e=>{e.notification.close();const tab=(
     return self.clients.openWindow('./'+(tab?'#ir='+tab:''))}))});
 """)
 if VARI:
-    _sw = out/'sw.js'; _sw.write_text(_sw.read_text().replace("const C='abonado-v278'", "const C='abonado-v278-" + VAR + "'").replace('Abonado-Fertirrigación', VARI['nombre']))
+    _sw = out/'sw.js'; _sw.write_text(_sw.read_text().replace("const C='abonado-v279'", "const C='abonado-v279-" + VAR + "'").replace('Abonado-Fertirrigación', VARI['nombre']))
 # Página de rescate: borra el service worker y lo guardado de la página (no los datos de la app) y vuelve a abrir la app limpia.
 if not VARI:
     (out/'arreglar').mkdir(exist_ok=True)
@@ -233,7 +248,8 @@ if not VARI:
     shutil.copytree('planos-riego', out/'planos-riego', dirs_exist_ok=True)   # planos de riego de Pinta Santos (Mapa de la finca › Planos de riego)
     shutil.copy('robolab/robolab.html', out/'robolab.html')            # RoboLab XXI (Taller): laboratorio de electrónica en 3D
     shutil.copytree('libs/three', out/'three', dirs_exist_ok=True)     # three.js 0.160 (MIT, ver three/LICENSE-three.txt) para RoboLab
-shutil.copytree('fincas', out/'fincas', dirs_exist_ok=True)
+if not DEMO: shutil.copytree('fincas', out/'fincas', dirs_exist_ok=True)
+else: shutil.rmtree(out/'fincas', ignore_errors=True)
 print('ok')
 for f in ('icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'badge-96.png'):
     if pathlib.Path('iconos-app/' + f).exists(): shutil.copy('iconos-app/' + f, out / f)

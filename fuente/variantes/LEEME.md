@@ -18,3 +18,7 @@ Construir una variante (desde `fuente/`):
 - `lite.incaj`: activa «Ajustar el incremento» en Cuentas del día (en la app completa sale siempre).
 
 Sin `VARIANTE`, `python3 build.py` construye la app completa como siempre.
+
+
+## demo-calabacin
+Versión de demostración para empresas: app completa sin nube, finca simulada «Finca Valdeluz» de calabacín. `VARIANTE=demo-calabacin python3 build.py` y copiar `netlify/demo-calabacin/` a `fd-web/demo/` (sin `_headers` ni `robots.txt`). Se publica en fieldanddata.com/demo/.

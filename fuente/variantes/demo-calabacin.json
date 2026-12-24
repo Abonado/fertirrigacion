@@ -1,0 +1,97 @@
+{
+  "nombre": "FIELD & DATA · Demo",
+  "corto": "FD Demo",
+  "salida": "netlify/demo-calabacin",
+  "demo": true,
+  "carpeta": "demo",
+  "textos": [
+    [
+      "Eres técnico de campo de tomate en invernadero en Almería",
+      "Eres técnico de campo de calabacín en invernadero en Almería"
+    ],
+    [
+      "Eres técnico de plagas de tomate en invernadero",
+      "Eres técnico de plagas de calabacín en invernadero"
+    ],
+    [
+      "invernadero de tomate en Almería",
+      "invernadero de calabacín en Almería"
+    ],
+    [
+      "${g.cultivo||'tomate'}",
+      "${g.cultivo||'calabacín'}"
+    ],
+    [
+      "dg:{tipo:'planta',cultivo:'Tomate'",
+      "dg:{tipo:'planta',cultivo:'Calabacín'"
+    ],
+    [
+      "cu.cultivo||'Tomate'",
+      "cu.cultivo||'Calabacín'"
+    ],
+    [
+      "productos autorizados para tomate",
+      "productos autorizados para calabacín"
+    ],
+    [
+      "tengo hojas de tomate con bordes secos",
+      "tengo hojas de calabacín con bordes secos"
+    ],
+    [
+      "Umbrales orientativos para tomate en sustrato",
+      "Umbrales orientativos para hortícola en sustrato"
+    ],
+    [
+      "lo que suele aguantar el tomate sin perder cosecha",
+      "lo que suele aguantar el cultivo sin perder cosecha"
+    ],
+    [
+      "cultivo:'tomate',fase:'cuaje'",
+      "cultivo:'calabacin',fase:'prod'"
+    ],
+    [
+      "(tomate en invernadero en Murcia)",
+      "(calabacín en invernadero en Almería)"
+    ],
+    [
+      "${f('tuta','Tuta: capturas en la trampa de feromona','nº')}",
+      ""
+    ],
+    [
+      "${f('col','Frutos con mal color','%')}",
+      ""
+    ],
+    [
+      ",['feromona','Trampa de feromona (Tuta)']",
+      ""
+    ],
+    [
+      "['tuta','Tuta'],['aux','Auxiliares']",
+      "['aux','Auxiliares']"
+    ],
+    [
+      "['tuta','Tuta absoluta','Tuta'],",
+      ""
+    ],
+    [
+      "Orientativos para tomate ·",
+      "Orientativos para hortícola ·"
+    ],
+    [
+      "invernadero de tomate.",
+      "invernadero de calabacín."
+    ],
+    [
+      "const AGUILAS={lat:37.4063,lon:-1.5829,nombre:'Águilas (Murcia)'};",
+      "const AGUILAS={lat:36.776,lon:-2.814,nombre:'El Ejido (Almería)'};"
+    ],
+    [
+      "→ virus de la cuchara (TYLCV)",
+      "→ virus de Nueva Delhi (ToLCNDV)"
+    ],
+    [
+      "→ bronceado (TSWV)",
+      "→ virus transmitidos por trips"
+    ]
+  ]
+}
