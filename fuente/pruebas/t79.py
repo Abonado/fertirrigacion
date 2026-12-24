@@ -26,12 +26,12 @@ async def main():
         assert await pg.locator('[data-ch-sug]').count() == 6
         await pg.click('[data-ch-sug="1"]'); await pg.wait_for_timeout(1500)
         print('contexto enviado:', pedidos[0]['contexto'][:160].replace('\n', ' | '))
-        assert pedidos[0]['chat'][-1]['text'].startswith('¿Por qué') and 'Cabezal: Gasolinera' in pedidos[0]['contexto'] and 'Receta' in pedidos[0]['contexto']
+        assert pedidos[0]['chat'][-1]['text'].startswith('¿Por qué') and '== Cabezal Gasolinera' in pedidos[0]['contexto'] and 'Receta' in pedidos[0]['contexto']
         assert await pg.locator('.chm.ia ul li').count() == 2
         # segunda pregunta con foto y sin los datos de la finca
         im = Image.new('RGB', (64, 64), (120, 160, 80)); bio = io.BytesIO(); im.save(bio, 'JPEG')
         await pg.set_input_files('#ch_foto', files=[{'name': 'hoja.jpg', 'mimeType': 'image/jpeg', 'buffer': bio.getvalue()}]); await pg.wait_for_timeout(600)
-        await pg.click('[data-ch="ctx"]'); await pg.fill('#ch_txt', '¿Y esto qué es?'); await pg.click('[data-act="ch-enviar"]'); await pg.wait_for_timeout(1500)
+        await pg.select_option('#ch_alc', 'no'); await pg.wait_for_timeout(300); await pg.fill('#ch_txt', '¿Y esto qué es?'); await pg.click('[data-act="ch-enviar"]'); await pg.wait_for_timeout(1500)
         b2 = pedidos[1]; print('2ª petición: mensajes', len(b2['chat']), '· fotos', len(b2['images']), '· contexto', repr(b2['contexto'][:20]))
         assert len(b2['chat']) == 3 and len(b2['images']) == 1 and b2['contexto'] == ''
         assert 'falta de calcio' in await pg.evaluate("document.querySelector('#ch_box').textContent")

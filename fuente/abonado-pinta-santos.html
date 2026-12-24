@@ -663,7 +663,7 @@ button.tarea.satp-b{text-align:left;width:100%;font:inherit;color:inherit;backgr
 .tbfotos{display:flex;gap:8px;flex-wrap:wrap}.tbf{position:relative}.tbf img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}.tbf .btn{position:absolute;top:4px;right:4px;padding:2px 8px;min-height:0}.tbpz{display:grid;gap:6px}.tbp{display:grid;grid-template-columns:auto 2.2em 1fr;gap:8px;align-items:start;padding:8px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.tbp span,.tbp small,.tbpasos li,#tb_res li,#tb_res p,#tb_txt{text-transform:none}.tbp small{display:block;color:var(--muted)}.tbpasos li,#tb_res ul li{margin:4px 0}
 .carpr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}.carpr small{display:block;color:var(--muted);text-transform:none}
 .splogo{display:grid;place-items:center;width:min(380px,100%);margin:0 auto;padding:6px 0;background:var(--bg);border:0;border-radius:0;box-sizing:border-box}.splogo img{display:block;max-width:100%;max-height:170px;object-fit:contain;mix-blend-mode:multiply}.splogo.fd img{max-height:190px;mix-blend-mode:normal}.splogo.sm{width:min(260px,100%);padding:6px 0;margin:8px 0}.splogo.sm img{max-height:90px}
-.chbox{display:grid;gap:8px}.chm{max-width:88%;padding:8px 12px;border-radius:14px;font:400 15px/1.45 var(--f-body)}.chm,.chm *,#ch_txt{text-transform:none!important;letter-spacing:normal}.chm.yo{justify-self:end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}.chm.ia{justify-self:start;background:var(--surface-2);border:1px solid var(--line);border-bottom-left-radius:4px}.chm p{margin:4px 0}.chm ul,.chm ol{margin:4px 0;padding-left:22px}.chops{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.chops .chip{text-transform:none;white-space:normal;text-align:left}.chops .chip[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}.chm li{margin:2px 0}.chf{font-size:11px;opacity:.8}.chprev{max-height:90px;border-radius:8px}.chsug .chip{white-space:normal;text-align:left;text-transform:none}
+.chbox{display:grid;gap:8px}.chm{max-width:88%;padding:8px 12px;border-radius:14px;font:400 15px/1.45 var(--f-body)}.chm,.chm *,#ch_txt{text-transform:none!important;letter-spacing:normal}.chm.yo{justify-self:end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}.chm.ia{justify-self:start;background:var(--surface-2);border:1px solid var(--line);border-bottom-left-radius:4px}.chm p{margin:4px 0}.chm ul,.chm ol{margin:4px 0;padding-left:22px}.chdat{margin:0 0 8px;font-size:13px;color:var(--muted)}.chdat summary{cursor:pointer;list-style:none}.chdat summary::before{content:'◷ '}.chdat pre{white-space:pre-wrap;font:12px/1.4 ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:40vh;overflow:auto}.chsig{display:grid;gap:6px;margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.chsig .chip{text-align:left;justify-self:start}.chops{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.chops .chip{text-transform:none;white-space:normal;text-align:left}.chops .chip[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}.chm li{margin:2px 0}.chf{font-size:11px;opacity:.8}.chprev{max-height:90px;border-radius:8px}.chsug .chip{white-space:normal;text-align:left;text-transform:none}
 .tlk-carp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tlk-carp>button{border:1px solid var(--line);border-radius:10px;padding:9px 10px;display:grid;gap:3px;text-align:left;background:var(--surface,#fff);color:inherit;font:inherit;cursor:pointer;align-content:start}.tlk-carp>button.on{border-color:var(--navy,#1b2b3a);border-width:2px}.tlk-carp small{color:var(--muted);text-transform:none;font-size:12.5px;line-height:1.3}
 .ucv{display:grid;gap:8px;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.uct{width:100%;border-collapse:collapse;font-size:12.5px;text-transform:none}.uct th,.uct td{padding:4px 3px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}.uct td i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.uct small{color:var(--muted)}.ucbar{display:block;width:34px;height:5px;border-radius:3px;background:var(--line);margin-top:2px;overflow:hidden}.ucbar span{display:block;height:100%;background:#1f77b4}.ucvg{width:100%;height:auto}
 .ucley{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;text-transform:none}.ucley i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
@@ -1175,7 +1175,7 @@ function kgDia(cab){const o={};for(const b of bidonesDe(cab)){const L=litros(b,c
 function dosisPrincipales(cab){const out={};for(const b of bidonesDe(cab)){const x=b.productos.find(p=>p.p===b.principal);if(!x||!x.dosis)continue;out[b.id]={real:dosisReal(b,x,cab),des:x.dosis}}return out}
 
 /* ---------- Vistas ---------- */
-const TABS=[['hoy','Hoy'],['mas','Más'],['choy','Hoy'],['cmas','Más'],['ccamp','Campaña'],['notas','Mis notas'],['cnotas','Mis notas'],['cuentas','Cuentas del día'],['cmbid','CM de bidones'],['drenaje','Drenaje'],['rellenar','Rellenar depósito'],['receta','Receta'],['aforo','Cálculo del aforo'],['instal','Mapa de la finca'],['planriego','Planos de riego'],['diseno','Diseño a mano'],['estres','Clima y estrés'],['plagas','Trampas y revisión'],['trampas','Trampas QR'],['riesgo','Riesgo'],['solucion','Solución nutritiva'],['parte','Parte diario'],['partes','Partes recibidos'],['global','Datos totales'],['ubic','Fichar y ubicación'],['cubic','Fichar y ubicación'],['mapa','Mapa de naves'],['vivo','Finca en vivo'],['cvivo','Finca en vivo'],['tareas','Tareas'],['almacen','Almacén'],['material','Material'],['montaje','Montaje con IA'],['cultivo','Crecimiento'],['historial','Historial'],['graficas','Gráficas'],['informe','Informe'],['cuaderno','Cuaderno de explotación'],['diagnostico','Diagnóstico por foto'],['dron','Inspección con dron'],['chatia','Asistente IA'],['mensajes','Mensajes'],['consultas','Consultas al técnico'],['casist','Asistencia'],['cincid','Incidencias'],['ctareas','Tareas'],['otrat','Tratamientos'],['mant','Mantenimiento'],['cotrat','Tratamientos'],['corend','Rendimiento'],['coparte','Parte del día'],['cmensajes','Mensajes'],['ctiempo','Tiempo'],['cajustes','Ajustes'],['cogente','Collas y gente'],['qrtaller','Entrada al taller'],['cqrtaller','Entrada al taller'],['tiempo','Tiempo'],['climanv','Clima de las naves'],['m3mes','M³ del mes'],['ajriego','Ajuste del riego'],['calcriego','Calculadora de riego'],['suelo','Riego en suelo (sensor)'],['ucprueba','Probar uCrop'],['satelite','Satélite'],['ajustes','Ajustes'],['estructura','Fincas y cabezales'],['catalogo','Catálogo'],['taller','Taller de sensores'],['robolab','RoboLab XXI'],['aparatos','Mis aparatos'],['cajon','Cajón y compra']];
+const TABS=[['hoy','Hoy'],['mas','Más'],['choy','Hoy'],['cmas','Más'],['ccamp','Campaña'],['notas','Mis notas'],['cnotas','Mis notas'],['cuentas','Cuentas del día'],['cmbid','CM de bidones'],['drenaje','Drenaje'],['rellenar','Rellenar depósito'],['receta','Receta'],['aforo','Cálculo del aforo'],['instal','Mapa de la finca'],['planriego','Planos de riego'],['diseno','Diseño a mano'],['estres','Clima y estrés'],['plagas','Trampas y revisión'],['trampas','Trampas QR'],['riesgo','Riesgo'],['solucion','Solución nutritiva'],['parte','Parte diario'],['partes','Partes recibidos'],['global','Datos totales'],['ubic','Fichar y ubicación'],['cubic','Fichar y ubicación'],['mapa','Mapa de naves'],['vivo','Finca en vivo'],['cvivo','Finca en vivo'],['tareas','Tareas'],['almacen','Almacén'],['material','Material'],['montaje','Montaje con IA'],['cultivo','Crecimiento'],['historial','Historial'],['graficas','Gráficas'],['informe','Informe'],['cuaderno','Cuaderno de explotación'],['diagnostico','Diagnóstico por foto'],['dron','Inspección con dron'],['chatia','Pregunta a FIELD & DATA'],['mensajes','Mensajes'],['consultas','Consultas al técnico'],['casist','Asistencia'],['cincid','Incidencias'],['ctareas','Tareas'],['otrat','Tratamientos'],['mant','Mantenimiento'],['cotrat','Tratamientos'],['corend','Rendimiento'],['coparte','Parte del día'],['cmensajes','Mensajes'],['ctiempo','Tiempo'],['cajustes','Ajustes'],['cogente','Collas y gente'],['qrtaller','Entrada al taller'],['cqrtaller','Entrada al taller'],['tiempo','Tiempo'],['climanv','Clima de las naves'],['m3mes','M³ del mes'],['ajriego','Ajuste del riego'],['calcriego','Calculadora de riego'],['suelo','Riego en suelo (sensor)'],['ucprueba','Probar uCrop'],['satelite','Satélite'],['ajustes','Ajustes'],['estructura','Fincas y cabezales'],['catalogo','Catálogo'],['taller','Taller de sensores'],['robolab','RoboLab XXI'],['aparatos','Mis aparatos'],['cajon','Cajón y compra']];
 /* ---------- Fincas ---------- */
 /* Qué fincas ve cada persona (lo decide el administrador en Ajustes) */
 /* …y qué zonas (cabezales) de cada finca: si de una finca no tiene ninguna elegida, ve todas las de esa finca */
@@ -10432,31 +10432,80 @@ document.addEventListener('click',async e=>{if(!e.target.closest('[data-act="app
 /* ---------- Asistente IA agrícola (chat) ----------
    Solo temas del campo (lo exige el servidor). La conversación se guarda en este móvil, no en la nube.
    Puede usar los datos de la finca (receta, últimos días de riego y drenaje, tiempo) para responder en concreto. */
-st.ch=null;st.chBusy=false;st.chFoto=null;st.chCtx=true;
+st.ch=null;st.chBusy=false;st.chFoto=null;st.chCtx=(()=>{try{const v=localStorage.getItem('abono.chat.alc');return v==='no'?false:v||'cab'}catch(e){return 'cab'}})();
 /* v258: asistente de todo el sector agrícola. Si le falta información, pregunta antes de responder (como un técnico en la visita)
    y pone respuestas posibles en una línea «[opciones: a | b | c]», que la app convierte en botones */
 const CH_SUG=['Tengo un problema en el cultivo y no sé qué es','¿Por qué puede subir la CE del drenaje?','Ayúdame a ajustar el riego de esta semana','¿Qué plagas debo vigilar este mes?','¿Está bien equilibrada mi receta de abonado?','¿Qué tengo que apuntar en el cuaderno de explotación?'];
 st.chResp={};
 const chKey=()=>'abono.chat.'+(miEmail()||'local');
 function chCargar(){if(st.ch)return;try{st.ch=JSON.parse(localStorage.getItem(chKey())||'[]')}catch(e){st.ch=[]}}
-function chGuardar(){try{localStorage.setItem(chKey(),JSON.stringify(st.ch.slice(-40)))}catch(e){}}
-/* Lo que el asistente sabe de tu finca */
-function chContexto(){const L=[],f=fincaAct(),c=cabById(st.cab);if(f)L.push('Finca: '+f.nombre);if(c)L.push('Cabezal: '+c.nombre+' ('+c.sectores.length+' sectores)');
-  try{const cu=(st.cfg.cultivo||{})[st.cab]||{};const vs=[];for(const{s,row}of ptFilas(c)){const i=infoSector(s.id,st.cab,row);if(i.cult||i.vari)vs.push([i.cult,i.vari,i.sust].filter(Boolean).join(' '))}
-    if(vs.length)L.push('Cultivo: '+[...new Set(vs)].join('; '));else if(cu.cultivo)L.push('Cultivo: '+cu.cultivo+(cu.variedad?' '+cu.variedad:''));if(cu.plantacion)L.push('Plantación: '+cu.plantacion)}catch(e){}
-  try{L.push('Receta (salida deseada): '+bidonesDe(st.cab).flatMap(b=>b.productos.filter(x=>x.dosis).map(x=>pn(x.p).replace(/­/g,'')+' '+fmt(x.dosis,2)+' '+uDosis(x.p))).join(', '));L.push('Incremento de CE estimado por la receta: '+fmt(ceEstimada(st.cab),0)+' µS/cm')}catch(e){}
-  try{const al=st.cfg.alertas;L.push(`Límites: CE drenaje máx. ${fUS(al.ceMax)} µS/cm, pH ${al.phMin}–${al.phMax}`)}catch(e){}
-  try{const rs=(st.hist||[]).filter(r=>r.m3&&r.m3[st.cab]!=null).sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,7);
-    if(rs.length){L.push('Últimos días (fecha: m³ regados · drenaje % · CE drenaje · pH drenaje):');for(const r of rs){const z=(r.resumen||{})[st.cab]||{};L.push(`- ${r.fecha}: ${fmt(r.m3[st.cab],0)} m³ · ${z.drenaje!=null?fmt(z.drenaje,1)+' %':'—'} · ${fUS(mediaSect(r,st.cab,'ceD'))} µS/cm · ${fmt(mediaSect(r,st.cab,'phD'),1)}`)}}}catch(e){}
-  try{const d=st.wx&&st.wx.daily;if(d)L.push(`Tiempo hoy: máx ${fmt(d.temperature_2m_max[0],0)} °C, mín ${fmt(d.temperature_2m_min[0],0)} °C, ET0 ${fmt(d.et0_fao_evapotranspiration[0],1)} mm, lluvia ${fmt(d.precipitation_sum[0],1)} mm`)}catch(e){}
-  try{const r=st.rad&&st.rad.dias&&radDias();if(r&&r.length)L.push('Radiación de ayer: '+fmt(r[r.length-1].j,0)+' J/cm²')}catch(e){}
-  return L.join('\n')}
+function chGuardar(){try{const L=st.ch.slice(-40);localStorage.setItem(chKey(),JSON.stringify(L.map((m,i)=>i<L.length-6&&m.ctx?{...m,ctx:undefined}:m)))}catch(e){}}
+/* Lo que el asistente sabe de tu finca (v274, «Pregunta a FIELD & DATA»): de un cabezal o de toda la finca.
+   Devuelve el texto que va a la IA (máx. ~5800 caracteres, el servidor corta en 6000) y la lista de lo consultado, que se enseña bajo la respuesta. */
+const CH_MAX=5450;
+function chBloqueCab(c,hondo){const L=[],us=[],cab=c.id;
+  L.push(`== Cabezal ${c.nombre} (${c.sectores.length} sectores)`);
+  try{const cu=(st.cfg.cultivo||{})[cab]||{};const vs=[];for(const{s,row}of ptFilas(c)){const i=infoSector(s.id,cab,row);if(i.cult||i.vari)vs.push([i.cult,i.vari,i.sust].filter(Boolean).join(' '))}
+    const cult=vs.length?[...new Set(vs)].join('; '):cu.cultivo?(cu.cultivo+(cu.variedad?' '+cu.variedad:'')):'';if(cult)L.push('Cultivo: '+cult);
+    if(cu.plantacion){const dd=Math.round((Date.parse(hoy())-Date.parse(cu.plantacion))/864e5);L.push('Plantación: '+cu.plantacion+(dd>=0?` (hace ${dd} días)`:''))}
+    if(cult||cu.plantacion)us.push('Cultivo')}catch(e){}
+  try{const rc=bidonesDe(cab).flatMap(b=>b.productos.filter(x=>x.dosis).map(x=>pn(x.p).replace(/­/g,'')+' '+fmt(x.dosis,2)+' '+uDosis(x.p)));
+    if(rc.length){L.push('Receta (salida deseada): '+rc.join(', ')+` · sube la CE unos ${fmt(ceEstimada(cab),0)} µS/cm`);us.push('Receta')}}catch(e){}
+  try{const B=st.cfg.bidones.filter(b=>b.cabezales.includes(cab)),bj=B.filter(b=>bajoUmbral(nivel(b)));if(bj.length)L.push('Depósitos para rellenar: '+bj.map(b=>b.nombre).join(', '))}catch(e){}
+  try{const N=hondo?10:4,rs=(st.hist||[]).filter(r=>r.m3&&r.m3[cab]!=null).sort((a,b)=>a.fecha<b.fecha?1:-1);
+    if(rs.length){const f1=v=>v==null||!isFinite(v)?'—':fmt(v,1),fu=v=>v==null||!isFinite(v)?'—':fUS(v);
+      L.push(`Últimos ${Math.min(N,rs.length)} días (fecha: m³ · drenaje % · CE entrada/drenaje µS/cm · pH entrada/drenaje):`);
+      for(const r of rs.slice(0,N)){const z=(r.resumen||{})[cab]||{};L.push(`- ${r.fecha}: ${fmt(r.m3[cab],0)} m³ · ${f1(z.drenaje)} % · ${fu(mediaSect(r,cab,'ceE'))}/${fu(mediaSect(r,cab,'ceD'))} · ${f1(mediaSect(r,cab,'phE'))}/${f1(mediaSect(r,cab,'phD'))}`)}
+      if(hondo&&rs.length>=10){const med=(a,f)=>{const v=a.map(f).filter(x=>x!=null&&isFinite(x));return v.length?v.reduce((p,q)=>p+q,0)/v.length:null};
+        const A=rs.slice(0,7),P=rs.slice(7,14),m3=r=>r.m3[cab],dr=r=>((r.resumen||{})[cab]||{}).drenaje,ce=r=>mediaSect(r,cab,'ceD');
+        L.push(`Media de los últimos 7 días frente a los 7 anteriores: m³ ${fmt(med(A,m3),0)} vs ${fmt(med(P,m3),0)} · drenaje ${f1(med(A,dr))} vs ${f1(med(P,dr))} % · CE drenaje ${fu(med(A,ce))} vs ${fu(med(P,ce))}`)}
+      us.push(`${Math.min(N,rs.length)} días de riego y drenaje`);
+      const obs=rs.slice(0,7).map(r=>[r.fecha,((r.obs||{})[cab]||'').toString().trim()]).filter(x=>x[1]).slice(0,4);
+      if(obs.length){L.push('Observaciones del regador: '+obs.map(([f,t])=>f.slice(5)+' «'+t.slice(0,120)+'»').join(' · '));us.push('Observaciones')}}}catch(e){}
+  /* Plagas: capturas por nave en los registros de los últimos 14 días (mb = mosca blanca, tri = trips, tuta = Tuta absoluta) */
+  try{const desde=isoD(new Date(Date.now()-14*864e5)),Z={};
+    for(const r of (st.hist||[]).filter(r=>r.fecha>=desde&&r.trampa).sort((a,b)=>a.fecha<b.fecha?-1:1))
+      for(const[k,d]of Object.entries(r.trampa)){if(!k.startsWith(cab+':')||!d)continue;const z=k.slice(cab.length+1);for(const p of ['mb','tri','tuta']){const v=num(d[p]);if(v==null)continue;(Z[z]=Z[z]||{})[p]=(Z[z][p]||[]);Z[z][p].push([r.fecha,v])}}
+    const nom={mb:'mosca blanca',tri:'trips',tuta:'Tuta'},zs=Object.keys(Z);
+    if(zs.length){L.push('Plagas, capturas por placa en 14 días (primera → última, máx.):');
+      for(const z of zs.slice(0,hondo?12:4))L.push(`- ${z}: `+Object.entries(Z[z]).map(([p,a])=>`${nom[p]} ${fmt(a[0][1],0)}→${fmt(a[a.length-1][1],0)} (máx. ${fmt(Math.max(...a.map(x=>x[1])),0)}, ${a[a.length-1][0].slice(5)})`).join(' · '));
+      us.push(`Plagas de ${zs.length} ${zs.length===1?'nave':'naves'}`)}}catch(e){}
+  try{const I=incAbiertas().filter(i=>i.cab===cab).slice(0,hondo?6:3);if(I.length){L.push('Incidencias abiertas: '+I.map(i=>`${(i.fecha||'').slice(5)} nave ${i.nave??'?'} ${String(i.tipo||'').slice(0,40)}${i.prio==='alta'?' (prioridad alta)':''}${i.txt?': '+String(i.txt).slice(0,90):''}`).join(' · '));us.push(I.length+(I.length===1?' incidencia':' incidencias'))}}catch(e){}
+  return{L,us}}
+function chContexto(alcance){alcance=alcance||'cab';const f=fincaAct(),c=cabById(st.cab),L=[],us=new Set();
+  L.push(`[Datos de la app FIELD & DATA a ${hoy()}${alcance==='finca'?' · toda la finca':' · un cabezal'}]`);if(f)L.push('Finca: '+f.nombre);
+  try{if(f){const av=avisosFinca(f).filter(a=>a[0]==='bad'||a[0]==='warn').map(a=>a[1]);if(av.length){L.push('Avisos de la finca ahora: '+av.join('; '));us.add('Avisos')}}}catch(e){}
+  try{const al=st.cfg.alertas;L.push(`Límites de la finca: CE drenaje máx. ${fUS(al.ceMax)} µS/cm, pH ${al.phMin}–${al.phMax}`)}catch(e){}
+  const cabs=alcance==='finca'?cabsFinca():(c?[c]:[]);
+  for(const x of cabs){const B=chBloqueCab(x,alcance!=='finca'||cabs.length<=2);if(L.join('\n').length+B.L.join('\n').length>CH_MAX-700){L.push(`(Sin sitio para el resto: ${cabs.length-cabs.indexOf(x)} cabezales más)`);break}L.push(...B.L);B.us.forEach(u=>us.add(alcance==='finca'?u.replace(/^\d+ días de /,'').replace(/ de \d+ naves?$/,''):u))}
+  if(alcance==='finca'&&cabs.length)us.add(cabs.length+(cabs.length===1?' cabezal':' cabezales'));
+  try{const d=st.wx&&st.wx.daily;if(d){const D=[0,1,2,3].filter(i=>d.time&&d.time[i]).map(i=>`${i?d.time[i].slice(5):'hoy'} máx ${fmt(d.temperature_2m_max[i],0)}/mín ${fmt(d.temperature_2m_min[i],0)} °C, ET0 ${fmt(d.et0_fao_evapotranspiration[i],1)} mm, lluvia ${fmt(d.precipitation_sum[i],1)} mm`);L.push('Tiempo: '+D.join(' · '));us.add('Tiempo')}}catch(e){}
+  try{const r=st.rad&&st.rad.dias&&radDias();if(r&&r.length){L.push('Radiación de ayer: '+fmt(r[r.length-1].j,0)+' J/cm²');us.add('Radiación')}}catch(e){}
+  try{const H=(st.su&&st.su.hist||[]).slice(-3);if(H.length){L.push('Sensor de humedad de suelo (últimas lecturas): '+H.map(x=>`${new Date(x.t).toISOString().slice(5,10)} ${fmt(x.sup,1)} ${x.u} → ${x.r}`).join(' · '));us.add('Sensor de suelo')}}catch(e){}
+  let txt=L.join('\n');if(txt.length>CH_MAX)txt=txt.slice(0,CH_MAX)+'…';
+  txt+='\n[Instrucción de la app: cuando des una respuesta completa (no cuando hagas preguntas para aclarar), termina con una última línea exactamente así: [siguiente: pregunta 1 | pregunta 2 | pregunta 3] con tres preguntas cortas que el usuario podría hacerte a continuación sobre su finca. Cita los datos de la finca cuando los uses (fechas y cifras).]';
+  return{txt,usados:[...us]}}
+/* Preguntas que salen de los datos de la finca: lo que ahora mismo merece una pregunta */
+function chSugFinca(){const out=[],c=cabById(st.cab);if(!c)return out;const n=c.nombre;
+  try{const al=st.cfg.alertas,rs=(st.hist||[]).filter(r=>r.m3&&r.m3[c.id]!=null).sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,3);
+    if(rs.length){const ce=mediaSect(rs[0],c.id,'ceD'),ph=mediaSect(rs[0],c.id,'phD'),dr=((rs[0].resumen||{})[c.id]||{}).drenaje;
+      if(ce!=null&&al&&al.ceMax&&ce>al.ceMax)out.push(`La CE del drenaje de ${n} está en ${fUS(ce)} µS/cm, ¿qué hago?`);
+      if(ph!=null&&al&&(ph<al.phMin||ph>al.phMax))out.push(`El pH del drenaje de ${n} está en ${fmt(ph,1)}, ¿por qué y cómo lo corrijo?`);
+      if(dr!=null&&(dr<10||dr>40))out.push(`${n} drena un ${fmt(dr,0)} %, ¿estoy regando bien?`);
+      if(rs.length>=3){const ces=rs.map(r=>mediaSect(r,c.id,'ceD'));if(ces.every(x=>x!=null)&&ces[0]>ces[1]&&ces[1]>ces[2]&&ces[0]-ces[2]>0.3)out.push(`La CE del drenaje de ${n} sube desde hace 3 días, ¿por qué?`)}}}catch(e){}
+  try{const desde=isoD(new Date(Date.now()-10*864e5));let sube=null;for(const r of (st.hist||[]).filter(r=>r.fecha>=desde&&r.trampa))for(const[k,d]of Object.entries(r.trampa)){if(!k.startsWith(c.id+':')||!d)continue;for(const p of ['mb','tri','tuta']){const v=num(d[p]);if(v!=null&&v>=20&&(!sube||v>sube[2]))sube=[k.slice(c.id.length+1),p,v]}}
+    if(sube)out.push(`Hay ${fmt(sube[2],0)} capturas de ${{mb:'mosca blanca',tri:'trips',tuta:'Tuta'}[sube[1]]} en ${sube[0]}, ¿qué vigilo?`)}catch(e){}
+  out.push(`Resúmeme cómo va ${n} esta semana`);
+  try{const d=st.wx&&st.wx.daily;if(d)out.push('¿Cómo ajusto el riego con el tiempo de los próximos días?')}catch(e){}
+  return out.slice(0,4)}
 /* Texto de la IA: negritas, listas y saltos de línea, sin dejar pasar HTML */
 /* Las líneas «[opciones: a | b | c]» son respuestas posibles a la pregunta de encima: en la última respuesta salen como botones */
 const CH_OPS=/^\s*\[\s*opciones?\s*:\s*(.+?)\s*\]\s*$/i;
+const CH_SIG=/^\s*\[\s*siguientes?\s*:\s*(.+?)\s*\]\s*$/i;
+const chSiguientes=t=>{const l=String(t||'').split('\n').find(x=>CH_SIG.test(x));return l?CH_SIG.exec(l)[1].split('|').map(x=>x.trim().replace(/^[¿"«]?/,m=>m)).filter(Boolean).slice(0,3):[]};
 const chOpciones=t=>String(t||'').split('\n').filter(l=>CH_OPS.test(l)).map(l=>CH_OPS.exec(l)[1].split('|').map(x=>x.trim()).filter(Boolean).slice(0,6));
 function chFormato(t,botones){const out=[];let lista=null,tipo='',k=0;const cierra=()=>{if(lista){out.push(tipo==='ol'?`<ol start="${lista.n}">${lista.li.join('')}</ol>`:`<ul>${lista.li.join('')}</ul>`);lista=null}};
-  for(const raw of String(t||'').split('\n')){const op=CH_OPS.exec(raw);
+  for(const raw of String(t||'').split('\n')){if(CH_SIG.test(raw))continue;const op=CH_OPS.exec(raw);
     if(op){cierra();const q=k++;if(botones)out.push(`<div class="chops" data-chq="${q}">${op[1].split('|').map(x=>x.trim()).filter(Boolean).slice(0,6).map(o=>`<button class="chip" type="button" data-ch-op="${q}" data-v="${esc(o)}" aria-pressed="${st.chResp[q]===o}">${esc(o)}</button>`).join('')}</div>`);continue}
     const l=esc(raw).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'),n=/^\s*(\d+)[.)]\s+(.*)/.exec(l),m=n?null:/^\s*[-•*]\s+(.*)/.exec(l);
     if(n||m){const tp=n?'ol':'ul';if(lista&&tipo!==tp)cierra();if(!lista){lista={n:n?+n[1]:1,li:[]};tipo=tp}lista.li.push(`<li>${n?n[2]:m[1]}</li>`);continue}
@@ -10467,11 +10516,17 @@ function chRespTexto(){const M=st.ch.length?chOpciones(st.ch[st.ch.length-1].tex
   return ks.length===1&&M.length<=1?st.chResp[ks[0]]:ks.map(k=>`${k+1}. ${st.chResp[k]}`).join('\n')}
 function vChat(){chCargar();const iaOn=window.NUBE&&NUBE.ia&&NUBE.user;
   if(!iaOn)return `<section class="card"><div><h3>Asistente agrícola</h3></div><div class="note">Necesita la app con tu cuenta y conexión.</div></section>`;
-  let h=`<section class="card"><div class="tank-h"><div><h3>Asistente agrícola</h3><div class="sub">Pregunta lo que quieras del campo. Si le falta algún dato, te pregunta antes de responder · con ${esc(NUBE.ia.nombre())}</div></div>${st.ch.length?'<button class="btn" data-act="ch-nueva">Nueva conversación</button>':''}</div>
-    <label class="chk"><input type="checkbox" data-ch="ctx" ${st.chCtx?'checked':''}> Usar los datos de ${esc(cabById(st.cab)?cabById(st.cab).nombre:'mi cabezal')} (receta, riego, drenaje y tiempo)</label></section>`;
+  const cn=cabById(st.cab)?cabById(st.cab).nombre:'mi cabezal',fn=fincaAct()?fincaAct().nombre:'la finca';
+  let h=`<section class="card"><div class="tank-h"><div><h3>Pregunta a FIELD &amp; DATA</h3><div class="sub">Responde con los datos reales de tu finca: receta, riegos, drenajes, plagas, incidencias y tiempo. Si le falta algo, te pregunta · con ${esc(NUBE.ia.nombre())}</div></div>${st.ch.length?'<button class="btn" data-act="ch-nueva">Nueva conversación</button>':''}</div>
+    <div class="field"><label for="ch_alc">Qué datos usa</label><div class="inp"><select id="ch_alc" data-ch="alc" style="width:100%"><option value="cab"${st.chCtx==='cab'?' selected':''}>Los de ${esc(cn)}</option><option value="finca"${st.chCtx==='finca'?' selected':''}>Toda ${esc(fn)} (todos los cabezales)</option><option value="no"${!st.chCtx?' selected':''}>Ninguno: pregunta general</option></select></div></div></section>`;
   h+=`<section class="card chbox" id="ch_box">`;
-  if(!st.ch.length)h+=`<div class="note">Ejemplos para empezar:</div><div class="pick chsug">${CH_SUG.map((q,i)=>`<button class="chip" data-ch-sug="${i}">${esc(q)}</button>`).join('')}</div>`;
-  st.ch.forEach((m,i)=>{const ult=i===st.ch.length-1&&!st.chBusy;h+=`<div class="chm ${m.role==='user'?'yo':'ia'}">${m.foto?'<div class="chf">📷 Con foto</div>':''}${m.role==='user'?`<p>${esc(m.text).replace(/\n/g,'<br>')}</p>`:chFormato(m.text,ult)}</div>`});
+  if(!st.ch.length){const SF=st.chCtx?chSugFinca():[];st.chSF=SF;
+    if(SF.length)h+=`<div class="note"><b>Sobre tu finca:</b></div><div class="pick chsug">${SF.map((q,i)=>`<button class="chip" data-ch-sf="${i}">${esc(q)}</button>`).join('')}</div>`;
+    h+=`<div class="note">${SF.length?'Otras preguntas':'Ejemplos para empezar'}:</div><div class="pick chsug">${CH_SUG.map((q,i)=>`<button class="chip" data-ch-sug="${i}">${esc(q)}</button>`).join('')}</div>`}
+  st.ch.forEach((m,i)=>{const ult=i===st.ch.length-1&&!st.chBusy;
+    const dat=m.role!=='user'&&m.datos&&m.datos.length?`<details class="chdat"><summary>Datos de tu finca consultados: ${esc(m.datos.slice(0,3).join(' · '))}${m.datos.length>3?' +'+(m.datos.length-3)+' más':''}</summary>${m.ctx?`<pre>${esc(m.ctx.replace(/\n\[Instrucción de la app:[\s\S]*$/,''))}</pre>`:''}</details>`:'';
+    const sig=m.role!=='user'&&ult?chSiguientes(m.text):[];
+    h+=`<div class="chm ${m.role==='user'?'yo':'ia'}">${m.foto?'<div class="chf">📷 Con foto</div>':''}${dat}${m.role==='user'?`<p>${esc(m.text).replace(/\n/g,'<br>')}</p>`:chFormato(m.text,ult)}${sig.length?`<div class="chsig"><div class="u">Puedes preguntar:</div>${sig.map(q=>`<button class="chip" type="button" data-ch-sig="${esc(q)}">↳ ${esc(q)}</button>`).join('')}</div>`:''}</div>`});
   if(st.chBusy)h+=`<div class="chm ia"><p class="u">Pensando…</p></div>`;
   h+=`</section><section class="card chin">${st.chFoto?`<div class="row"><img class="chprev" src="${st.chFoto.url}" alt="Foto adjunta"><button class="btn" data-act="ch-quitafoto">Quitar foto</button></div>`:''}
     <div class="field"><label for="ch_txt">Tu pregunta</label><textarea id="ch_txt" rows="3" placeholder="Ej.: tengo hojas de tomate con bordes secos en la nave 3, ¿qué puede ser?" ${st.chBusy?'disabled':''}>${esc(Object.keys(st.chResp).length?chRespTexto():'')}</textarea></div>
@@ -10480,12 +10535,15 @@ function vChat(){chCargar();const iaOn=window.NUBE&&NUBE.ia&&NUBE.user;
   setTimeout(()=>{const b=$('#ch_box');if(b&&st.ch.length)b.lastElementChild.scrollIntoView({block:'nearest'})},0);
   return h}
 async function chEnviar(txt){txt=String(txt||'').trim();if(!txt||st.chBusy)return;chCargar();st.chResp={};const foto=st.chFoto;st.ch.push({role:'user',text:txt,...(foto?{foto:true}:{}),ts:ahoraISO()});st.chFoto=null;st.chBusy=true;chGuardar();renderMain();
-  try{if(st.hist===null)await loadHist_().catch(()=>{});const r=await NUBE.ia.chat(st.ch.map(m=>({role:m.role,text:m.text})),st.chCtx?chContexto():'',foto&&foto.blob);
-    st.ch.push({role:'assistant',text:String(r||'').trim()||'No he podido responder.',ts:ahoraISO()})}
+  try{if(st.hist===null)await loadHist_().catch(()=>{});if(st.chCtx&&st.inc===null)await loadInc().catch(()=>{});const X=st.chCtx?chContexto(st.chCtx):null;
+    const r=await NUBE.ia.chat(st.ch.map(m=>({role:m.role,text:m.text})),X?X.txt:'',foto&&foto.blob);
+    st.ch.push({role:'assistant',text:String(r||'').trim()||'No he podido responder.',ts:ahoraISO(),...(X?{datos:X.usados,ctx:X.txt}:{})})}
   catch(e){st.ch.pop();toast(dgErr(e));setTimeout(()=>{const t=$('#ch_txt');if(t)t.value=txt},50)}
   st.chBusy=false;chGuardar();if(st.tab==='chatia')renderMain()}
-document.addEventListener('click',e=>{if(st.tab!=='chatia')return;const b=e.target.closest('[data-act^="ch-"],[data-ch-sug],[data-ch-op]');if(!b)return;
+document.addEventListener('click',e=>{if(st.tab!=='chatia')return;const b=e.target.closest('[data-act^="ch-"],[data-ch-sug],[data-ch-sf],[data-ch-sig],[data-ch-op]');if(!b)return;
   if(b.dataset.chSug!=null){chEnviar(CH_SUG[+b.dataset.chSug]);return}
+  if(b.dataset.chSf!=null){chEnviar((st.chSF||[])[+b.dataset.chSf]);return}
+  if(b.dataset.chSig!=null){chEnviar(b.dataset.chSig);return}
   if(b.dataset.chOp!=null){const q=+b.dataset.chOp,v=b.dataset.v;if(st.chResp[q]===v)delete st.chResp[q];else st.chResp[q]=v;
     document.querySelectorAll(`[data-ch-op="${q}"]`).forEach(x=>x.setAttribute('aria-pressed',String(st.chResp[q]===x.dataset.v)));
     const t=$('#ch_txt');if(t){t.value=chRespTexto();t.focus()}return}
@@ -10494,7 +10552,7 @@ document.addEventListener('click',e=>{if(st.tab!=='chatia')return;const b=e.targ
   else if(a==='ch-nueva'){st.ch=[];st.chResp={};chGuardar();renderMain()}
   else if(a==='ch-quitafoto'){st.chFoto=null;renderMain()}});
 document.addEventListener('change',async e=>{if(st.tab!=='chatia')return;const t=e.target,k=t.dataset&&t.dataset.ch;if(!k)return;
-  if(k==='ctx'){st.chCtx=t.checked;return}
+  if(k==='alc'){st.chCtx=t.value==='no'?false:t.value;try{localStorage.setItem('abono.chat.alc',t.value)}catch(_){}renderMain();return}
   if(k==='foto'&&t.files&&t.files[0]){let b=t.files[0];try{b=await compressImg(b)}catch(_){}st.chFoto={blob:b,url:URL.createObjectURL(b)};t.value='';renderMain()}});
 document.addEventListener('keydown',e=>{if(st.tab==='chatia'&&e.target.id==='ch_txt'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();chEnviar(e.target.value)}});
 
