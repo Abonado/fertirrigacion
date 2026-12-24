@@ -28,7 +28,7 @@ async def main():
         await pg.wait_for_timeout(4000)
         ok(await pg.locator('#nb').count() == 1 and 'Comprobando acceso' in await pg.text_content('#nb'), 'a los 4 s aún espera')
         await pg.wait_for_selector('#nb', state='detached', timeout=9000); seg = time.time() - t0
-        ok(7 < seg < 12, f'entra a los {seg:.1f} s')
+        ok(5.5 < seg < 12, f'entra a los {seg:.1f} s')   # v271: espera 6 s a la nube
         await pg.wait_for_timeout(1200)
         tx = await pg.evaluate("document.body.innerText")
         ok('Sin conexión con la nube' in tx, 'avisa')

@@ -44,7 +44,7 @@ else:
     (out/'nube.js').unlink(missing_ok=True)
 _a, _b, _c = s.rpartition('</script>')   # solo en el script principal (el último), una vez
 s = _a + """
-window.APP_V='abonado-v274';
+window.APP_V='abonado-v275';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
@@ -72,18 +72,52 @@ head = """<!doctype html>
 import base64
 s = s.replace('__LOGO_FD_OSC__', 'data:image/svg+xml;base64,' + base64.b64encode(pathlib.Path('marca/logo-fd-oscuro.svg').read_bytes()).decode())
 s = s.replace('__LOGO_FD__', 'data:image/svg+xml;base64,' + base64.b64encode(pathlib.Path('marca/logo-fd.svg').read_bytes()).decode())
+# Pantalla de carga (v275): paisaje con invernaderos y el logo de FIELD & DATA en blanco mientras arranca la app.
+# Dura al menos 3 s y se quita sola (fundido) cuando la app ha cargado los datos o enseña la pantalla de entrar; como mucho 15 s.
+# En todas las versiones salvo las que lleven "sinCarga": true en su variante.
+CARGA = not (VARI and VARI.get('sinCarga'))
+if CARGA:
+    _logo = pathlib.Path('marca/logo-fd-blanco-vertical.svg').read_text().replace('<svg ', '<svg aria-hidden="true" ', 1)
+    head = head.replace('</head><body>\n', """<style>
+#carga{position:fixed;inset:0;z-index:99990;background:#6f8598;overflow:hidden;transition:opacity .7s ease;cursor:progress}
+#carga.fuera{opacity:0;pointer-events:none}
+#carga .cg-i{position:absolute;inset:0;background:url(carga.jpg) center 60%/cover no-repeat;animation:cgZ 10s ease-out both}
+#carga .cg-s{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(16,26,36,.38),rgba(16,26,36,0) 52%,rgba(16,26,36,0) 80%,rgba(16,26,36,.30))}
+#carga .cg-l{position:absolute;left:50%;top:calc(11% + env(safe-area-inset-top,0px));width:min(80vw,46vh,560px);transform:translateX(-50%);animation:cgL 1.1s .2s ease-out both;filter:drop-shadow(0 2px 12px rgba(0,0,0,.4))}
+#carga .cg-l svg{display:block;width:100%;height:auto}
+#carga .cg-b{position:absolute;left:50%;bottom:calc(8% + env(safe-area-inset-bottom,0px));width:min(46vw,220px);height:3px;transform:translateX(-50%);background:rgba(255,255,255,.28);border-radius:3px;overflow:hidden}
+#carga .cg-b i{display:block;height:100%;width:40%;background:#a2db75;border-radius:3px;animation:cgB 1.4s ease-in-out infinite}
+#carga .cg-f{display:none}
+@media (min-aspect-ratio:3/4){#carga .cg-f{display:block;position:absolute;inset:-60px;background:url(carga.jpg) center/cover;filter:blur(28px) brightness(.8)}#carga .cg-i{background-size:contain;background-position:center}#carga .cg-l{width:44vh}}
+@keyframes cgZ{from{transform:scale(1.08)}to{transform:scale(1)}}
+@keyframes cgL{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes cgB{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@media (prefers-reduced-motion:reduce){#carga .cg-i,#carga .cg-l{animation:none}#carga .cg-b i{animation-duration:3s}}
+</style>
+</head><body>
+<div id="carga" role="status" aria-label="Cargando la app"><div class="cg-f"></div><div class="cg-i"></div><div class="cg-s"></div><div class="cg-l">""" + _logo + """</div><div class="cg-b"><i></i></div></div>
+<script>(function(){var el=document.getElementById('carga'),t0=Date.now(),MIN=3000,MAX=15000,fin=false,iv;
+function quita(){if(fin)return;fin=true;clearInterval(iv);el.classList.add('fuera');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},800)}
+window.cargaCierra=quita;
+var prueba=false;try{prueba=!!localStorage.getItem('abono.cargaPrueba')}catch(e){}
+if((navigator.webdriver&&!prueba)||/[?&]diag\\b/.test(location.search)){el.parentNode.removeChild(el);fin=true;return}
+/* lista: se ve la pantalla de entrar, o la app está lista y ha bajado los datos del riego (o no los usa); si tarda, 6 s después de estar lista */
+function lista(){try{var lg=document.getElementById('nb_em');if(lg&&lg.offsetParent!==null)return true;
+  if(typeof st!=='undefined'&&st&&st.ready){if(!st.cargaT)st.cargaT=Date.now();return st.hist!==null||(typeof veRiego==='function'&&!veRiego())||Date.now()-st.cargaT>6000}}catch(e){}return false}
+iv=setInterval(function(){var t=Date.now()-t0;if(t>=MAX||(t>=MIN&&lista()))quita()},200)})();</script>
+""", 1)
 lite_tag = ('<script>window.APP_LITE=' + json.dumps(VARI['lite'], ensure_ascii=False) + ';</script>\n') if VARI else ''
 if VARI:
     head = head.replace('Abonado-Fertirrigación', VARI['nombre']).replace('content="Abonado"', 'content="' + VARI['nombre'] + '"')
-    s = rep(s, "window.APP_V='abonado-v274';", "window.APP_V='abonado-v274-" + VAR + "';")
+    s = rep(s, "window.APP_V='abonado-v275';", "window.APP_V='abonado-v275-" + VAR + "';")
 (out/'index.html').write_text(head + lite_tag + s + "\n</body></html>\n")
 (out/'manifest.webmanifest').write_text(json.dumps({
  "name":(VARI["nombre"] if VARI else "Abonado-Fertirrigación"),"short_name":(VARI.get("corto",VARI["nombre"][:12]) if VARI else "Abonado"),"lang":"es","start_url":"./","scope":"./","display":"standalone",
  "background_color":"#2f3739","theme_color":"#2f3739",
  "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
           {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},ensure_ascii=False,indent=1))
-(out/'sw.js').write_text("""const C='abonado-v274';
-const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./badge-96.png','./pdf-lib.min.js','./parte-tpl.js','./parte-tpl-p.js'"""+(",'./nube.js'" if nube else '')+"""];
+(out/'sw.js').write_text("""const C='abonado-v275';
+const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./badge-96.png','./pdf-lib.min.js','./parte-tpl.js','./parte-tpl-p.js'"""+(",'./nube.js'" if nube else '')+(",'./carga.jpg'" if CARGA else '')+"""];
 /* Cloudflare Pages redirige /index.html a /: una respuesta que viene de una redirección NO se puede servir a una navegación
    (Safari: «Response served by service worker has redirections»), así que se guarda y se sirve siempre una copia limpia. */
 const limpia=r=>r&&r.redirected?r.blob().then(b=>new Response(b,{status:r.status,statusText:r.statusText,headers:r.headers})):Promise.resolve(r);
@@ -118,7 +152,7 @@ self.addEventListener('notificationclick',e=>{e.notification.close();const tab=(
     return self.clients.openWindow('./'+(tab?'#ir='+tab:''))}))});
 """)
 if VARI:
-    _sw = out/'sw.js'; _sw.write_text(_sw.read_text().replace("const C='abonado-v274'", "const C='abonado-v274-" + VAR + "'").replace('Abonado-Fertirrigación', VARI['nombre']))
+    _sw = out/'sw.js'; _sw.write_text(_sw.read_text().replace("const C='abonado-v275'", "const C='abonado-v275-" + VAR + "'").replace('Abonado-Fertirrigación', VARI['nombre']))
 # Página de rescate: borra el service worker y lo guardado de la página (no los datos de la app) y vuelve a abrir la app limpia.
 if not VARI:
     (out/'arreglar').mkdir(exist_ok=True)
@@ -132,6 +166,8 @@ if not VARI:
 (out/'_headers').write_text("/sw.js\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n")
 import shutil
 shutil.copy('libs/pdf-lib.min.js', out/'pdf-lib.min.js')
+if CARGA: shutil.copy('marca/carga.jpg', out/'carga.jpg')
+else: (out/'carga.jpg').unlink(missing_ok=True)
 shutil.copy('libs/qrcode.js', out/'qrcode.js')   # qrcode-generator (MIT): etiquetas QR de Mis aparatos y de las trampas
 shutil.copy('libs/jsqr.js', out/'jsqr.js')       # jsQR 1.4.0 (Apache-2.0, ver libs/jsqr.LICENSE): leer el QR de las trampas en iPhone
 if not VARI:
