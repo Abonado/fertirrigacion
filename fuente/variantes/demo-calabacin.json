@@ -6,6 +6,22 @@
   "carpeta": "demo",
   "textos": [
     [
+      "const iaGemini=()=>!!(window.NUBE&&NUBE.ia&&NUBE.user);",
+      "const iaGemini=()=>!!(window.DEMO_IA&&window.DEMO_IA.on);"
+    ],
+    [
+      "const iaOn=window.NUBE&&NUBE.ia&&NUBE.user;",
+      "const iaOn=iaGemini();"
+    ],
+    [
+      "window.NUBE&&NUBE.ia",
+      "window.DEMO_IA"
+    ],
+    [
+      "NUBE.ia.",
+      "DEMO_IA."
+    ],
+    [
       "Eres técnico de campo de tomate en invernadero en Almería",
       "Eres técnico de campo de calabacín en invernadero en Almería"
     ],
@@ -93,5 +109,6 @@
       "→ bronceado (TSWV)",
       "→ virus transmitidos por trips"
     ]
-  ]
+  ],
+  "iaUrl": ""
 }

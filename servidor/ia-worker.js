@@ -29,6 +29,11 @@ const MODELO_OPENAI = 'gpt-6-sol';
 const VOZ_MODELO = 'gpt-4o-mini-tts', VOZ_DEFECTO = 'cedar';
 const VOZ_INSTR = 'Habla en español de España, con acento peninsular neutro. Tono de técnico agrícola con experiencia: cercano, tranquilo y seguro, como quien explica algo a un compañero en el campo. Ritmo natural, ni lento ni acelerado. Di las cifras y las unidades con claridad.';
 const VOZ_MAX = 700;                                   // caracteres por petición
+// DEMO (fieldanddata.com/demo/): sin sesión, solo desde la web de FIELD & DATA y con límites por día para que el gasto no se dispare.
+//   Variables opcionales: DEMO = "no" la apaga · DEMO_IP_DIA (peticiones por persona y día, 80) · DEMO_DIA (total al día, 800).
+//   Los contadores viven en la instancia (aprox.): pon también un tope de gasto mensual en la consola de Anthropic.
+const DEMO_ORIGEN = /^https:\/\/(www\.)?fieldanddata\.com$/;
+const usoDemo = new Map(); let demoDia = { dia: '', n: 0 };
 const usoVoz = new Map();                              // email → { dia, chars, cola: [ms de cada petición] } (aprox.: vive mientras viva esta instancia)
 const JWK_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 // Instrucciones del asistente agrícola (no las puede cambiar la app ni quien pregunta)
@@ -99,7 +104,7 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': okOrigen(origin) ? origin : ORIGENES[0],
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'content-type, authorization',
+      'Access-Control-Allow-Headers': 'content-type, authorization, x-fd-demo',
       'Access-Control-Expose-Headers': 'x-voz-chars',
       'Access-Control-Max-Age': '86400',
       'Vary': 'Origin'
@@ -112,18 +117,31 @@ export default {
     if (request.method === 'GET') return json({ ok: true, configurado: !!prov, proveedor: prov ? nombre : null, voz: !!(env.OPENAI_VOZ_KEY || env.OPENAI_API_KEY) }, 200);   // no da más pistas a nadie de fuera
     if (request.method !== 'POST') return json({ error: 'metodo' }, 405);
     if (!okOrigen(origin)) return json({ error: 'origen' }, 403);
-    // 1. ¿Quién es? (sesión de la app)
-    const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-    let user;
-    try { user = await verificarToken(token, PROYECTO, await claves(fetch)); }
-    catch (e) { return json({ error: 'sesion' }, 401); }
-    const email = String(user.email || '').toLowerCase();
-    if (!email || !(await autorizado(token, email, fetch))) return json({ error: 'sin_acceso' }, 403);
+    // 1. ¿Quién es? (sesión de la app) · o la demo de la web, sin sesión y con límites
+    const esDemo = request.headers.get('x-fd-demo') === '1';
+    let email;
+    if (esDemo) {
+      if (!DEMO_ORIGEN.test(origin) || env.DEMO === 'no') return json({ error: 'demo_off' }, 403);
+      const dia = new Date().toISOString().slice(0, 10), ip = request.headers.get('cf-connecting-ip') || '?';
+      if (demoDia.dia !== dia) { demoDia = { dia, n: 0 }; usoDemo.clear(); }
+      const u = usoDemo.get(ip) || 0;
+      if (u >= (+env.DEMO_IP_DIA || 80) || demoDia.n >= (+env.DEMO_DIA || 800)) return json({ error: 'limite_demo' }, 429);
+      usoDemo.set(ip, u + 1); demoDia.n++;
+      email = 'demo';
+    } else {
+      const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+      let user;
+      try { user = await verificarToken(token, PROYECTO, await claves(fetch)); }
+      catch (e) { return json({ error: 'sesion' }, 401); }
+      email = String(user.email || '').toLowerCase();
+      if (!email || !(await autorizado(token, email, fetch))) return json({ error: 'sin_acceso' }, 403);
+    }
 
     // 2. Petición
     let body;
     try { body = await request.json(); } catch { return json({ error: 'peticion' }, 400); }
 
+    if (esDemo && typeof body.voz === 'string') return json({ error: 'sin_voz' }, 503);   // la demo habla con la voz del móvil
     // 2a. Voz natural: texto → audio mp3 (OpenAI). Límites por persona para que un fallo o un abuso no dispare el gasto
     if (typeof body.voz === 'string') {
       const clave = env.OPENAI_VOZ_KEY || env.OPENAI_API_KEY;

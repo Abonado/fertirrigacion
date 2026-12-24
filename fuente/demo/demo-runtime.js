@@ -89,3 +89,16 @@ async function demoArranque(){demoAviso();let hecho=null;try{hecho=localStorage.
   if(hecho)return false;
   try{await demoSembrar()}catch(e){console.error('demo',e)}
   location.reload();return true}
+/* IA de la demo: el servidor de IA de FIELD & DATA por su entrada «demo» (sin sesión, con límites por día) */
+const DEMO_IA_URL='__DEMO_IA_URL__';
+const DEMO_ERR={creditos:'ia_creditos',limite:'ia_cuota',limite_demo:'ia_demo',ocupada:'ia_ocupada',clave:'ia_clave',sin_clave:'ia_clave',origen:'ia_origen',demo_off:'ia_origen'};
+const demoB64=b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(b)});
+async function demoPost(body,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);let r;
+  try{r=await fetch(DEMO_IA_URL,{method:'POST',headers:{'content-type':'application/json','x-fd-demo':'1'},body:JSON.stringify(body),signal:c.signal})}
+  catch(e){throw{code:e&&e.name==='AbortError'?'ia_tiempo':'red'}}finally{clearTimeout(t)}
+  const j=await r.json().catch(()=>null);if(!r.ok||!j||!j.text){console.warn('IA demo',r.status,j);throw{code:(j&&DEMO_ERR[j.error])||'ia_error',detail:j&&(j.detail||j.error)}}return j.text}
+window.DEMO_IA={on:/^https:\/\//.test(DEMO_IA_URL),nombre:()=>'Claude',respaldo:false,ultimo:'Claude',
+  async chat(chat,contexto,blob){if(!navigator.onLine)throw{code:'red'};const images=blob?[{data:await demoB64(blob),type:blob.type||'image/jpeg'}]:[];
+    return demoPost({chat:chat.slice(-20),contexto,images},images.length?90000:60000)},
+  async json(prompt,blobs,opts){if(!navigator.onLine)throw{code:'red'};const images=[];for(const b of blobs||[])images.push({data:await demoB64(b),type:b.type||'image/jpeg'});
+    return demoPost({prompt,images,...(opts&&opts.rapido?{rapido:true}:{}),...(opts&&opts.pro?{pro:true}:{})},images.length?90000:60000)}};

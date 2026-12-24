@@ -37,7 +37,7 @@ if DEMO:
     # la finca de demostración sustituye a la configuración real (y a sus nombres)
     a = s.index('const T12='); b = s.index('\n\n/* ---------- Utilidades ---------- */')
     s = s[:a] + pathlib.Path('demo/demo-config.js').read_text() + s[b:]
-    s = rep(s, '/* ---------- Arranque ---------- */', pathlib.Path('demo/demo-runtime.js').read_text() + '\n/* ---------- Arranque ---------- */')
+    s = rep(s, '/* ---------- Arranque ---------- */', pathlib.Path('demo/demo-runtime.js').read_text().replace('__DEMO_IA_URL__', VARI.get('iaUrl', '')) + '\n/* ---------- Arranque ---------- */')
     s = rep(s, "  st.ready=true;DIAG.paso('app lista · '+st.tab);", "  if(window.APP_DEMO&&await demoArranque())return;\n  st.ready=true;DIAG.paso('app lista · '+st.tab);")
     for x, y in VARI.get('textos', []): s = s.replace(x, y)
 if nube:
@@ -123,8 +123,9 @@ if VARI:
     s = rep(s, "window.APP_V='abonado-v279';", "window.APP_V='abonado-v279-" + VAR + "';")
 if DEMO:
     import re as _re
-    for _a, _b in (('Agrícola Paloma','Finca Valdeluz'),('Pinta Santos','Finca Valdeluz'),('Las Palacias','Finca Valdeluz'),('Gasolinera','Cabezal 1'),('Paloma','Valdeluz'),('juanjo.serrano3@gmail.com','info@fieldanddata.com'),('la calculadora de Juanjo','la calculadora de riego'),('foto de Juanjo','foto de un regador')):
+    for _a, _b in (('Agrícola Paloma','Finca Valdeluz'),('Pinta Santos','Finca Valdeluz'),('Las Palacias','Finca Valdeluz'),('Gasolinera','Cabezal 1'),('Paloma','Valdeluz'),('la calculadora de Juanjo','la calculadora de riego'),('foto de Juanjo','foto de un regador')):
         s = s.replace(_a, _b)
+    s = _re.sub(r"[\w.+-]+@gmail\.com", 'info@fieldanddata.com', s)   # ningún correo personal en la demo
     s = _re.sub(r"(?<![\w])(?<!n:')Franco(?![-\w])", 'Cabezal 2', s)
     s = s.replace('viene de Planos;', 'viene del cabezal;').replace('Control de riegos Planos', 'Control de riegos Cabezal 3').replace('/ Planos /', '/ Cabezal 3 /')
     s = _re.sub(r"(?<=[ '\"(])Planos(?= y|'|\"| ·|,|\))", 'Cabezal 3', s)
