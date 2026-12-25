@@ -1141,6 +1141,8 @@ const Store={db:null,mode:'local',
   async getConfig(){if(this.db){const s=await this.db.doc('config/finca').get();return s.exists?s.data():null}return this.lsGet('abono.config')},
   async setConfig(c){if(this.db)return this.db.doc('config/finca').set(c);this.lsSet('abono.config',c)},
   async getReg(f){if(this.db){const s=await this.db.doc('registros/'+f).get();return s.exists?s.data():null}return this.lsGet('abono.reg.'+f)},
+  /* El día tal como está guardado en este dispositivo (incluye lo apuntado y aún sin subir): al momento, sin esperar a la red. undefined = no está */
+  async getRegLocal(f){if(this.mode==='fb'){try{const s=await this.db.doc('registros/'+f).get({source:'cache'});return s.exists?s.data():undefined}catch(e){return undefined}}if(this.db)return undefined;return this.lsGet('abono.reg.'+f)},
   async setReg(f,r){if(this.db)return this.db.doc('registros/'+f).set({...r,mod:ahoraISO()});this.lsSet('abono.reg.'+f,r);const i=new Set(this.lsGet('abono.regs')||[]);i.add(f);this.lsSet('abono.regs',[...i])},
   /* Guarda solo los campos que ha cambiado esta persona (no pisa lo que hayan apuntado otros ese día) */
   async mergeReg(f,parcial){if(this.mode==='fb')return this.db.doc('registros/'+f).merge({...parcial,mod:ahoraISO()});const r=this.lsGet('abono.reg.'+f)||{fecha:f};for(const[k,v]of Object.entries(parcial))r[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...(r[k]||{}),...v}:v;return this.setReg(f,r)},
@@ -8254,7 +8256,8 @@ function errMsg(e){return e&&e.code==='quota_exceeded'?'No queda espacio en la b
 function cabsDeCampo(k){const[g,id]=k.split('.');if(['m3','ceB','phB','ceR','inc','phS','incR','m3R','rad','rcon','obs','espe'].includes(g))return [id];if(['cm','niv','perd','perdM','vac','hT','hH','hA','hD'].includes(g)){const b=bid(id);return b?b.cabezales:[]}
   for(const c of st.cfg.cabezales)for(const s of c.sectores){if(s.id===id)return [c.id];if(s.bandejas.some(bj=>bj.id===id))return [c.id]}return []}
 async function saveReg(){if(st.saving)return;st.saving=true;renderSave();try{const f=st.fecha,mods=[...st.regMod],ahora=new Date().toISOString(),R0=st.reg,vals={};for(const k of mods){const[g,id]=k.split('.');vals[k]=(R0[g]||{})[id]??null}
-  let srv=null;try{srv=await Store.getReg(f)}catch(e){}
+  // lo del servidor si contesta rápido (1,2 s); con mala cobertura, lo guardado en el dispositivo (Firestore solo sube los campos cambiados)
+  let srv=null;try{const rs=Store.getReg(f);rs.catch(()=>{});srv=await Promise.race([rs,new Promise(r=>setTimeout(r,1200)).then(async()=>{const l=await Store.getRegLocal(f);return l===undefined?rs:l})])}catch(e){}
   const base=normReg(srv||R0||{},f);const rb=(srv||R0||{}).receta;if(rb)base.receta=rb;
   for(const k of mods){const[g,id]=k.split('.');base[g]={...(base[g]||{})};base[g][id]=vals[k]}
   const mismo=()=>st.fecha===f;const sug=R0.sug;if(mismo())st.reg={...base,sug};
@@ -8274,12 +8277,27 @@ async function saveCfg(){if(st.saving)return;if(!esGestor()){const n=clone(st.sa
 /* Hace un cálculo con los datos de un día concreto aunque en pantalla haya otro (así no se mezclan días si se cambia de fecha mientras se guarda) */
 function conDia(f,reg,fn){const pf=st.fecha,pr=st.reg;st.fecha=f;st.reg=reg;try{return fn()}finally{st.fecha=pf;st.reg=pr}}
 let lfTok=0;
-async function loadFecha(f){const tok=++lfTok;let r=null;try{r=await Store.getReg(f)}catch(e){}if(tok!==lfTok)return;
-  st.fecha=f;st.regMod=new Set();st.reg=r?normReg(r,f):ejemploReg(f);const reg=st.reg;
-  let last=null;try{const l=st.hist||await Store.listRegs();last=l.filter(x=>x.fecha<f).sort((a,b)=>a.fecha<b.fecha?1:-1)[0]||null}catch(e){}
-  if(tok!==lfTok||st.reg!==reg)return;
+/* Cambiar de día: se enseña al momento con lo que ya hay en el dispositivo (lo guardado en el móvil o el historial cargado)
+   y, por detrás, se mira el servidor: si alguien ha apuntado algo nuevo ese día, se repinta (si no estás escribiendo).
+   Antes se esperaba al servidor cada vez: con poca cobertura, hasta 4 s por cada cambio de día. */
+const regMarca=r=>r?String(r.mod||'')+'|'+String(r.guardado||''):'';
+function ponFecha(f,r){st.fecha=f;st.regMod=new Set();st.reg=r?normReg(r,f):ejemploReg(f);
+  const last=(st.hist||[]).filter(x=>x.fecha<f).sort((a,b)=>a.fecha<b.fecha?1:-1)[0]||null;
   if(last)st.reg.sug={fecha:last.fecha,m3:{...(last.m3||{})},min:{...(last.min||{})},rie:{...(last.rie||{})}};
-  st.dirtyReg=false;renderAll()}
+  st.dirtyReg=false;try{fechaTxt()}catch(e){}renderAll()}
+async function loadFecha(f){const tok=++lfTok;
+  let loc;try{loc=await Store.getRegLocal(f)}catch(e){}
+  if(loc===undefined&&st.hist){const h=st.hist.find(x=>x.fecha===f);if(h)loc=h}
+  if(tok!==lfTok)return;
+  const yaPintado=loc!==undefined;
+  const servidor=async()=>{let r=null,ok=false;try{r=await Store.getReg(f);ok=true}catch(e){}
+    if(tok!==lfTok)return;
+    if(!ok){if(!yaPintado)ponFecha(f,null);return}
+    if(st.hist&&r){const i=st.hist.findIndex(x=>x.fecha===f);if(i>=0)st.hist[i]=r}
+    if(yaPintado){if(regMarca(r)===regMarca(loc)||st.fecha!==f||st.regMod.size||st.dirtyReg||st.saving)return}
+    ponFecha(f,r)};
+  if(yaPintado){ponFecha(f,loc);servidor();return}   // ya se ve el día: el servidor, por detrás
+  await servidor()}
 
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.cab){st.cab=t.dataset.cab;renderCabs();renderMain()}
@@ -10666,7 +10684,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v281';
+window.APP_V='abonado-v282';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
