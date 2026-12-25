@@ -9,6 +9,13 @@
 // Para gastar menos: MODEL = claude-haiku-5-5 y MODEL_FOTOS = claude-haiku-5-5 (todo con Haiku).
 // Solo responde a personas que han entrado en la app y que el administrador ha dado de alta.
 //
+// TOPE DE IA AL MES POR PERSONA (clientes):
+//   En la app: Ajustes → Usuarios y acceso → «IA al mes» de cada persona (General, Sin límite, Sin IA o un número).
+//   IA_MES  →  tope general para quien esté en «General» (p. ej. 300). Si no la pones, «General» es sin límite.
+//   Para que el contador no se pierda: crea un espacio KV (Storage & Databases → KV) y enlázalo a este worker
+//   (Settings → Bindings → KV namespace) con el nombre USO. Sin él, se cuenta en memoria (aproximado).
+//   Cuenta cada respuesta de la IA (contar una placa de trampas por partes son varias). Se renueva el día 1 de cada mes.
+//
 // VOZ NATURAL de AGRO, el experto (avatar): el mismo servidor convierte texto en voz con OpenAI (modelo gpt-4o-mini-tts).
 //   OPENAI_VOZ_KEY  →  clave de OpenAI solo para la voz (si no existe, se usa OPENAI_API_KEY). Es independiente de la IA que piense:
 //                      el texto puede pensarlo Claude y la voz ponerla OpenAI.
@@ -31,7 +38,7 @@ const VOZ_INSTR = 'Habla en español de España, con acento peninsular neutro. T
 const VOZ_MAX = 700;                                   // caracteres por petición
 // DEMO (fieldanddata.com/demo/): sin sesión, solo desde la web de FIELD & DATA y con límites por día para que el gasto no se dispare.
 //   Variables opcionales: DEMO = "no" la apaga · DEMO_IP_DIA (peticiones por persona y día, 80) · DEMO_DIA (total al día, 800).
-//   Los contadores viven en la instancia (aprox.): pon también un tope de gasto mensual en la consola de Anthropic.
+//   Los contadores de la demo viven en la instancia (aprox.): pon también un tope de gasto mensual en la consola de Anthropic.
 const DEMO_ORIGEN = /^https:\/\/(www\.)?fieldanddata\.com$/;
 const usoDemo = new Map(); let demoDia = { dia: '', n: 0 };
 const usoVoz = new Map();                              // email → { dia, chars, cola: [ms de cada petición] } (aprox.: vive mientras viva esta instancia)
@@ -95,7 +102,21 @@ async function autorizado(token, email, fetchFn) {
   if (!r.ok) return false;
   const j = await r.json();
   const vals = (((j.fields || {}).emails || {}).arrayValue || {}).values || [];
-  return vals.some(v => String(v.stringValue || '').toLowerCase() === email);
+  if (!vals.some(v => String(v.stringValue || '').toLowerCase() === email)) return false;
+  // tope de IA al mes de esta persona (Ajustes → Usuarios y acceso → «IA al mes»): número, -1 = sin límite, nada = el general (IA_MES)
+  const inf = ((((((j.fields || {}).info || {}).mapValue || {}).fields || {})[email] || {}).mapValue || {}).fields || {};
+  const v = inf.ia ? (inf.ia.integerValue ?? inf.ia.doubleValue) : undefined;
+  return { ia: v === undefined || v === null ? null : +v };
+}
+
+// Consultas de IA por persona y mes. Con un espacio KV enlazado como USO se guardan de verdad (no se pierden);
+// sin él, se cuentan en la memoria del servidor (aproximado: se reinicia de vez en cuando).
+const usoMemo = new Map();
+const mesClave = email => 'ia:' + email + ':' + new Date().toISOString().slice(0, 7);
+async function usoLee(env, k) { if (env.USO) return +(await env.USO.get(k)) || 0; return usoMemo.get(k) || 0; }
+async function usoSuma(env, k, n) {
+  if (env.USO) { try { await env.USO.put(k, String(n), { expirationTtl: 40 * 86400 }); } catch (e) {} }
+  else usoMemo.set(k, n);
 }
 
 export default {
@@ -119,7 +140,7 @@ export default {
     if (!okOrigen(origin)) return json({ error: 'origen' }, 403);
     // 1. ¿Quién es? (sesión de la app) · o la demo de la web, sin sesión y con límites
     const esDemo = request.headers.get('x-fd-demo') === '1';
-    let email;
+    let email, tope = -1;   // tope de consultas al mes de esta persona (-1 = sin límite)
     if (esDemo) {
       if (!DEMO_ORIGEN.test(origin) || env.DEMO === 'no') return json({ error: 'demo_off' }, 403);
       const dia = new Date().toISOString().slice(0, 10), ip = request.headers.get('cf-connecting-ip') || '?';
@@ -134,7 +155,10 @@ export default {
       try { user = await verificarToken(token, PROYECTO, await claves(fetch)); }
       catch (e) { return json({ error: 'sesion' }, 401); }
       email = String(user.email || '').toLowerCase();
-      if (!email || !(await autorizado(token, email, fetch))) return json({ error: 'sin_acceso' }, 403);
+      const acc = email ? await autorizado(token, email, fetch) : false;
+      if (!acc) return json({ error: 'sin_acceso' }, 403);
+      tope = acc.ia !== null ? acc.ia : (env.IA_MES !== undefined && env.IA_MES !== '' ? +env.IA_MES : -1);
+      if (!(tope >= 0)) tope = -1;
     }
 
     // 2. Petición
@@ -166,6 +190,14 @@ export default {
       return new Response(rv.body, { status: 200, headers: { ...cors, 'content-type': 'audio/mpeg', 'cache-control': 'no-store', 'x-voz-chars': String(texto.length) } });
     }
     if (!prov) return json({ error: 'sin_clave' }, 500);
+    // Tope de consultas de IA al mes de esta persona
+    const kUso = tope >= 0 ? mesClave(email) : null;
+    let usado = kUso ? await usoLee(env, kUso) : 0;
+    if (kUso && usado >= tope) return json({ error: 'limite_mes', limite: tope }, 429);
+    const responde = async (obj) => {                      // solo cuenta lo que la IA ha contestado
+      if (kUso) { usado++; await usoSuma(env, kUso, usado); obj.quedan = Math.max(0, tope - usado); obj.limite = tope; }
+      return json(obj, 200);
+    };
     // Chat agrícola: la conversación viene de la app y las instrucciones las pone SIEMPRE este servidor
     const esChat = Array.isArray(body.chat);
     const chat = esChat ? body.chat.slice(-20).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', text: String(m.text || '').slice(0, 4000) })).filter(m => m.text) : [];
@@ -199,7 +231,7 @@ export default {
         return json({ error: code, detail: msg }, 502);
       }
       const texto = (((jo.choices || [])[0] || {}).message || {}).content || '';
-      return json({ text: texto, modelo: jo.model, proveedor: nombre, quien: email }, 200);
+      return responde({ text: texto, modelo: jo.model, proveedor: nombre, quien: email });
     }
 
     // 3b. Claude
@@ -219,6 +251,6 @@ export default {
       return json({ error: code, detail: msg }, 502);
     }
     const text = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-    return json({ text, modelo: j.model, proveedor: nombre, quien: email }, 200);
+    return responde({ text, modelo: j.model, proveedor: nombre, quien: email });
   }
 };
