@@ -12,7 +12,7 @@ async def servidor(route):
     if rq.method == 'OPTIONS': return await route.fulfill(status=204, headers={'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'POST, OPTIONS'})
     if estado['quedan'] < 0: return await route.fulfill(status=429, headers={'access-control-allow-origin': '*', 'content-type': 'application/json'}, body=json.dumps({'error': 'limite_mes', 'limite': 3}))
     q = estado['quedan']; estado['quedan'] -= 1
-    await route.fulfill(status=200, headers={'access-control-allow-origin': '*', 'content-type': 'application/json'}, body=json.dumps({'text': 'Respuesta.', 'modelo': 'claude-sonnet-5-5', 'quedan': q, 'limite': 3}))
+    await route.fulfill(status=200, headers={'access-control-allow-origin': '*', 'content-type': 'application/json'}, body=json.dumps({'text': 'Respuesta.', 'modelo': 'claude-opus-5-5', 'quedan': q, 'limite': 3}))
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(); ctx = await b.new_context(service_workers='block', viewport={'width': 430, 'height': 900}, locale='es-ES', timezone_id='Europe/Madrid')
@@ -43,6 +43,7 @@ async def main():
         for i in range(3):
             await pg.fill('#ch_txt', 'hola ' + str(i)); await pg.click('[data-act="ch-enviar"]'); await pg.wait_for_timeout(1200)
         t = await pg.inner_text('#main'); assert 'te quedan 0 consultas este mes' in t, t[:300]; print('quedan: ok')
+        assert 'con Claude Opus 5.5' in t, 'debe decir con qué modelo analiza'; print('modelo: ok')
         await pg.fill('#ch_txt', 'otra'); await pg.click('[data-act="ch-enviar"]'); await pg.wait_for_timeout(600)
         t = await pg.inner_text('body'); assert 'Has gastado tus consultas de IA de este mes (3)' in t, 'falta el aviso'; print('aviso: ok')
         assert not errs, errs; await b.close(); print('OK t200')

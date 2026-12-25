@@ -14,7 +14,7 @@
 //   IA_MES  →  tope general para quien esté en «General» (p. ej. 300). Si no la pones, «General» es sin límite.
 //   Para que el contador no se pierda: crea un espacio KV (Storage & Databases → KV) y enlázalo a este worker
 //   (Settings → Bindings → KV namespace) con el nombre USO. Sin él, se cuenta en memoria (aproximado).
-//   Cuenta cada respuesta de la IA (contar una placa de trampas por partes son varias). Se renueva el día 1 de cada mes.
+//   Cuenta cada respuesta de la IA; una placa de trampas, aunque se analice por trozos, cuenta 5. Se renueva el día 1 de cada mes.
 //
 // VOZ NATURAL de AGRO, el experto (avatar): el mismo servidor convierte texto en voz con OpenAI (modelo gpt-4o-mini-tts).
 //   OPENAI_VOZ_KEY  →  clave de OpenAI solo para la voz (si no existe, se usa OPENAI_API_KEY). Es independiente de la IA que piense:
@@ -113,7 +113,7 @@ async function autorizado(token, email, fetchFn) {
 // sin él, se cuentan en la memoria del servidor (aproximado: se reinicia de vez en cuando).
 const usoMemo = new Map();
 const mesClave = email => 'ia:' + email + ':' + new Date().toISOString().slice(0, 7);
-async function usoLee(env, k) { if (env.USO) return +(await env.USO.get(k)) || 0; return usoMemo.get(k) || 0; }
+async function usoLee(env, k) { if (env.USO) return parseFloat(await env.USO.get(k)) || 0; return usoMemo.get(k) || 0; }
 async function usoSuma(env, k, n) {
   if (env.USO) { try { await env.USO.put(k, String(n), { expirationTtl: 40 * 86400 }); } catch (e) {} }
   else usoMemo.set(k, n);
@@ -135,7 +135,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     const prov = env.OPENAI_API_KEY && (env.PROVEEDOR === 'openai' || !env.ANTHROPIC_API_KEY) ? 'openai' : env.ANTHROPIC_API_KEY ? 'claude' : null;
     const nombre = prov === 'openai' ? 'OpenAI' : 'Claude';
-    if (request.method === 'GET') return json({ ok: true, configurado: !!prov, proveedor: prov ? nombre : null, voz: !!(env.OPENAI_VOZ_KEY || env.OPENAI_API_KEY) }, 200);   // no da más pistas a nadie de fuera
+    if (request.method === 'GET') return json({ ok: true, configurado: !!prov, proveedor: prov ? nombre : null, modelo: prov === 'claude' ? (env.MODEL || MODELO) : prov ? (env.OPENAI_MODEL || MODELO_OPENAI) : null, voz: !!(env.OPENAI_VOZ_KEY || env.OPENAI_API_KEY) }, 200);   // no da más pistas a nadie de fuera
     if (request.method !== 'POST') return json({ error: 'metodo' }, 405);
     if (!okOrigen(origin)) return json({ error: 'origen' }, 403);
     // 1. ¿Quién es? (sesión de la app) · o la demo de la web, sin sesión y con límites
@@ -193,9 +193,11 @@ export default {
     // Tope de consultas de IA al mes de esta persona
     const kUso = tope >= 0 ? mesClave(email) : null;
     let usado = kUso ? await usoLee(env, kUso) : 0;
-    if (kUso && usado >= tope) return json({ error: 'limite_mes', limite: tope }, 429);
+    // Una placa de trampas se cuenta por trozos (hasta 16): entre todos sus trozos cuentan 5 consultas
+    const peso = Number.isFinite(+body.placa) && +body.placa >= 1 ? 5 / Math.min(16, Math.round(+body.placa)) : 1;
+    if (kUso && usado + peso > tope + 0.01) return json({ error: 'limite_mes', limite: tope }, 429);
     const responde = async (obj) => {                      // solo cuenta lo que la IA ha contestado
-      if (kUso) { usado++; await usoSuma(env, kUso, usado); obj.quedan = Math.max(0, tope - usado); obj.limite = tope; }
+      if (kUso) { usado = Math.round((usado + peso) * 1e6) / 1e6; await usoSuma(env, kUso, usado); obj.quedan = Math.max(0, Math.floor(tope - usado + 0.01)); obj.limite = tope; }
       return json(obj, 200);
     };
     // Chat agrícola: la conversación viene de la app y las instrucciones las pone SIEMPRE este servidor

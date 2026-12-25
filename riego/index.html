@@ -4680,13 +4680,13 @@ IMPORTANTE: esta imagen es el TROZO ${t.n} de ${N} de la foto de la trampa (fila
 - Recorre el recuadro por franjas, de arriba abajo y de izquierda a derecha, y cuenta uno a uno. Estima solo si en este trozo hay más de 150 de un tipo.
 - Si en el recuadro solo hay borde de la placa, la etiqueta o el fondo, devuelve ceros.
 - En "notas" di solo lo de este trozo. Responde con el mismo JSON de arriba.`;
-const TRZ_PARAR=['sin_ia','pin','ia_sesion','ia_sinacceso','ia_creditos','ia_clave'];
+const TRZ_PARAR=['sin_ia','pin','ia_sesion','ia_sinacceso','ia_creditos','ia_clave','ia_mes','ia_demo'];
 /* Cuenta una placa (canvas recortado a la placa). limpia: plfLimpia o trcLimpia. prog(hechos,total) para la barra. */
 async function trzCuenta(cv,prompt,limpia,prog){const R=trzTrozos(cv),T=R.T;
   if(!T.length){const b=await trzBlob(trzReduce(cv,1800),.88);const r=limpia(await iaFotoJson(prompt,[b]));if(!r)throw{code:'vacio'};return r}
   const res=new Array(T.length).fill(null);let hechos=0,sig=0;prog&&prog(0,T.length);
   const una=async k=>{const t=T[k],b=await trzBlob(t.cv,.9),pr=prompt+TRZ_REGLA(t,T.length,R.rows,R.cols);
-    for(let i=0;i<2&&!res[k];i++){try{res[k]=limpia(await iaFotoJson(pr,[b]))}catch(e){if(e&&TRZ_PARAR.includes(e.code))throw e}}
+    for(let i=0;i<2&&!res[k];i++){try{res[k]=limpia(await iaFotoJson(pr,[b],{placa:T.length}))}catch(e){if(e&&TRZ_PARAR.includes(e.code))throw e}}
     hechos++;prog&&prog(hechos,T.length)};
   const obrero=async()=>{while(sig<T.length)await una(sig++)};
   await Promise.all(Array.from({length:Math.min(TRZ_PAR,T.length)},obrero));
@@ -10667,7 +10667,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v280-paloma-riego';
+window.APP_V='abonado-v281-paloma-riego';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;

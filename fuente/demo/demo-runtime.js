@@ -97,8 +97,8 @@ async function demoPost(body,ms){const c=new AbortController(),t=setTimeout(()=>
   try{r=await fetch(DEMO_IA_URL,{method:'POST',headers:{'content-type':'application/json','x-fd-demo':'1'},body:JSON.stringify(body),signal:c.signal})}
   catch(e){throw{code:e&&e.name==='AbortError'?'ia_tiempo':'red'}}finally{clearTimeout(t)}
   const j=await r.json().catch(()=>null);if(!r.ok||!j||!j.text){console.warn('IA demo',r.status,j);throw{code:(j&&DEMO_ERR[j.error])||'ia_error',detail:j&&(j.detail||j.error)}}return j.text}
-window.DEMO_IA={on:/^https:\/\//.test(DEMO_IA_URL),nombre:()=>'Claude',respaldo:false,ultimo:'Claude',
+window.DEMO_IA={on:/^https:\/\//.test(DEMO_IA_URL),nombre:()=>'Claude Opus 5.5',respaldo:false,ultimo:'Claude',
   async chat(chat,contexto,blob){if(!navigator.onLine)throw{code:'red'};const images=blob?[{data:await demoB64(blob),type:blob.type||'image/jpeg'}]:[];
     return demoPost({chat:chat.slice(-20),contexto,images},images.length?90000:60000)},
   async json(prompt,blobs,opts){if(!navigator.onLine)throw{code:'red'};const images=[];for(const b of blobs||[])images.push({data:await demoB64(b),type:b.type||'image/jpeg'});
-    return demoPost({prompt,images,...(opts&&opts.rapido?{rapido:true}:{}),...(opts&&opts.pro?{pro:true}:{})},images.length?90000:60000)}};
+    return demoPost({prompt,images,...(opts&&opts.rapido?{rapido:true}:{}),...(opts&&opts.pro?{pro:true}:{}),...(opts&&opts.placa?{placa:opts.placa}:{})},images.length?90000:60000)}};

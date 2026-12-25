@@ -248,17 +248,20 @@ function iaCode(e){const m=String((e&&(e.message||e.code))||e||'').toLowerCase()
 /* IA a través del servidor propio (Cloudflare Worker: OpenAI o Claude, según la clave que tenga); si no está configurado, Gemini */
 const iaProv=()=>{try{return localStorage.getItem('abono.iaProv')||''}catch(e){return ''}};
 const iaProvPon=x=>{if(!x)return;try{localStorage.setItem('abono.iaProv',x)}catch(e){}};
+/* Modelo de IA que usa el servidor (p. ej. claude-opus-5-5 → «Claude Opus 5.5»), para que se vea con qué se analiza */
+const iaModeloPon=m=>{try{if(m)localStorage.setItem('abono.iaModelo',String(m))}catch(e){}};
+const iaModeloBonito=()=>{let m='';try{m=localStorage.getItem('abono.iaModelo')||''}catch(e){}const x=/claude-(opus|sonnet|haiku|fable|mythos)-(\d+)-(\d+)/.exec(m);return x?'Claude '+x[1][0].toUpperCase()+x[1].slice(1)+' '+x[2]+'.'+x[3]:''};
 let iaSondeado=false;
-function iaSondear(){if(iaSondeado||!iaUrl())return;iaSondeado=true;fetch(iaUrl()).then(r=>r.json()).then(j=>{if(j&&j.proveedor)iaProvPon(j.proveedor);if(j)window.IA_VOZ=!!j.voz}).catch(()=>{})}
+function iaSondear(){if(iaSondeado||!iaUrl())return;iaSondeado=true;fetch(iaUrl()).then(r=>r.json()).then(j=>{if(j&&j.proveedor)iaProvPon(j.proveedor);if(j&&j.modelo)iaModeloPon(j.modelo);if(j)window.IA_VOZ=!!j.voz}).catch(()=>{})}
 const iaUrl=()=>{try{return (st.cfg&&st.cfg.iaUrl)||''}catch(e){return ''}};
 /* Si el servidor no contesta (sin cobertura, o la compañía de internet bloquea Cloudflare), no se queda cargando para siempre */
 const iaEspera=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
 const iaFalloRed=e=>({code:e&&e.name==='AbortError'?'ia_tiempo':'red'});
 /* Tope de IA al mes de esta persona (lo pone el administrador): el servidor dice cuántas consultas le quedan */
-const iaQuedan=j=>{try{if(j&&typeof j.quedan==='number'){N.ia.quedan=j.quedan;N.ia.limite=j.limite}else{N.ia.quedan=null;N.ia.limite=null}}catch(e){}};
+const iaQuedan=j=>{try{if(j&&j.modelo)iaModeloPon(j.modelo);if(j&&typeof j.quedan==='number'){N.ia.quedan=j.quedan;N.ia.limite=j.limite}else{N.ia.quedan=null;N.ia.limite=null}}catch(e){}};
 const CL_ERR={sesion:'ia_sesion',sin_acceso:'ia_sinacceso',creditos:'ia_creditos',limite:'ia_cuota',ocupada:'ia_ocupada',clave:'ia_clave',sin_clave:'ia_clave',origen:'ia_origen',limite_mes:'ia_mes'};
 async function iaClaude(prompt,blobs,opts){const tk=await N.auth.currentUser.getIdToken();const images=[];for(const b of blobs||[])images.push({data:await aB64(b),type:b.type||'image/jpeg'});
-  let r;try{r=await fetch(iaUrl(),{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({prompt,images,...(opts&&opts.rapido?{rapido:true}:{}),...(opts&&opts.pro?{pro:true}:{})}),signal:iaEspera(images.length?90000:60000)})}catch(e){throw iaFalloRed(e)}
+  let r;try{r=await fetch(iaUrl(),{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({prompt,images,...(opts&&opts.rapido?{rapido:true}:{}),...(opts&&opts.pro?{pro:true}:{}),...(opts&&opts.placa?{placa:opts.placa}:{})}),signal:iaEspera(images.length?90000:60000)})}catch(e){throw iaFalloRed(e)}
   const j=await r.json().catch(()=>null);if(!r.ok||!j||!j.text){console.error('IA Claude',r.status,j);throw{code:(j&&CL_ERR[j.error])||'ia_error',detail:j&&(j.detail||j.error)}}iaProvPon(j.proveedor);iaQuedan(j);N.ia.ultimo=j.proveedor||iaProv()||'IA';return j.text}
 /* Chat agrícola: con Claude (servidor propio, que pone las instrucciones) o, si no hay servidor, con Gemini */
 const SISTEMA_CHAT=`Eres el asistente agronómico de FIELD & DATA, una app para llevar el control total del cultivo: riego y fertirrigación, abonado, clima, plagas y los datos de cada finca.
@@ -301,7 +304,7 @@ async function geminiJson(prompt,blobs){let I;try{I=await iaInit()}catch(e){cons
 const IA_RESPALDO=['red','ia_tiempo','ia_ocupada','ia_creditos','ia_cuota','ia_error','ia_clave','ia_origen'];
 async function conRespaldo(serv,gem){try{return await serv()}catch(e){const c=e&&e.code;if(!IA_RESPALDO.includes(c))throw e;console.warn('IA servidor falló ('+c+'): pruebo con Gemini');
     try{const t=await gem();N.ia.respaldo=true;return t}catch(e2){console.error('Respaldo Gemini',e2);throw e}}}
-N.ia={nombre:()=>{if(!iaUrl())return 'Gemini';iaSondear();return iaProv()||'la IA del servidor'},respaldo:false,
+N.ia={nombre:()=>{if(!iaUrl())return 'Gemini';iaSondear();const p=iaProv();return (p==='Claude'&&iaModeloBonito())||p||'la IA del servidor'},respaldo:false,
   async chat(chat,contexto,blob){if(!navigator.onLine)throw{code:'red'};chat=chat.slice(-20);N.ia.respaldo=false;
     return iaUrl()?conRespaldo(()=>chatClaude(chat,contexto,blob),()=>chatGemini(chat,contexto,blob)):chatGemini(chat,contexto,blob)},
   async json(prompt,blobs,opts){if(!navigator.onLine)throw{code:'red'};N.ia.respaldo=false;

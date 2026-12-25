@@ -46,4 +46,17 @@ for (let i = 0; i < 5; i++) r = await pide({ prompt: 'x' }, { ANTHROPIC_API_KEY:
 // sin KV: cuenta en memoria
 const env3 = { ANTHROPIC_API_KEY: 'x' }; INFO['dani@x.es'] = { mapValue: { fields: { ia: { integerValue: '2' } } } };
 await pide({ prompt: 'x' }, env3, 'dani@x.es'); await pide({ prompt: 'x' }, env3, 'dani@x.es'); r = await pide({ prompt: 'x' }, env3, 'dani@x.es'); ok(r.status === 429, 'sin KV: cuenta en memoria');
+// una placa por trozos cuenta 5 en total, sea cual sea el número de trozos
+INFO['eva@x.es'] = { mapValue: { fields: { ia: { integerValue: '12' } } } };
+const kv2 = new Map(), env4 = { ANTHROPIC_API_KEY: 'x', USO: { get: async k => kv2.get(k) ?? null, put: async (k, v) => { kv2.set(k, v) } } };
+const fetch0 = globalThis.fetch; globalThis.fetch = async (u, i) => String(u).includes('abonado_acceso') ? new Response(JSON.stringify({ fields: { emails: { arrayValue: { values: [{ stringValue: 'eva@x.es' }] } }, info: { mapValue: { fields: INFO } } } })) : fetch0(u, i);
+for (let i = 0; i < 12; i++) { r = await pide({ prompt: 'trozo', placa: 12 }, env4, 'eva@x.es'); j = await r.json(); }
+ok(r.status === 200 && j.quedan === 7 && Math.abs(parseFloat(kv2.get('ia:eva@x.es:' + mes)) - 5) < 0.01, `placa de 12 trozos: cuenta 5 (quedan ${j.quedan} de 12)`);
+for (let i = 0; i < 4; i++) { r = await pide({ prompt: 'trozo', placa: 4 }, env4, 'eva@x.es'); j = await r.json(); }
+ok(r.status === 200 && j.quedan === 2, 'placa de 4 trozos: otras 5');
+r = await pide({ prompt: 'x', placa: 9999 }, env4, 'eva@x.es'); j = await r.json(); ok(r.status === 200 && j.quedan === 1, 'no se puede abaratar: como mucho 16 trozos por placa');
+r = await pide({ prompt: 'x' }, env4, 'eva@x.es'); j = await r.json(); ok(r.status === 200 && j.quedan === 0, 'consulta normal: 1');
+r = await pide({ prompt: 'x' }, env4, 'eva@x.es'); ok(r.status === 429, 'sin consultas: se corta');
+// el GET dice qué modelo usa (para enseñarlo en la app)
+r = await w.fetch(new Request('https://ia.workers.dev/', { headers: { origin: O } }), { ANTHROPIC_API_KEY: 'x' }); j = await r.json(); ok(j.modelo === 'claude-opus-5-5', 'GET: modelo ' + j.modelo);
 console.log(fallos ? 'FALLOS ' + fallos : 'OK ia-mes-worker'); process.exit(fallos ? 1 : 0);

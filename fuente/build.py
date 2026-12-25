@@ -52,7 +52,7 @@ else:
     (out/'nube.js').unlink(missing_ok=True)
 _a, _b, _c = s.rpartition('</script>')   # solo en el script principal (el último), una vez
 s = _a + """
-window.APP_V='abonado-v280';
+window.APP_V='abonado-v281';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
@@ -120,7 +120,7 @@ iv=setInterval(function(){var t=Date.now()-t0;if(t>=MAX||(t>=MIN&&lista()))quita
 lite_tag = (('<script>window.APP_LITE=' + json.dumps(VARI['lite'], ensure_ascii=False) + ';</script>\n') if VARI and VARI.get('lite') else '') + ('<script>window.APP_DEMO=true;</script>\n' if DEMO else '')
 if VARI:
     head = head.replace('Abonado-Fertirrigación', VARI['nombre']).replace('content="Abonado"', 'content="' + VARI['nombre'] + '"')
-    s = rep(s, "window.APP_V='abonado-v280';", "window.APP_V='abonado-v280-" + VAR + "';")
+    s = rep(s, "window.APP_V='abonado-v281';", "window.APP_V='abonado-v281-" + VAR + "';")
 if DEMO:
     import re as _re
     for _a, _b in (('Agrícola Paloma','Finca Valdeluz'),('Pinta Santos','Finca Valdeluz'),('Las Palacias','Finca Valdeluz'),('Gasolinera','Cabezal 1'),('Paloma','Valdeluz'),('la calculadora de Juanjo','la calculadora de riego'),('foto de Juanjo','foto de un regador')):
@@ -135,7 +135,7 @@ if DEMO:
  "background_color":"#2f3739","theme_color":"#2f3739",
  "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
           {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},ensure_ascii=False,indent=1))
-(out/'sw.js').write_text("""const C='abonado-v280';
+(out/'sw.js').write_text("""const C='abonado-v281';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./badge-96.png','./pdf-lib.min.js','./parte-tpl.js','./parte-tpl-p.js'"""+(",'./nube.js'" if nube else '')+(",'./carga.jpg','./carga-pc.jpg'" if CARGA else '')+"""];
 /* Cloudflare Pages redirige /index.html a /: una respuesta que viene de una redirección NO se puede servir a una navegación
    (Safari: «Response served by service worker has redirections»), así que se guarda y se sirve siempre una copia limpia. */
@@ -171,7 +171,7 @@ self.addEventListener('notificationclick',e=>{e.notification.close();const tab=(
     return self.clients.openWindow('./'+(tab?'#ir='+tab:''))}))});
 """)
 if VARI:
-    _sw = out/'sw.js'; _sw.write_text(_sw.read_text().replace("const C='abonado-v280'", "const C='abonado-v280-" + VAR + "'").replace('Abonado-Fertirrigación', VARI['nombre']))
+    _sw = out/'sw.js'; _sw.write_text(_sw.read_text().replace("const C='abonado-v281'", "const C='abonado-v281-" + VAR + "'").replace('Abonado-Fertirrigación', VARI['nombre']))
 # Página de rescate: borra el service worker y lo guardado de la página (no los datos de la app) y vuelve a abrir la app limpia.
 if not VARI:
     (out/'arreglar').mkdir(exist_ok=True)
