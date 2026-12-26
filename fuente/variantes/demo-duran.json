@@ -1,0 +1,52 @@
+{
+ "nombre": "FIELD & DATA · Demo Grupo Durán",
+ "corto": "FD Durán",
+ "salida": "netlify/demo-duran",
+ "demo": true,
+ "carpeta": "demo-duran",
+ "iaUrl": "",
+ "demoCfg": "demo/duran-config.js",
+ "demoRuntime": "demo/duran-runtime.js",
+ "textos": [
+  [
+   "const iaGemini=()=>!!(window.NUBE&&NUBE.ia&&NUBE.user);",
+   "const iaGemini=()=>!!(window.DEMO_IA&&window.DEMO_IA.on);"
+  ],
+  [
+   "const iaOn=window.NUBE&&NUBE.ia&&NUBE.user;",
+   "const iaOn=iaGemini();"
+  ],
+  [
+   "window.NUBE&&NUBE.ia",
+   "window.DEMO_IA"
+  ],
+  [
+   "NUBE.ia.",
+   "DEMO_IA."
+  ],
+  [
+   "Eres técnico de campo de tomate en invernadero en Almería",
+   "Eres técnico de campo de tomate y papaya en invernadero en Mazarrón (Murcia)"
+  ],
+  [
+   "Eres técnico de plagas de tomate en invernadero",
+   "Eres técnico de plagas de tomate y papaya en invernadero"
+  ],
+  [
+   "invernadero de tomate en Almería",
+   "invernadero de tomate y papaya en Mazarrón (Murcia)"
+  ],
+  [
+   "(tomate en invernadero en Murcia)",
+   "(tomate y papaya en invernadero en Mazarrón, Murcia)"
+  ],
+  [
+   "const AGUILAS={lat:37.4063,lon:-1.5829,nombre:'Águilas (Murcia)'};",
+   "const AGUILAS={lat:37.599,lon:-1.314,nombre:'Mazarrón (Murcia)'};"
+  ],
+  [
+   "function plRiesgos(cab,z){const o=plRiesgos0(cab,z);return st.cfg&&st.cfg.noTomate?o.filter(",
+   "function plRiesgos(cab,z){const o=plRiesgos0(cab,z),cc=typeof cab==='string'?cabById(cab):cab;return st.cfg&&(st.cfg.noTomate||cc&&cc.noTomate)?o.filter("
+  ]
+ ]
+}

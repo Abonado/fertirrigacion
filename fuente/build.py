@@ -36,8 +36,9 @@ nube = fbcfg.exists() and not DEMO
 if DEMO:
     # la finca de demostración sustituye a la configuración real (y a sus nombres)
     a = s.index('const T12='); b = s.index('\n\n/* ---------- Utilidades ---------- */')
-    s = s[:a] + pathlib.Path('demo/demo-config.js').read_text() + s[b:]
-    s = rep(s, '/* ---------- Arranque ---------- */', pathlib.Path('demo/demo-runtime.js').read_text().replace('__DEMO_IA_URL__', VARI.get('iaUrl', '')) + '\n/* ---------- Arranque ---------- */')
+    s = s[:a] + pathlib.Path(VARI.get('demoCfg', 'demo/demo-config.js')).read_text() + s[b:]   # cada demo trae su finca
+    demo_js = pathlib.Path(VARI.get('demoRuntime', 'demo/demo-runtime.js')).read_text() + '\n' + pathlib.Path('demo/demo-comun.js').read_text()
+    s = rep(s, '/* ---------- Arranque ---------- */', demo_js.replace('__DEMO_IA_URL__', VARI.get('iaUrl', '')) + '\n/* ---------- Arranque ---------- */')
     s = rep(s, "  st.ready=true;DIAG.paso('app lista · '+st.tab);", "  if(window.APP_DEMO&&await demoArranque())return;\n  st.ready=true;DIAG.paso('app lista · '+st.tab);")
     for x, y in VARI.get('textos', []): s = s.replace(x, y)
 if nube:

@@ -6,7 +6,7 @@ function dcal(id,cab,kg){return{id,nombre:'Depósito solución cálcica',cabezal
 function dfe(id,cab){return{id,nombre:'Depósito quelato de hierro',cabezales:[cab],lpcm:15.6,capacidad:2000,principal:'fe',kgPrincipal:15,venturis:1,reparto:true,cmHabitual:80,ejCm:40,productos:[{p:'fe',dosis:3}]}}
 function dnit(id,cab){return{id,nombre:'Depósito ácido nítrico',cabezales:[cab],lpcm:15.6,capacidad:3000,principal:'hno3',kgPrincipal:100,venturis:1,reparto:false,cmHabitual:140,ejCm:9,productos:[{p:'hno3',dosis:8}]}}
 function dsec(cab,n,min,bjs){return{id:cab+'_s'+n,nombre:'Sector '+n+' · Nave '+n,ejMin:min,bandejas:bjs.map((b,i)=>({id:cab+'_b'+n+'_'+(i+1),nombre:'Bandeja '+n+'.'+(i+1),caudal:b,ejDren:Math.round(min*b*0.25)}))}}
-const DEFAULT_CONFIG={v:1,demo:true,noTomate:true,productos:DEMO_PRODUCTOS,alertas:{ceMax:3.8,dCE:1.5,phMin:5.5,phMax:7,llenado:33},riego:{ini:'08:30',fin:'17:30'},medida:'cm',medidaV:2,
+const DEFAULT_CONFIG={v:1,demo:true,mig:{modoManual:1,metalicos:1,gasNaves:1,navesPlanos:1,m3Franco:1},noTomate:true,productos:DEMO_PRODUCTOS,alertas:{ceMax:3.8,dCE:1.5,phMin:5.5,phMax:7,llenado:33},riego:{ini:'08:30',fin:'17:30'},medida:'cm',medidaV:2,
   cultivo:{c1:{cultivo:'Calabacín',variedad:'Verde tipo Almería',plantacion:DEMO_PLANT,guias:1},c2:{cultivo:'Calabacín',variedad:'Verde tipo Almería',plantacion:DEMO_PLANT,guias:1},c3:{cultivo:'Calabacín',variedad:'Blanco tipo Gris',plantacion:DEMO_PLANT,guias:1}},
   almacenes:[{id:'alm1',nombre:'Almacén Valdeluz',cabezales:['c1','c2','c3']}],
   fincas:[{id:'valdeluz',nombre:'Finca Valdeluz',cabezales:['c1','c2','c3']}],ubic:{lat:36.776,lon:-2.814},stockMin:{kno3:200,ca:300,hno3:150},saco:{},
