@@ -1,5 +1,5 @@
 /* Aviso fijo de demostración con botón para reiniciar */
-function demoAviso(){if(document.getElementById('demobar'))return;
+function demoAviso(){if(typeof DEMO_AVISO!=='undefined'&&DEMO_AVISO===false){demoPantalla();return}if(document.getElementById('demobar'))return;
   const css=document.createElement('style');css.textContent='#demobar{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:9000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 110px);padding:6px 6px 6px 8px;border-radius:999px;background:rgba(47,55,57,.94);color:#fff;font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}#demobar b{background:#a2db75;color:#1f2a10;border-radius:999px;padding:3px 8px;font-size:11px;letter-spacing:.06em}#demobar span{opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#demobar button{border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font:600 12px system-ui,sans-serif;padding:5px 10px;cursor:pointer}@media(min-width:900px){#demobar{bottom:18px}}';
   document.head.appendChild(css);const d=document.createElement('div');d.id='demobar';
   d.innerHTML='<b>DEMO</b><span>'+(typeof DEMO_AVISO==='string'?DEMO_AVISO:'Finca simulada')+'</span><button type="button" data-demo-reset>Reiniciar</button>';
@@ -28,3 +28,16 @@ window.DEMO_IA={on:/^https:\/\//.test(DEMO_IA_URL),nombre:()=>'Claude Opus 5.5',
     return demoPost({chat:chat.slice(-20),contexto,images},images.length?90000:60000)},
   async json(prompt,blobs,opts){if(!navigator.onLine)throw{code:'red'};const images=[];for(const b of blobs||[])images.push({data:await demoB64(b),type:b.type||'image/jpeg'});
     return demoPost({prompt,images,...(opts&&opts.rapido?{rapido:true}:{}),...(opts&&opts.pro?{pro:true}:{}),...(opts&&opts.placa?{placa:opts.placa}:{})},images.length?90000:60000)}};
+
+/* Reiniciar sin la pastilla de demo: abrir la dirección con ?reiniciar */
+if(/[?&]reiniciar\b/.test(location.search)){demoLimpia();history.replaceState(null,'',location.pathname);setTimeout(()=>location.reload(),300)}
+/* Pantalla completa: en Android y ordenador se pide al primer toque; en iPhone solo se puede desde la pantalla de inicio, así que se explica una vez */
+function demoPantalla(){if(instalada())return;
+  const fs=()=>{const d=document.documentElement,r=d.requestFullscreen||d.webkitRequestFullscreen;if(r&&!document.fullscreenElement&&!document.webkitFullscreenElement)try{const x=r.call(d,{navigationUI:'hide'});x&&x.catch&&x.catch(()=>{})}catch(_){}};
+  if(!esIOS()){document.addEventListener('pointerup',fs,{once:true});return}
+  let visto=false;try{visto=!!localStorage.getItem('fd.pantalla.visto')}catch(_){}if(visto)return;
+  const css=document.createElement('style');css.textContent='#fdpc{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9000;display:flex;gap:12px;align-items:flex-start;padding:14px 14px 14px 16px;border-radius:16px;background:#1f2d2b;color:#fff;font:500 14px/1.35 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)}#fdpc b{display:block;font-size:15px;margin-bottom:3px}#fdpc button{flex:none;border:0;border-radius:999px;background:#a2db75;color:#16220c;font:700 13px system-ui,sans-serif;padding:8px 14px}';
+  document.head.appendChild(css);const d=document.createElement('div');d.id='fdpc';
+  d.innerHTML='<div><b>Verla a pantalla completa</b>Ábrela en Safari, toca Compartir y elige «Añadir a pantalla de inicio». Se abrirá como una app, sin barras.</div><button type="button">Vale</button>';
+  d.querySelector('button').onclick=()=>{try{localStorage.setItem('fd.pantalla.visto','1')}catch(_){}d.remove()};
+  setTimeout(()=>document.body.appendChild(d),2500)}

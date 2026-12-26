@@ -1,9 +1,9 @@
 {
- "nombre": "FIELD & DATA · Demo Grupo Durán",
- "corto": "FD Durán",
- "salida": "netlify/demo-duran",
+ "nombre": "FIELD & DATA · Grupo Durán",
+ "corto": "Durán",
+ "salida": "netlify/duran",
  "demo": true,
- "carpeta": "demo-duran",
+ "carpeta": "duran",
  "iaUrl": "",
  "demoCfg": "demo/duran-config.js",
  "demoRuntime": "demo/duran-runtime.js",
@@ -47,6 +47,18 @@
   [
    "function plRiesgos(cab,z){const o=plRiesgos0(cab,z);return st.cfg&&st.cfg.noTomate?o.filter(",
    "function plRiesgos(cab,z){const o=plRiesgos0(cab,z),cc=typeof cab==='string'?cabById(cab):cab;return st.cfg&&(st.cfg.noTomate||cc&&cc.noTomate)?o.filter("
+  ],
+  [
+   "const nom=(st.autor||'').trim().split(/\\s+/)[0];",
+   "const nom='Equipo Durán';"
+  ],
+  [
+   "const nom=(yoNombre()||'').split(' ')[0],",
+   "const nom='Equipo Durán',"
+  ],
+  [
+   "<div class=\"eyebrow\">Bienvenido</div>",
+   "<div class=\"eyebrow\">Bienvenidos</div>"
   ]
  ]
 }

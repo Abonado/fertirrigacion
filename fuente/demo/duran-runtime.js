@@ -1,5 +1,5 @@
 /* ---------- DEMO Grupo Durán: planos de las naves y finca simulada (tomate en sustrato + papaya en suelo) ---------- */
-const DEMO_AVISO='Demo · Grupo Durán · finca simulada';
+const DEMO_AVISO=false;   // sin pastilla de demo (se reinicia abriendo la dirección con ?reiniciar)
 (function(){
   const mk=(t,n)=>{const W=1000,H=640,x0=90,y0=90,w=(W-2*x0)/n,naves=[];
     for(let i=0;i<n;i++){const x=x0+i*w;naves.push({n:i+1,sec:i+1,vert:true,p:[[x+6,y0],[x+w-6,y0],[x+w-6,H-60],[x+6,H-60]]})}
