@@ -59,6 +59,39 @@
   [
    "<div class=\"eyebrow\">Bienvenido</div>",
    "<div class=\"eyebrow\">Bienvenidos</div>"
+  ],
+  [
+   "Los dos salen en las hojas de la empresa (PR101 / Ed.05) con los datos del día.",
+   "Los dos salen en hojas de control listas para imprimir, con los datos del día."
+  ],
+  [
+   "trad:'TRAD. CALCIO',fe:'MICROSTEP. FE.'",
+   "trad:'CORRECTOR CA',fe:'QUELATO FE'"
+  ],
+  [
+   "const CORTO={kno3:'Nitrato',ca:'Calcio',fe:'Microstep',hno3:'Nítrico'};",
+   "const CORTO={kno3:'Nitrato',ca:'Calcio',fe:'Hierro',hno3:'Nítrico'};"
+  ],
+  [
+   "Tiempo de Águilas por defecto",
+   "Tiempo de la zona por defecto"
+  ],
+  [
+   "El tiempo de Águilas se ve en la app del móvil.",
+   "El tiempo se ve en la app del móvil."
+  ],
+  [
+   "tag:'MICRO.ESP'",
+   "tag:'HIERRO'"
+  ],
+  [
+   "Tradecorp calcio y Microstep van como «Quelatos»",
+   "El corrector de calcio y el quelato de hierro van como «Quelatos»"
+  ],
+  [
+   "El Tradecorp a dosis de riego aporta muy poco.",
+   "El corrector de calcio a dosis de riego aporta muy poco."
   ]
- ]
+ ],
+ "parteGen": true
 }

@@ -1,114 +1,147 @@
 {
-  "nombre": "FIELD & DATA · Demo",
-  "corto": "FD Demo",
-  "salida": "netlify/demo-calabacin",
-  "demo": true,
-  "carpeta": "demo",
-  "textos": [
-    [
-      "const iaGemini=()=>!!(window.NUBE&&NUBE.ia&&NUBE.user);",
-      "const iaGemini=()=>!!(window.DEMO_IA&&window.DEMO_IA.on);"
-    ],
-    [
-      "const iaOn=window.NUBE&&NUBE.ia&&NUBE.user;",
-      "const iaOn=iaGemini();"
-    ],
-    [
-      "window.NUBE&&NUBE.ia",
-      "window.DEMO_IA"
-    ],
-    [
-      "NUBE.ia.",
-      "DEMO_IA."
-    ],
-    [
-      "Eres técnico de campo de tomate en invernadero en Almería",
-      "Eres técnico de campo de calabacín en invernadero en Almería"
-    ],
-    [
-      "Eres técnico de plagas de tomate en invernadero",
-      "Eres técnico de plagas de calabacín en invernadero"
-    ],
-    [
-      "invernadero de tomate en Almería",
-      "invernadero de calabacín en Almería"
-    ],
-    [
-      "${g.cultivo||'tomate'}",
-      "${g.cultivo||'calabacín'}"
-    ],
-    [
-      "dg:{tipo:'planta',cultivo:'Tomate'",
-      "dg:{tipo:'planta',cultivo:'Calabacín'"
-    ],
-    [
-      "cu.cultivo||'Tomate'",
-      "cu.cultivo||'Calabacín'"
-    ],
-    [
-      "productos autorizados para tomate",
-      "productos autorizados para calabacín"
-    ],
-    [
-      "tengo hojas de tomate con bordes secos",
-      "tengo hojas de calabacín con bordes secos"
-    ],
-    [
-      "Umbrales orientativos para tomate en sustrato",
-      "Umbrales orientativos para hortícola en sustrato"
-    ],
-    [
-      "lo que suele aguantar el tomate sin perder cosecha",
-      "lo que suele aguantar el cultivo sin perder cosecha"
-    ],
-    [
-      "cultivo:'tomate',fase:'cuaje'",
-      "cultivo:'calabacin',fase:'prod'"
-    ],
-    [
-      "(tomate en invernadero en Murcia)",
-      "(calabacín en invernadero en Almería)"
-    ],
-    [
-      "${f('tuta','Tuta: capturas en la trampa de feromona','nº')}",
-      ""
-    ],
-    [
-      "${f('col','Frutos con mal color','%')}",
-      ""
-    ],
-    [
-      ",['feromona','Trampa de feromona (Tuta)']",
-      ""
-    ],
-    [
-      "['tuta','Tuta'],['aux','Auxiliares']",
-      "['aux','Auxiliares']"
-    ],
-    [
-      "['tuta','Tuta absoluta','Tuta'],",
-      ""
-    ],
-    [
-      "Orientativos para tomate ·",
-      "Orientativos para hortícola ·"
-    ],
-    [
-      "invernadero de tomate.",
-      "invernadero de calabacín."
-    ],
-    [
-      "const AGUILAS={lat:37.4063,lon:-1.5829,nombre:'Águilas (Murcia)'};",
-      "const AGUILAS={lat:36.776,lon:-2.814,nombre:'El Ejido (Almería)'};"
-    ],
-    [
-      "→ virus de la cuchara (TYLCV)",
-      "→ virus de Nueva Delhi (ToLCNDV)"
-    ],
-    [
-      "→ bronceado (TSWV)",
-      "→ virus transmitidos por trips"
-    ]
+ "nombre": "FIELD & DATA · Demo",
+ "corto": "FD Demo",
+ "salida": "netlify/demo-calabacin",
+ "demo": true,
+ "carpeta": "demo",
+ "textos": [
+  [
+   "const iaGemini=()=>!!(window.NUBE&&NUBE.ia&&NUBE.user);",
+   "const iaGemini=()=>!!(window.DEMO_IA&&window.DEMO_IA.on);"
   ],
-  "iaUrl": ""
+  [
+   "const iaOn=window.NUBE&&NUBE.ia&&NUBE.user;",
+   "const iaOn=iaGemini();"
+  ],
+  [
+   "window.NUBE&&NUBE.ia",
+   "window.DEMO_IA"
+  ],
+  [
+   "NUBE.ia.",
+   "DEMO_IA."
+  ],
+  [
+   "Eres técnico de campo de tomate en invernadero en Almería",
+   "Eres técnico de campo de calabacín en invernadero en Almería"
+  ],
+  [
+   "Eres técnico de plagas de tomate en invernadero",
+   "Eres técnico de plagas de calabacín en invernadero"
+  ],
+  [
+   "invernadero de tomate en Almería",
+   "invernadero de calabacín en Almería"
+  ],
+  [
+   "${g.cultivo||'tomate'}",
+   "${g.cultivo||'calabacín'}"
+  ],
+  [
+   "dg:{tipo:'planta',cultivo:'Tomate'",
+   "dg:{tipo:'planta',cultivo:'Calabacín'"
+  ],
+  [
+   "cu.cultivo||'Tomate'",
+   "cu.cultivo||'Calabacín'"
+  ],
+  [
+   "productos autorizados para tomate",
+   "productos autorizados para calabacín"
+  ],
+  [
+   "tengo hojas de tomate con bordes secos",
+   "tengo hojas de calabacín con bordes secos"
+  ],
+  [
+   "Umbrales orientativos para tomate en sustrato",
+   "Umbrales orientativos para hortícola en sustrato"
+  ],
+  [
+   "lo que suele aguantar el tomate sin perder cosecha",
+   "lo que suele aguantar el cultivo sin perder cosecha"
+  ],
+  [
+   "cultivo:'tomate',fase:'cuaje'",
+   "cultivo:'calabacin',fase:'prod'"
+  ],
+  [
+   "(tomate en invernadero en Murcia)",
+   "(calabacín en invernadero en Almería)"
+  ],
+  [
+   "${f('tuta','Tuta: capturas en la trampa de feromona','nº')}",
+   ""
+  ],
+  [
+   "${f('col','Frutos con mal color','%')}",
+   ""
+  ],
+  [
+   ",['feromona','Trampa de feromona (Tuta)']",
+   ""
+  ],
+  [
+   "['tuta','Tuta'],['aux','Auxiliares']",
+   "['aux','Auxiliares']"
+  ],
+  [
+   "['tuta','Tuta absoluta','Tuta'],",
+   ""
+  ],
+  [
+   "Orientativos para tomate ·",
+   "Orientativos para hortícola ·"
+  ],
+  [
+   "invernadero de tomate.",
+   "invernadero de calabacín."
+  ],
+  [
+   "const AGUILAS={lat:37.4063,lon:-1.5829,nombre:'Águilas (Murcia)'};",
+   "const AGUILAS={lat:36.776,lon:-2.814,nombre:'El Ejido (Almería)'};"
+  ],
+  [
+   "→ virus de la cuchara (TYLCV)",
+   "→ virus de Nueva Delhi (ToLCNDV)"
+  ],
+  [
+   "→ bronceado (TSWV)",
+   "→ virus transmitidos por trips"
+  ],
+  [
+   "Los dos salen en las hojas de la empresa (PR101 / Ed.05) con los datos del día.",
+   "Los dos salen en hojas de control listas para imprimir, con los datos del día."
+  ],
+  [
+   "trad:'TRAD. CALCIO',fe:'MICROSTEP. FE.'",
+   "trad:'CORRECTOR CA',fe:'QUELATO FE'"
+  ],
+  [
+   "const CORTO={kno3:'Nitrato',ca:'Calcio',fe:'Microstep',hno3:'Nítrico'};",
+   "const CORTO={kno3:'Nitrato',ca:'Calcio',fe:'Hierro',hno3:'Nítrico'};"
+  ],
+  [
+   "Tiempo de Águilas por defecto",
+   "Tiempo de la zona por defecto"
+  ],
+  [
+   "El tiempo de Águilas se ve en la app del móvil.",
+   "El tiempo se ve en la app del móvil."
+  ],
+  [
+   "tag:'MICRO.ESP'",
+   "tag:'HIERRO'"
+  ],
+  [
+   "Tradecorp calcio y Microstep van como «Quelatos»",
+   "El corrector de calcio y el quelato de hierro van como «Quelatos»"
+  ],
+  [
+   "El Tradecorp a dosis de riego aporta muy poco.",
+   "El corrector de calcio a dosis de riego aporta muy poco."
+  ]
+ ],
+ "iaUrl": "",
+ "parteGen": true
 }

@@ -196,8 +196,9 @@ if not VARI:
     import subprocess
     subprocess.run(['node', 'firmware/genera.cjs'], check=True)   # firmware/src: el código de cada nodo para compilar en GitHub
 (out/'robots.txt').write_text('User-agent: *\nDisallow: /\n')
-shutil.copy('plantilla/parte-tpl.js', out/'parte-tpl.js')
-shutil.copy('plantilla2/parte-tpl-p.js', out/'parte-tpl-p.js')
+_pg = '-gen' if (VARI and VARI.get('parteGen')) else ''   # demos y clientes externos: hoja del parte con el formato FIELD & DATA, sin datos ni logo de ninguna empresa
+shutil.copy(f'plantilla{_pg}/parte-tpl.js', out/'parte-tpl.js')
+shutil.copy(f'plantilla2{_pg}/parte-tpl-p.js', out/'parte-tpl-p.js')
 import zipfile
 if not VARI:
     with zipfile.ZipFile(out/'lector-clima.zip','w',zipfile.ZIP_DEFLATED) as z:   # Lector del clima (extensión de Edge para el PC del controlador)
