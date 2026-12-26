@@ -91,6 +91,10 @@
   [
    "El Tradecorp a dosis de riego aporta muy poco.",
    "El corrector de calcio a dosis de riego aporta muy poco."
+  ],
+  [
+   "function tabPermitida(k){",
+   "function tabPermitida(k){if(['catalogo','taller','robolab','aparatos','cajon'].includes(k))return false;   /* demo: sin el Taller */"
   ]
  ],
  "parteGen": true
