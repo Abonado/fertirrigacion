@@ -1,5 +1,6 @@
 /* Aviso fijo de demostración con botón para reiniciar */
-function demoAviso(){if(typeof DEMO_AVISO!=='undefined'&&DEMO_AVISO===false){demoPantalla();return}if(document.getElementById('demobar'))return;
+function demoAviso(){if(window.top!==window.self)return;   // dentro de la web (recorrido): sin pastilla ni avisos
+  if(typeof DEMO_AVISO!=='undefined'&&DEMO_AVISO===false){demoPantalla();return}if(document.getElementById('demobar'))return;
   const css=document.createElement('style');css.textContent='#demobar{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:9000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 110px);padding:6px 6px 6px 8px;border-radius:999px;background:rgba(47,55,57,.94);color:#fff;font:600 12px/1.2 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}#demobar b{background:#a2db75;color:#1f2a10;border-radius:999px;padding:3px 8px;font-size:11px;letter-spacing:.06em}#demobar span{opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#demobar button{border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font:600 12px system-ui,sans-serif;padding:5px 10px;cursor:pointer}@media(min-width:900px){#demobar{bottom:18px}}';
   document.head.appendChild(css);const d=document.createElement('div');d.id='demobar';
   d.innerHTML='<b>DEMO</b><span>'+(typeof DEMO_AVISO==='string'?DEMO_AVISO:'Finca simulada')+'</span><button type="button" data-demo-reset>Reiniciar</button>';
@@ -41,3 +42,8 @@ function demoPantalla(){if(instalada())return;
   d.innerHTML='<div><b>Verla a pantalla completa</b>Ábrela en Safari, toca Compartir y elige «Añadir a pantalla de inicio». Se abrirá como una app, sin barras.</div><button type="button">Vale</button>';
   d.querySelector('button').onclick=()=>{try{localStorage.setItem('fd.pantalla.visto','1')}catch(_){}d.remove()};
   setTimeout(()=>document.body.appendChild(d),2500)}
+
+/* Para la web: la página que lleva la demo dentro de un móvil la mueve con esto (st y renderAll no son propiedades de window) */
+window.FD_DEMO={listo:()=>{try{return !!st.ready}catch(_){return false}},
+  ir:(tab,cab)=>{try{if(cab&&cabById(cab))st.cab=cab;st.tab=tab;renderAll();scrollTo(0,0)}catch(e){console.warn('FD_DEMO',e)}},
+  sinPortada:()=>{try{cerrarSplash()}catch(_){const sp=document.getElementById('splash');if(sp)sp.hidden=true}}};
