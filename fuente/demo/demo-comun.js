@@ -47,3 +47,19 @@ function demoPantalla(){if(instalada())return;
 window.FD_DEMO={listo:()=>{try{return !!st.ready}catch(_){return false}},
   ir:(tab,cab)=>{try{if(cab&&cabById(cab))st.cab=cab;st.tab=tab;renderAll();scrollTo(0,0)}catch(e){console.warn('FD_DEMO',e)}},
   sinPortada:()=>{try{cerrarSplash()}catch(_){const sp=document.getElementById('splash');if(sp)sp.hidden=true}}};
+
+/* Riego en suelo: sensores conectados simulados (como si fueran Ecowitt WH51 con su pasarela). Cada vez que se abre la demo empieza de nuevo:
+   el sector 2 se va secando, cruza el punto de riego en un minuto y salta el aviso «toca regar» (también en el móvil si se han permitido los avisos). */
+function demoSensores(){try{if(window.SU_LIVE)return;const S=st.su,T=SU_SUELOS[S.suelo]||SU_SUELOS.franco,r0=suCalc({...S,tipo:'pct',sup:20});if(!r0||r0.um==null)return;
+  const um=r0.um,cc=S.cc||T.cc,paso=6e5,ahora=Date.now(),n=144;
+  /* se construye hacia atrás desde la lectura de ahora: entre riegos la tierra se va secando; en cada riego (9, 12 y 15 h) sube de golpe */
+  const serie=(fin,sem)=>{let h=fin,x=sem;const L=[];for(let i=0;i<=n;i++){const t=ahora-i*paso,d=new Date(t),hr=d.getHours(),mi=d.getMinutes();L.push({t,h:+h.toFixed(1)});
+      x=(x*9301+49297)%233280;if([9,12,15].includes(hr)&&mi<10)h=Math.max(um+0.4,h-4.5);else h=Math.min(cc-0.3,h+(hr>=10&&hr<=18?0.3:0.05)+(x/233280-0.5)*0.05)}
+    return L.reverse()};
+  window.SU_LIVE=[{id:'s1',n:'Sector 1 · Nave 1',lect:serie(um+2.8,7),bat:'bien'},{id:'s2',n:'Sector 2 · Nave 2',lect:serie(um+1.2,3),bat:'bien'}];
+  let avisado=false;suVivoPinta();
+  setInterval(()=>{const t=Date.now();for(const x of window.SU_LIVE){const u=x.lect[x.lect.length-1],h=x.id==='s2'?Math.max(um-2.5,u.h-0.17):u.h+(Math.random()-0.5)*0.08;x.lect.push({t,h:+h.toFixed(1)});if(x.lect.length>500)x.lect.shift()}
+    suVivoPinta();const s2=window.SU_LIVE[1],h2=s2.lect[s2.lect.length-1].h;if(!avisado&&h2<um){avisado=true;demoAvisoRiego(s2.n+': toca regar',`La humedad ha bajado a ${String(h2).replace('.',',')} % (punto de riego ${Math.round(um)} %).`)}},6000)}catch(e){console.warn('sensores demo',e)}}
+function demoAvisoRiego(tit,txt){try{toast('💧 '+tit)}catch(_){}
+  try{if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification('FIELD & DATA · '+tit,{body:txt,icon:'icon-192.png',badge:'badge-96.png',tag:'fd-riego'})).catch(()=>{try{new Notification('FIELD & DATA · '+tit,{body:txt,icon:'icon-192.png'})}catch(_){}})}catch(_){}}
+(function esperaSensores(){try{if(st&&st.ready){demoSensores();return}}catch(_){}setTimeout(esperaSensores,800)})();

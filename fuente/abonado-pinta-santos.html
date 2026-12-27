@@ -2313,7 +2313,7 @@ function agHabla(t,escuchar){t=String(t||'').trim();if(!t)return;agCalla();const
   agHablaMovil(d,tok,fin)}
 const AG_MIC='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>';
 const AG_EJ='<div class="agej"><b>Prueba a decir:</b><span>«¿Cuánto queda en el potásico de Franco?»</span><span>«Apunta 125 en el potásico de Gasolinera»</span><span>«Las hojas de abajo se ponen amarillas, ¿qué puede ser?»</span><span>«¿Qué tengo para mirar?»</span><span>«Recuérdame mañana a las 8 pedir nitrato»</span><span>«Quiero hablar con un técnico»</span></div>';
-function agEsqueleto(){const sr=!!agSR();return `<div class="agph"><div class="agt"><b>Hablar con nuestro experto</b><small>AGRO · experto virtual (IA) de Agro FLY</small></div><button class="agx" type="button" data-ag="cerrar" aria-label="Cerrar">✕</button></div>
+function agEsqueleto(){const sr=!!agSR();return `<div class="agph"><div class="agt"><b>Hablar con nuestro experto</b><small>AGRO · experto virtual (IA) de FIELD &amp; DATA</small></div><button class="agx" type="button" data-ag="cerrar" aria-label="Cerrar">✕</button></div>
     <div class="avst"><div class="avbox">${avSVG(false)}</div><div class="avcap" id="avcap" aria-live="polite"></div></div>
     <div class="agcv" id="agcv"></div>
     <div class="agtec" id="agtec" hidden></div>
@@ -2394,7 +2394,7 @@ function agContexto(){const L=[],f=fincaAct(),n1=(v,d)=>v==null?'—':fmt(v,d??1
   try{const P=[];const ps=Object.keys(st.cfg.productos);for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const r=mezDe(mezTipo(ps[i]),mezTipo(ps[j]));if(r==='I'||r==='R')P.push(`${pn(ps[i])} + ${pn(ps[j])}: ${r==='I'?'incompatibles':'se reduce la solubilidad'}`)}if(P.length)L.push('MEZCLAS QUE NO VAN BIEN (lo demás es compatible): '+P.join('; '))}catch(e){}
   L.push('PANTALLAS: '+TABS.filter(([k])=>VIEWS[k]&&tabPermitida(k)&&!['mas'].includes(k)).map(([k,t])=>`${k} = ${t}`).join('; '));
   return L.join('\n')}
-function agPrompt(t){let ctx='';try{ctx=agContexto()}catch(e){console.error('AGRO contexto',e);ctx='(no se han podido leer los datos de la app)'}return `Eres AGRO, el experto de Agro FLY: un técnico agrícola con experiencia que habla con la gente de la finca desde la app de fertirrigación (tomate en invernadero en Murcia). Te hablan por voz en el campo, a veces con las manos ocupadas.
+function agPrompt(t){let ctx='';try{ctx=agContexto()}catch(e){console.error('AGRO contexto',e);ctx='(no se han podido leer los datos de la app)'}return `Eres AGRO, el experto de FIELD & DATA: un técnico agrícola con experiencia que habla con la gente de la finca desde la app de fertirrigación (tomate en invernadero en Murcia). Te hablan por voz en el campo, a veces con las manos ocupadas.
 Contesta en español de España, MUY breve (una o dos frases, se va a leer en voz alta), sin listas, sin emojis, con números redondeados y sus unidades. Si la respuesta necesita más detalle (pasos, varias opciones), di lo esencial en "decir" y pon el resto en "ver" (se muestra en pantalla, no se lee).
 Respondes sobre el campo: riego y fertirrigación, CE y pH, drenaje, nutrición, plagas y enfermedades, clima, labores, maquinaria y normativa agraria de España y de la Región de Murcia, y sobre los datos de esta app. De cualquier otro tema di en una frase amable que solo ayudas con el campo.
 Eres una IA y, si te lo preguntan, lo dices. Lo que digas es orientativo: no inventes datos y, si falta información, di qué mirar o medir. Para fitosanitarios nunca des una dosis como definitiva: solo productos autorizados para ese cultivo, etiqueta y técnico asesor.
@@ -6851,12 +6851,40 @@ function suCalc(S){const T=SU_SUELOS[S.suelo]||SU_SUELOS.franco,{f}=suFase(S),ma
   if(S.pro!=null&&isFinite(S.pro)){if(S.pro>=cc-0.5)r.pro='El sensor de abajo (40 cm) está a capacidad de campo: el agua pasa de las raíces y se lava el abono. Haz riegos más cortos.';
     else if((cc-S.pro)/au>=mad+0.15&&v>um)r.pro='Abajo está bastante más seco que arriba: los riegos son cortos y no mojan la raíz profunda. Alarga algún riego.'}
   return r}
+/* ---------- Sensores conectados (Ecowitt WH51 con pasarela, u otros): la humedad llega sola ----------
+   window.SU_LIVE = [{id, n:'Sector 2 · Nave 2', lect:[{t:ms, h:%}], bat}] lo rellena la nube (o la demo). La pantalla se repinta sola al llegar lecturas. */
+function suLive(){return Array.isArray(window.SU_LIVE)?window.SU_LIVE.filter(x=>x&&x.lect&&x.lect.length):[]}
+const suHace=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'ahora mismo':m<60?'hace '+m+' min':'hace '+Math.round(m/60)+' h'};
+function suSpark(L,um,cc){const W=320,H=78,t1=Date.now(),t0=t1-24*3600e3,P=L.filter(x=>x.t>=t0);if(P.length<2)return '';
+  const hmax=Math.max(cc+1,...P.map(x=>x.h))+1,hmin=Math.max(0,Math.min(um-3,...P.map(x=>x.h))-1.5),X=t=>((t-t0)/(t1-t0)*W).toFixed(1),Y=h=>(H-6-(h-hmin)/(hmax-hmin)*(H-12)).toFixed(1);
+  const d=P.map((x,i)=>(i?'L':'M')+X(x.t)+' '+Y(x.h)).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Humedad de las últimas 24 horas" style="display:block;margin-top:6px">
+    <rect x="0" y="${Y(cc)}" width="${W}" height="${Math.max(0,Y(um)-Y(cc))}" fill="rgba(46,125,50,.10)"/>
+    <line x1="0" x2="${W}" y1="${Y(um)}" y2="${Y(um)}" stroke="#d97706" stroke-dasharray="5 4" stroke-width="1.5"/>
+    <text x="${W-4}" y="${Number(Y(um))+12}" font-size="10" fill="#b45309" text-anchor="end">punto de riego ${fmt(um,0)} %</text>
+    <path d="${d}" fill="none" stroke="#2e7d32" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="${X(P[P.length-1].t)}" cy="${Y(P[P.length-1].h)}" r="4.5" fill="#2e7d32"/>
+    <text x="${W-2}" y="${H-1}" font-size="9.5" fill="#6b7280" text-anchor="end">ahora</text><text x="2" y="${H-1}" font-size="9.5" fill="#6b7280">hace 24 h</text></svg>`}
+function suVivoHTML(){const L=suLive();if(!L.length)return '';const S=st.su,col={urg:'bad',si:'bad',pronto:'warn',no:'ok'},T=SU_SUELOS[S.suelo]||SU_SUELOS.franco;
+  if(S.tipo!=='pct')return `<section class="card"><div><h3>Sensores conectados</h3></div><div class="note">Tus sensores conectados miden humedad en %. Cambia «Qué mide el sensor» a Humedad (%) para ver sus lecturas aquí.</div></section>`;
+  const cc=S.cc||T.cc;
+  return `<section class="card suvivo"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3>Sensores conectados</h3><div class="sub">La humedad llega sola desde la finca, sin apuntar nada</div></div><span class="pill ok" style="white-space:nowrap">● En directo</span></div>
+  ${L.map(x=>{const u=x.lect[x.lect.length-1],R=suCalc({...S,sup:u.h,pro:null});
+    return `<div class="suv1" style="margin-top:12px;padding:12px 14px;border-radius:12px;border:2px solid ${R&&(R.nivel==='si'||R.nivel==='urg')?'#dc2626':'var(--line,#ddd)'}">
+      <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px"><b>${esc(x.n)}</b><span class="sub">${suHace(u.t)}${x.bat!=null?' · batería '+esc(String(x.bat)):''}</span></div>
+      <div class="row" style="align-items:center;gap:12px;margin-top:4px"><span style="font-size:2.3em;font-weight:800;line-height:1;letter-spacing:-.01em">${fmt(u.h,1)} %</span>${R?`<span class="pill ${col[R.nivel]}">${esc(R.t)}</span>`:''}</div>
+      ${R&&R.cuanto?`<p style="margin:6px 0 0">${R.cuanto}</p>`:''}
+      ${R?suSpark(x.lect,R.um,cc):''}
+      <div class="row" style="margin-top:6px"><button class="btn sm" data-suact="vivo" data-v="${u.h}">Usar esta lectura abajo</button></div></div>`}).join('')}
+  ${window.APP_DEMO&&window.top===window.self&&'Notification' in window&&Notification.permission==='default'?`<div class="row" style="margin-top:10px"><button class="btn sm pri" data-suact="vivo-noti">Avisarme también en el móvil</button></div>`:''}
+  </section>`}
+function suVivoPinta(){if(st.tab!=='suelo')return;const el=document.getElementById('suvivo');if(el)el.innerHTML=suVivoHTML()}
 function vSuelo(){const S=st.su,T=SU_SUELOS[S.suelo]||SU_SUELOS.franco,{k:fk,f,C}=suFase(S),R=suCalc(S),pct=S.tipo==='pct',u=pct?'%':'kPa';
   const opt=(o,sel)=>Object.entries(o).map(([k,x])=>`<option value="${k}"${k===sel?' selected':''}>${esc(Array.isArray(x)?x[0]:x.n)}</option>`).join('');
   const fld=(id,lab,val,un,ph,k)=>`<div class="field"><label for="${id}">${lab}</label><div class="inp"><input id="${id}" data-su="${k}" inputmode="decimal" value="${val==null?'':esc(String(val).replace('.',','))}" placeholder="${ph}"><span class="u">${un}</span></div></div>`;
   const sel=(id,lab,k,html)=>`<div class="field"><label for="${id}">${lab}</label><div class="inp"><select id="${id}" data-su="${k}" style="width:100%">${html}</select></div></div>`;
   const col={urg:'bad',si:'bad',pronto:'warn',no:'ok'};
-  let h=`<section class="card"><div><h3>Riego en suelo con sensor</h3><div class="sub">Mete lo que marca el sensor de humedad y te dice si regar y cuánto. Humedad en %: sensores capacitivos o TDR. Tensión en kPa: tensiómetro o Watermark.</div></div>
+  let h=`<div id="suvivo">${suVivoHTML()}</div>`+`<section class="card"><div><h3>Riego en suelo con sensor</h3><div class="sub">Mete lo que marca el sensor de humedad y te dice si regar y cuánto. Humedad en %: sensores capacitivos o TDR. Tensión en kPa: tensiómetro o Watermark.</div></div>
   <div class="frm">${sel('su_tipo','Qué mide el sensor','tipo',`<option value="pct"${pct?' selected':''}>Humedad (%)</option><option value="kpa"${pct?'':' selected'}>Tensión (kPa o cbar)</option>`)}
   ${sel('su_suelo','Tipo de suelo','suelo',opt(SU_SUELOS,S.suelo))}${sel('su_cult','Cultivo','cultivo',opt(SU_FASES,S.cultivo))}${Object.keys(C.fases).length>1?sel('su_fase','Fase','fase',opt(C.fases,fk)):''}</div>
   <div class="frm">${fld('su_sup','Sensor de arriba (15–20 cm)',S.sup,u,pct?'p. ej. 24':'p. ej. 22','sup')}${fld('su_pro','Sensor de abajo (40 cm), si hay',S.pro,u,'opcional','pro')}</div>`;
@@ -6887,7 +6915,9 @@ document.addEventListener('change',e=>{const t=e.target;if(st.tab!=='suelo'||!t.
 document.addEventListener('click',e=>{if(st.tab!=='suelo'||!e.target.closest)return;const b=e.target.closest('[data-suact]');if(!b)return;const S=st.su,a=b.dataset.suact;
   if(a==='cc'&&S.sup!=null){S.cc=S.sup;suGuarda();renderMain();toast('Capacidad de campo: '+fmt(S.cc,1)+' %')}
   else if(a==='apunta'){const R=suCalc(S);if(!R)return;S.hist=[...(S.hist||[]),{t:Date.now(),sup:S.sup,pro:S.pro,u:S.tipo==='pct'?'%':'kPa',r:R.t}].slice(-60);suGuarda();renderMain();toast('Lectura apuntada')}
-  else if(a==='borra'){S.hist=[];suGuarda();renderMain()}});
+  else if(a==='borra'){S.hist=[];suGuarda();renderMain()}
+  else if(a==='vivo-noti'){try{Notification.requestPermission().then(()=>suVivoPinta())}catch(_){}}
+  else if(a==='vivo'){S.sup=+b.dataset.v;suGuarda();renderMain();toast('Lectura del sensor puesta: '+fmt(S.sup,1)+' %')}});
 /* ---------- Inspección con dron: muchas fotos de una zona, cada una troceada para ver el detalle, la IA analiza foto a foto y hace el informe de la zona ---------- */
 const DR_MAX=30,DR_LADO=1568,DR_TROZO=2600;
 const DR_CUB=[['aire','Aire libre (se ve el cultivo)'],['inv','Invernadero (se ve el plástico)']];
