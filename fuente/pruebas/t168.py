@@ -59,7 +59,7 @@ async def main():
         await pg.evaluate("window.iaFotoJson=async(pr,b,o)=>{window._prs.push(pr);return {decir:'Parece oidio.',ver:'1. Mira el envés de la hoja. 2. Quita las hojas bajas.',acciones:[]}};0")
         n1 = voz['n']; await pg.fill('#agtxt', 'las hojas se ponen blancas'); await pg.press('#agtxt', 'Enter'); await pg.wait_for_timeout(1500)
         assert 'MIRA EL ENVÉS' in (await pg.text_content('#agcv')).upper() and voz['textos'][-1] == 'Parece oidio.' and voz['n'] == n1 + 1, voz['textos']
-        pr = await pg.evaluate("window._prs[window._prs.length-1]"); assert 'Eres AGRO, el experto de Agro FLY' in pr and '"tipo":"tecnico"' in pr and 'Eres una IA' in pr and '"ver"' in pr
+        pr = await pg.evaluate("window._prs[window._prs.length-1]"); assert 'Eres AGRO, el experto de FIELD & DATA' in pr and '"tipo":"tecnico"' in pr and 'Eres una IA' in pr and '"ver"' in pr
         # 5) sin saldo de voz: habla el móvil, lo dice y no insiste con la voz de pago
         voz['modo'] = 'creditos'; await pg.evaluate("window._dicho.length=0;AG.cache.clear()"); n2 = voz['n']
         await pg.evaluate("agHabla('Prueba sin saldo.')"); await pg.wait_for_timeout(700)

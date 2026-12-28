@@ -1777,6 +1777,51 @@ function ucPruebaCard(c){const U=ucCfg(c.id);if(!U||!U.on||!esGestor())return ''
       <div class="row ucens"><select data-ucsel="${s.id}" aria-label="Qué ensayar">${UC_CAMPOS.filter(a=>a[3]!=='sw').map(a=>`<option value="${a[0]}" ${((st.ucForm||{})[s.id]||{}).campo===a[0]?'selected':''}>${esc(a[1])} (${(U.lim[a[0]]||UC_LIM[a[0]]).join('–')})</option>`).join('')}</select><input type="number" step="any" inputmode="decimal" data-ucval="${s.id}" value="${esc(((st.ucForm||{})[s.id]||{}).valor??'')}" placeholder="Valor" aria-label="Valor a ensayar"><button class="btn sm" type="button" data-uc="ensayar" data-cab="${c.id}" data-sec="${s.id}">Ensayar (no guarda)</button>${U.cambio?`<button class="btn sm danger" type="button" data-uc="cambiar" data-cab="${c.id}" data-sec="${s.id}">Cambiar de verdad…</button>`:''}</div>
       ${ucOrdEns(c.id,s.id)?`<div class="ucres">Ensayo: ${ucEstadoTxt(ucOrdEns(c.id,s.id))}</div>`:''}</div>`;}).join('')+ucCambiosHtml(c);
   return `<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3>Probar el uCrop</h3><div class="sub">Comprueba que la app abre la pantalla correcta de cada sector. No cambia nada: solo mira y dice qué valor ve. El PC lo hace en el próximo minuto.</div></div><button class="btn" type="button" data-uc="recargar">Actualizar</button></div>${filas||'<div class="note">Este cabezal no tiene sectores.</div>'}<div class="note"><b>Ensayar</b> escribe el valor en la pantalla del uCrop, comprueba que la acepta y que se activa «Guardar», y deja el valor como estaba. No pulsa Guardar: no cambia nada del riego. El valor tiene que estar dentro de los límites de seguridad (entre paréntesis).${U.cambio?' <b>Cambiar de verdad</b> pide confirmación y entonces el PC sí pulsa «Guardar» en el uCrop, aunque el cabezal esté regando.':''}</div></section>`;}
+
+/* ---------- Sensores de humedad conectados (Ecowitt WH51 + pasarela) → servidor sensores-worker.js → «Riego en suelo» ---------- */
+st.sensEst=null;st.sensBusy=false;st.sensNube=null;
+const sensCfg=()=>(st.cfg&&st.cfg.sens)||{};
+const sensListo=()=>!!(sensCfg().url&&sensCfg().codigo&&Store.mode==='fb'&&window.NUBE&&NUBE.auth&&NUBE.auth.currentUser);
+const SENS_ERR={sesion:'Vuelve a entrar en la app',sin_acceso:'Tu usuario no está dado de alta',origen:'El servidor no acepta esta dirección de la app',sin_kv:'Falta enlazar el espacio KV «SENS» en el servidor',codigo:'Falta el código de la finca',claves:'Revisa las claves: Application Key, API Key y la MAC de la pasarela (AA:BB:CC:DD:EE:FF)',red:'Sin conexión con el servidor de sensores'};
+async function sensApi(ruta,body){const u=sensCfg().url,cu=window.NUBE&&NUBE.auth&&NUBE.auth.currentUser;if(!u||!cu)throw{code:'cfg'};const tk=await cu.getIdToken();
+  let r;try{r=await fetch(u.replace(/\/+$/,'')+'/'+ruta,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({codigo:sensCfg().codigo,...(body||{})})})}catch(e){throw{code:'red'}}
+  let j={};try{j=await r.json()}catch(e){}if(!r.ok||!j.ok)throw{code:j.error||('http_'+r.status)};return j}
+const sensErr=e=>SENS_ERR[e&&e.code]||('Error: '+((e&&e.code)||e));
+// Lecturas → SU_LIVE (lo que pinta «Sensores conectados» en Riego en suelo)
+let sensUlt=0,sensTimer=null;
+async function sensLee(forzar){if(!sensListo()||(!forzar&&Date.now()-sensUlt<110000))return;sensUlt=Date.now();
+  try{const j=await sensApi('lecturas');const N=sensCfg().canales||{};st.sensEst={ok:true,t:j.t,via:j.via,modelo:j.modelo,nube:j.nube,n:Object.keys(j.canales||{}).length,canales:Object.keys(j.canales||{})};
+    window.SU_LIVE=Object.entries(j.canales||{}).sort((a,b)=>a[0]-b[0]).map(([k,v])=>({id:'c'+k,k,n:N[k]||('Sensor '+k),bat:v.bat!=null?(v.bat<1.2?'baja ('+fmt(v.bat,1)+' V)':'bien'):null,lect:(()=>{const L=(v.serie||[]).map(p=>({t:p[0],h:p[1]}));if(v.t&&(!L.length||v.t>L[L.length-1].t))L.push({t:v.t,h:v.h});return L})()}));
+    suVivoPinta()}catch(e){st.sensEst={err:sensErr(e)}}
+  if(st.tab==='ajustes')renderMain()}
+function sensVigila(){if(sensTimer)return;sensTimer=setInterval(()=>{if(document.hidden||st.tab!=='suelo'){clearInterval(sensTimer);sensTimer=null;return}sensLee()},120000)}
+function sensAjHTML(){if(!esGestor())return '';const S=sensCfg(),E=st.sensEst,host=(S.url||'').replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+  const can=[...new Set(['1','2',...((E&&E.canales)||[]),...Object.keys(S.canales||{})])].sort((a,b)=>a-b).slice(0,8);
+  return `<section class="card"><div><h3>Sensores de humedad (Ecowitt)</h3><div class="sub">La humedad del suelo llega sola a «Riego en suelo», con su gráfica y el aviso de regar</div></div>
+    <div class="field"><label for="sens_url">Servidor de sensores</label><div class="inp"><input class="wide" id="sens_url" data-k="cfg.sens.url" data-text="1" style="width:100%;text-transform:none" placeholder="https://fd-sensores.….workers.dev" value="${esc(S.url||'')}" autocomplete="off" spellcheck="false"></div></div>
+    ${S.codigo?`<div class="field"><label>Código de la finca</label><div class="row" style="gap:8px;align-items:center"><b style="font-size:1.1em;letter-spacing:.04em">${esc(S.codigo)}</b><button class="btn sm" data-act="sens-copia">Copiar</button></div></div>`
+      :`<div class="row"><button class="btn sm pri" data-act="sens-cod">Crear el código de la finca</button></div>`}
+    ${S.codigo&&host?`<div class="note"><b>En la app de Ecowitt</b> (WS View Plus o Ecowitt): tu pasarela → Others → DIY Upload Servers → <b>Customized</b>, y pon:<br>
+      Protocolo: <b>Ecowitt</b> · Servidor: <b>${esc(host)}</b> · Ruta: <b>/e/${esc(S.codigo)}</b> · Puerto: <b>80</b> · Intervalo: <b>300</b> segundos.<br>
+      Para comprobar desde el navegador si llega algo: <span style="user-select:all">http://${esc(host)}/e/${esc(S.codigo)}/estado</span></div>`:''}
+    ${S.codigo&&S.url?`<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" data-act="sens-prueba" ${st.sensBusy?'disabled':''}>${st.sensBusy?'Comprobando…':'Comprobar si llegan lecturas'}</button></div>
+      ${E?E.err?`<div class="note" style="color:#b91c1c">${esc(E.err)}</div>`:E.t?`<div class="note">✅ Llegan lecturas: la última ${suHace(E.t)}, de ${E.n} sensor${E.n===1?'':'es'}${E.via==='nube'?' (por la nube de Ecowitt)':''}.</div>`:`<div class="note">Todavía no ha llegado ninguna lectura. Revisa los datos de la pasarela y espera 5 minutos.</div>`:''}`:''}
+    ${S.codigo?`<div style="margin-top:10px"><b>Nombre de cada sensor</b><div class="note">El canal es el número que eliges en el sensor (CH1, CH2…) al emparejarlo con la pasarela.</div>
+      ${can.map(k=>`<div class="field"><label for="sens_c${k}">Canal ${k}</label><div class="inp"><input class="wide" id="sens_c${k}" data-k="cfg.sens.canal.${k}" data-text="1" style="width:100%;text-transform:none" placeholder="Sector ${k} · Nave ${k}" value="${esc((S.canales||{})[k]||'')}"></div></div>`).join('')}</div>
+      <details style="margin-top:10px" ${st.sensNube?'open':''}><summary>Plan B: leerlos de la nube de Ecowitt</summary><div class="note">Si la pasarela no consigue mandar al servidor, el servidor puede leer cada 5 minutos tu cuenta de ecowitt.net (Mi perfil → API: crea una Application Key y una API Key). Las claves se guardan solo en el servidor.</div>
+        <div class="field"><label for="sens_app">Application Key</label><div class="inp"><input class="wide" id="sens_app" style="width:100%;text-transform:none" autocomplete="off" spellcheck="false"></div></div>
+        <div class="field"><label for="sens_key">API Key</label><div class="inp"><input class="wide" id="sens_key" style="width:100%;text-transform:none" autocomplete="off" spellcheck="false"></div></div>
+        <div class="field"><label for="sens_mac">MAC de la pasarela</label><div class="inp"><input class="wide" id="sens_mac" style="width:100%;text-transform:uppercase" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off" spellcheck="false"></div></div>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="sens-nube">Conectar con la nube</button>${E&&E.nube?`<button class="btn sm" data-act="sens-nube-quita">Quitar la nube</button>`:''}</div>
+        ${st.sensNube?`<div class="note">${esc(st.sensNube)}</div>`:''}</details>`:''}
+    <div class="note">Después pulsa «Guardar receta y ajustes». Vale para todo el equipo.</div></section>`}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-act^="sens-"]');if(!t)return;const a=t.dataset.act;
+  if(a==='sens-cod'){const ab='abcdefghijkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(14));st.cfg.sens={...sensCfg(),codigo:[...r].map(x=>ab[x%ab.length]).join('')};
+    if(typeof markCfgDirty==='function')markCfgDirty();else st.dirtyCfg=true;renderMain();if(typeof renderSave==='function')renderSave();toast('Código creado: pulsa «Guardar receta y ajustes»')}
+  else if(a==='sens-copia'){try{await navigator.clipboard.writeText(sensCfg().codigo);toast('Código copiado')}catch(_){toast(sensCfg().codigo)}}
+  else if(a==='sens-prueba'){st.sensBusy=true;renderMain();await sensLee(true);st.sensBusy=false;renderMain()}
+  else if(a==='sens-nube'||a==='sens-nube-quita'){const v=id=>(document.getElementById(id)||{}).value||'';
+    try{await sensApi('nube',a==='sens-nube'?{app:v('sens_app'),key:v('sens_key'),mac:v('sens_mac')}:{quitar:true});st.sensNube=a==='sens-nube'?'✅ Conectado: el servidor leerá la nube de Ecowitt cada 5 minutos.':'Nube quitada.';await sensLee(true)}catch(err){st.sensNube=sensErr(err)}renderMain()}});
 function vUcropCfg(){if(!esGestor())return '';const cab=st.cab,c=cabById(cab);if(!c)return '';const U=ucCfg(cab)||{on:false,sec:{},lim:UC_LIM};
   let h=`<section class="card"><div><h3>Control del uCrop · ${esc(c.nombre)}</h3><div class="sub">Empareja cada sector con su programa y su drenaje del uCrop y pon los límites de seguridad. Las pruebas y ensayos no cambian nada; los cambios reales hay que encenderlos aquí.</div></div>`;
   h+=`<label class="sw"><input type="checkbox" data-ucc="on" data-cab="${cab}" ${U.on?'checked':''}> Usar el control del uCrop en ${esc(c.nombre)}</label>`;
@@ -2363,7 +2408,7 @@ function agHabla(t,escuchar){t=String(t||'').trim();if(!t)return;agCalla();const
   agHablaMovil(d,tok,fin)}
 const AG_MIC='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>';
 const AG_EJ='<div class="agej"><b>Prueba a decir:</b><span>«¿Cuánto queda en el potásico de Franco?»</span><span>«Apunta 125 en el potásico de Gasolinera»</span><span>«Las hojas de abajo se ponen amarillas, ¿qué puede ser?»</span><span>«¿Qué tengo para mirar?»</span><span>«Recuérdame mañana a las 8 pedir nitrato»</span><span>«Quiero hablar con un técnico»</span></div>';
-function agEsqueleto(){const sr=!!agSR();return `<div class="agph"><div class="agt"><b>Hablar con nuestro experto</b><small>AGRO · experto virtual (IA) de Agro FLY</small></div><button class="agx" type="button" data-ag="cerrar" aria-label="Cerrar">✕</button></div>
+function agEsqueleto(){const sr=!!agSR();return `<div class="agph"><div class="agt"><b>Hablar con nuestro experto</b><small>AGRO · experto virtual (IA) de FIELD &amp; DATA</small></div><button class="agx" type="button" data-ag="cerrar" aria-label="Cerrar">✕</button></div>
     <div class="avst"><div class="avbox">${avSVG(false)}</div><div class="avcap" id="avcap" aria-live="polite"></div></div>
     <div class="agcv" id="agcv"></div>
     <div class="agtec" id="agtec" hidden></div>
@@ -2444,7 +2489,7 @@ function agContexto(){const L=[],f=fincaAct(),n1=(v,d)=>v==null?'—':fmt(v,d??1
   try{const P=[];const ps=Object.keys(st.cfg.productos);for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const r=mezDe(mezTipo(ps[i]),mezTipo(ps[j]));if(r==='I'||r==='R')P.push(`${pn(ps[i])} + ${pn(ps[j])}: ${r==='I'?'incompatibles':'se reduce la solubilidad'}`)}if(P.length)L.push('MEZCLAS QUE NO VAN BIEN (lo demás es compatible): '+P.join('; '))}catch(e){}
   L.push('PANTALLAS: '+TABS.filter(([k])=>VIEWS[k]&&tabPermitida(k)&&!['mas'].includes(k)).map(([k,t])=>`${k} = ${t}`).join('; '));
   return L.join('\n')}
-function agPrompt(t){let ctx='';try{ctx=agContexto()}catch(e){console.error('AGRO contexto',e);ctx='(no se han podido leer los datos de la app)'}return `Eres AGRO, el experto de Agro FLY: un técnico agrícola con experiencia que habla con la gente de la finca desde la app de fertirrigación (tomate en invernadero en Murcia). Te hablan por voz en el campo, a veces con las manos ocupadas.
+function agPrompt(t){let ctx='';try{ctx=agContexto()}catch(e){console.error('AGRO contexto',e);ctx='(no se han podido leer los datos de la app)'}return `Eres AGRO, el experto de FIELD & DATA: un técnico agrícola con experiencia que habla con la gente de la finca desde la app de fertirrigación (tomate en invernadero en Murcia). Te hablan por voz en el campo, a veces con las manos ocupadas.
 Contesta en español de España, MUY breve (una o dos frases, se va a leer en voz alta), sin listas, sin emojis, con números redondeados y sus unidades. Si la respuesta necesita más detalle (pasos, varias opciones), di lo esencial en "decir" y pon el resto en "ver" (se muestra en pantalla, no se lee).
 Respondes sobre el campo: riego y fertirrigación, CE y pH, drenaje, nutrición, plagas y enfermedades, clima, labores, maquinaria y normativa agraria de España y de la Región de Murcia, y sobre los datos de esta app. De cualquier otro tema di en una frase amable que solo ayudas con el campo.
 Eres una IA y, si te lo preguntan, lo dices. Lo que digas es orientativo: no inventes datos y, si falta información, di qué mirar o medir. Para fitosanitarios nunca des una dosis como definitiva: solo productos autorizados para ese cultivo, etiqueta y técnico asesor.
@@ -3466,6 +3511,7 @@ function vAjustes0(){if(!esGestor())return `<section class="card"><div><h3>Aviso
   if(window.NUBE&&NUBE.user)h+=NUBE.cardHTML()+vAccesos();
   h+=(esAdminU()?logoHTML():'')+carpetasHTML()+(esAdminU()?copiaHTML():'')+fdHTML()+versionHTML();
   h+=vlvCfgHTML();
+  h+=sensAjHTML();
   h+=vUcropCfg();
   h+=`<section class="card"><div><h3>Datos</h3><div class="sub">Copia de seguridad, recetas y ajustes</div></div>
     <div class="row"><button class="btn pri" data-act="backup">Descargar copia de seguridad</button><label class="btn" for="restore">Restaurar copia</label><input type="file" id="restore" accept="application/json,.json" hidden></div>
@@ -6902,12 +6948,40 @@ function suCalc(S){const T=SU_SUELOS[S.suelo]||SU_SUELOS.franco,{f}=suFase(S),ma
   if(S.pro!=null&&isFinite(S.pro)){if(S.pro>=cc-0.5)r.pro='El sensor de abajo (40 cm) está a capacidad de campo: el agua pasa de las raíces y se lava el abono. Haz riegos más cortos.';
     else if((cc-S.pro)/au>=mad+0.15&&v>um)r.pro='Abajo está bastante más seco que arriba: los riegos son cortos y no mojan la raíz profunda. Alarga algún riego.'}
   return r}
-function vSuelo(){const S=st.su,T=SU_SUELOS[S.suelo]||SU_SUELOS.franco,{k:fk,f,C}=suFase(S),R=suCalc(S),pct=S.tipo==='pct',u=pct?'%':'kPa';
+/* ---------- Sensores conectados (Ecowitt WH51 con pasarela, u otros): la humedad llega sola ----------
+   window.SU_LIVE = [{id, n:'Sector 2 · Nave 2', lect:[{t:ms, h:%}], bat}] lo rellena la nube (o la demo). La pantalla se repinta sola al llegar lecturas. */
+function suLive(){return Array.isArray(window.SU_LIVE)?window.SU_LIVE.filter(x=>x&&x.lect&&x.lect.length):[]}
+const suHace=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'ahora mismo':m<60?'hace '+m+' min':'hace '+Math.round(m/60)+' h'};
+function suSpark(L,um,cc){const W=320,H=78,t1=Date.now(),t0=t1-24*3600e3,P=L.filter(x=>x.t>=t0);if(P.length<2)return '';
+  const hmax=Math.max(cc+1,...P.map(x=>x.h))+1,hmin=Math.max(0,Math.min(um-3,...P.map(x=>x.h))-1.5),X=t=>((t-t0)/(t1-t0)*W).toFixed(1),Y=h=>(H-6-(h-hmin)/(hmax-hmin)*(H-12)).toFixed(1);
+  const d=P.map((x,i)=>(i?'L':'M')+X(x.t)+' '+Y(x.h)).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Humedad de las últimas 24 horas" style="display:block;margin-top:6px">
+    <rect x="0" y="${Y(cc)}" width="${W}" height="${Math.max(0,Y(um)-Y(cc))}" fill="rgba(46,125,50,.10)"/>
+    <line x1="0" x2="${W}" y1="${Y(um)}" y2="${Y(um)}" stroke="#d97706" stroke-dasharray="5 4" stroke-width="1.5"/>
+    <text x="${W-4}" y="${Number(Y(um))+12}" font-size="10" fill="#b45309" text-anchor="end">punto de riego ${fmt(um,0)} %</text>
+    <path d="${d}" fill="none" stroke="#2e7d32" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="${X(P[P.length-1].t)}" cy="${Y(P[P.length-1].h)}" r="4.5" fill="#2e7d32"/>
+    <text x="${W-2}" y="${H-1}" font-size="9.5" fill="#6b7280" text-anchor="end">ahora</text><text x="2" y="${H-1}" font-size="9.5" fill="#6b7280">hace 24 h</text></svg>`}
+function suVivoHTML(){const L=suLive();if(!L.length)return '';const S=st.su,col={urg:'bad',si:'bad',pronto:'warn',no:'ok'},T=SU_SUELOS[S.suelo]||SU_SUELOS.franco;
+  if(S.tipo!=='pct')return `<section class="card"><div><h3>Sensores conectados</h3></div><div class="note">Tus sensores conectados miden humedad en %. Cambia «Qué mide el sensor» a Humedad (%) para ver sus lecturas aquí.</div></section>`;
+  const cc=S.cc||T.cc;
+  return `<section class="card suvivo"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3>Sensores conectados</h3><div class="sub">La humedad llega sola desde la finca, sin apuntar nada</div></div><span class="pill ok" style="white-space:nowrap">● En directo</span></div>
+  ${L.map(x=>{const u=x.lect[x.lect.length-1],R=suCalc({...S,sup:u.h,pro:null});
+    return `<div class="suv1" style="margin-top:12px;padding:12px 14px;border-radius:12px;border:2px solid ${R&&(R.nivel==='si'||R.nivel==='urg')?'#dc2626':'var(--line,#ddd)'}">
+      <div class="row" style="justify-content:space-between;align-items:baseline;gap:8px"><b>${esc((x.k&&(sensCfg().canales||{})[x.k])||x.n)}</b><span class="sub">${suHace(u.t)}${x.bat!=null?' · batería '+esc(String(x.bat)):''}</span></div>
+      <div class="row" style="align-items:center;gap:12px;margin-top:4px"><span style="font-size:2.3em;font-weight:800;line-height:1;letter-spacing:-.01em">${fmt(u.h,1)} %</span>${R?`<span class="pill ${col[R.nivel]}">${esc(R.t)}</span>`:''}</div>
+      ${R&&R.cuanto?`<p style="margin:6px 0 0">${R.cuanto}</p>`:''}
+      ${R?suSpark(x.lect,R.um,cc):''}
+      <div class="row" style="margin-top:6px"><button class="btn sm" data-suact="vivo" data-v="${u.h}">Usar esta lectura abajo</button></div></div>`}).join('')}
+  ${window.APP_DEMO&&window.top===window.self&&'Notification' in window&&Notification.permission==='default'?`<div class="row" style="margin-top:10px"><button class="btn sm pri" data-suact="vivo-noti">Avisarme también en el móvil</button></div>`:''}
+  </section>`}
+function suVivoPinta(){if(st.tab!=='suelo')return;const el=document.getElementById('suvivo');if(el)el.innerHTML=suVivoHTML()}
+function vSuelo(){if(sensListo()){setTimeout(()=>{sensLee();sensVigila()},0)}const S=st.su,T=SU_SUELOS[S.suelo]||SU_SUELOS.franco,{k:fk,f,C}=suFase(S),R=suCalc(S),pct=S.tipo==='pct',u=pct?'%':'kPa';
   const opt=(o,sel)=>Object.entries(o).map(([k,x])=>`<option value="${k}"${k===sel?' selected':''}>${esc(Array.isArray(x)?x[0]:x.n)}</option>`).join('');
   const fld=(id,lab,val,un,ph,k)=>`<div class="field"><label for="${id}">${lab}</label><div class="inp"><input id="${id}" data-su="${k}" inputmode="decimal" value="${val==null?'':esc(String(val).replace('.',','))}" placeholder="${ph}"><span class="u">${un}</span></div></div>`;
   const sel=(id,lab,k,html)=>`<div class="field"><label for="${id}">${lab}</label><div class="inp"><select id="${id}" data-su="${k}" style="width:100%">${html}</select></div></div>`;
   const col={urg:'bad',si:'bad',pronto:'warn',no:'ok'};
-  let h=`<section class="card"><div><h3>Riego en suelo con sensor</h3><div class="sub">Mete lo que marca el sensor de humedad y te dice si regar y cuánto. Humedad en %: sensores capacitivos o TDR. Tensión en kPa: tensiómetro o Watermark.</div></div>
+  let h=`<div id="suvivo">${suVivoHTML()}</div>`+`<section class="card"><div><h3>Riego en suelo con sensor</h3><div class="sub">Mete lo que marca el sensor de humedad y te dice si regar y cuánto. Humedad en %: sensores capacitivos o TDR. Tensión en kPa: tensiómetro o Watermark.</div></div>
   <div class="frm">${sel('su_tipo','Qué mide el sensor','tipo',`<option value="pct"${pct?' selected':''}>Humedad (%)</option><option value="kpa"${pct?'':' selected'}>Tensión (kPa o cbar)</option>`)}
   ${sel('su_suelo','Tipo de suelo','suelo',opt(SU_SUELOS,S.suelo))}${sel('su_cult','Cultivo','cultivo',opt(SU_FASES,S.cultivo))}${Object.keys(C.fases).length>1?sel('su_fase','Fase','fase',opt(C.fases,fk)):''}</div>
   <div class="frm">${fld('su_sup','Sensor de arriba (15–20 cm)',S.sup,u,pct?'p. ej. 24':'p. ej. 22','sup')}${fld('su_pro','Sensor de abajo (40 cm), si hay',S.pro,u,'opcional','pro')}</div>`;
@@ -6938,7 +7012,9 @@ document.addEventListener('change',e=>{const t=e.target;if(st.tab!=='suelo'||!t.
 document.addEventListener('click',e=>{if(st.tab!=='suelo'||!e.target.closest)return;const b=e.target.closest('[data-suact]');if(!b)return;const S=st.su,a=b.dataset.suact;
   if(a==='cc'&&S.sup!=null){S.cc=S.sup;suGuarda();renderMain();toast('Capacidad de campo: '+fmt(S.cc,1)+' %')}
   else if(a==='apunta'){const R=suCalc(S);if(!R)return;S.hist=[...(S.hist||[]),{t:Date.now(),sup:S.sup,pro:S.pro,u:S.tipo==='pct'?'%':'kPa',r:R.t}].slice(-60);suGuarda();renderMain();toast('Lectura apuntada')}
-  else if(a==='borra'){S.hist=[];suGuarda();renderMain()}});
+  else if(a==='borra'){S.hist=[];suGuarda();renderMain()}
+  else if(a==='vivo-noti'){try{Notification.requestPermission().then(()=>suVivoPinta())}catch(_){}}
+  else if(a==='vivo'){S.sup=+b.dataset.v;suGuarda();renderMain();toast('Lectura del sensor puesta: '+fmt(S.sup,1)+' %')}});
 /* ---------- Inspección con dron: muchas fotos de una zona, cada una troceada para ver el detalle, la IA analiza foto a foto y hace el informe de la zona ---------- */
 const DR_MAX=30,DR_LADO=1568,DR_TROZO=2600;
 const DR_CUB=[['aire','Aire libre (se ve el cultivo)'],['inv','Invernadero (se ve el plástico)']];
@@ -8311,7 +8387,7 @@ function applyCfg(p,v){const b=bid(p[2]);switch(p[1]){
   case 'kg':b.kgPrincipal=v;break;case 'dosis':b.productos[+p[3]].dosis=v??0;break;case 'lpcm':if(v)b.lpcm=v;break;
   case 'cap':if(v)b.capacidad=v;break;case 'vent':b.venturis=v?Math.max(1,Math.round(v)):1;break;case 'rep':b.reparto=!!v;break;
   case 'bd':{const B={...(st.cfg.boletin||{})};if(p[2]==='on')B.on=!!v;else if(['cada','desde','hasta'].includes(p[2])&&Number.isInteger(v)&&v>=0&&v<=60)B[p[2]]=v;st.cfg.boletin=B;break}case 'rd':{const R={...(st.cfg.resumen||{})};if(p[2]==='on')R.on=!!v;else if(p[2]==='hora'&&Number.isInteger(v)&&v>=0&&v<=20)R.hora=v;st.cfg.resumen=R;break}case 'al':if(v!=null)st.cfg.alertas[p[2]]=p[2]==='ceMax'&&v>=50?v/1000:v;break;case 'ub':st.cfg.ubic={...(st.cfg.ubic||{}),[p[2]]:v};st.wx=null;break;case 'min':if(v==null)delete st.cfg.stockMin[p[2]];else st.cfg.stockMin[p[2]]=v;break;case 'saco':if(!(v>0))delete st.cfg.saco[p[2]];else st.cfg.saco[p[2]]=v;break;
-  case 'bname':b.nombre=v||b.nombre;break;case 'ia':{const u=(v||'').trim();if(!u)delete st.cfg.iaUrl;else if(/^https:\/\/\S+$/.test(u))st.cfg.iaUrl=u;break}case 'avisos':{const u=(v||'').trim().replace(/\/+$/,'');if(!u)delete st.cfg.avisosUrl;else if(/^https:\/\/\S+$/.test(u))st.cfg.avisosUrl=u;break}case 'sat':{const u=(v||'').trim().replace(/\/+$/,'');if(!u)delete st.cfg.satUrl;else if(/^https:\/\/\S+$/.test(u))st.cfg.satUrl=u;break}case 'medida':if(v==='gaste'||v==='nivel'||v==='cm'){st.cfg.medida=v;st.cfg.medidaV=2}break;case 'modo':if(MODOS[v])b.modo=v;break;case 'cons':if(v>0)b.consumoDia=v;else delete b.consumoDia;break;case 'riego':if(/^\d{1,2}:\d{2}$/.test(v||''))st.cfg.riego={...(st.cfg.riego||{}),[p[2]]:v};break;case 'caudal':{const bj=bandeja(p[2]);if(bj&&v)bj.caudal=v;break}}}
+  case 'bname':b.nombre=v||b.nombre;break;case 'ia':{const u=(v||'').trim();if(!u)delete st.cfg.iaUrl;else if(/^https:\/\/\S+$/.test(u))st.cfg.iaUrl=u;break}case 'avisos':{const u=(v||'').trim().replace(/\/+$/,'');if(!u)delete st.cfg.avisosUrl;else if(/^https:\/\/\S+$/.test(u))st.cfg.avisosUrl=u;break}case 'sat':{const u=(v||'').trim().replace(/\/+$/,'');if(!u)delete st.cfg.satUrl;else if(/^https:\/\/\S+$/.test(u))st.cfg.satUrl=u;break}case 'sens':{const S={...(st.cfg.sens||{})};if(p[2]==='url'){const u=(v||'').trim().replace(/\/+$/,'');if(!u)delete S.url;else if(/^https:\/\/\S+$/.test(u))S.url=u}else if(p[2]==='canal'&&/^[1-8]$/.test(p[3]||'')){S.canales={...(S.canales||{})};const t=String(v||'').trim().slice(0,40);if(t)S.canales[p[3]]=t;else delete S.canales[p[3]]}st.cfg.sens=S;break}case 'medida':if(v==='gaste'||v==='nivel'||v==='cm'){st.cfg.medida=v;st.cfg.medidaV=2}break;case 'modo':if(MODOS[v])b.modo=v;break;case 'cons':if(v>0)b.consumoDia=v;else delete b.consumoDia;break;case 'riego':if(/^\d{1,2}:\d{2}$/.test(v||''))st.cfg.riego={...(st.cfg.riego||{}),[p[2]]:v};break;case 'caudal':{const bj=bandeja(p[2]);if(bj&&v)bj.caudal=v;break}}}
 function onInput(e){const t=e.target,k=t.dataset.k;if(!k)return;const p=k.split('.');let v=t.type==='checkbox'?t.checked:(t.dataset.text?t.value.trim():num(t.value));
   if(p[0]==='reg'){if(p[1]==='ceD'&&v!=null&&v>=50)v=v/1000;   // 4400 µS → 4,4 mS (4,4 también vale)
     if(!st.reg[p[1]])st.reg[p[1]]={};st.reg[p[1]][p[2]]=v;marcaReg(p[1]+'.'+p[2]);if(p[1]==='m3g')m3GrSuma(p[2].slice(0,p[2].lastIndexOf('_')));if(p[1]==='mue'){const s=((cabById(st.cab)||{}).sectores||[]).find(x=>x.bandejas.some(bj=>bj.id===p[2])),o=s&&$('#mu_'+s.id);if(o)o.outerHTML=muHTML(s)}for(const o of document.querySelectorAll('#main [data-k]'))if(o!==t&&o.dataset.k===k&&o.type!=='checkbox')o.value=t.value;if(p[1]==='niv')autoCm(p[2]);if(['vac','hA','hD','hT'].includes(p[1])){cmbRecalc(p[2]);if(p[1]==='hT'){softUpdate();renderSave();renderMain();return}}}else if(p[0]==='fill'){st.fill[p[1]]=v}else if(p[0]==='cfg'){applyCfg(p,v);st.dirtyCfg=true}
@@ -10763,7 +10839,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v283';
+window.APP_V='abonado-v284';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
