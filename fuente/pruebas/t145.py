@@ -1,11 +1,11 @@
-"""Aviso de propiedad (v206): todo lo que se imprime lleva al pie «Agro Fly Technology es una plataforma de propiedad exclusiva de
+"""Aviso de propiedad (v206): todo lo que se imprime lleva al pie «FIELD & DATA es una plataforma de propiedad exclusiva de
 J. J. Serrano…», en cada página en Chrome y Edge y al final en Safari; los partes no lo llevan. Los PDF de informe, cuaderno y
 receta también (t76 lo mira en la hoja de receta)."""
 import asyncio, sys, shutil, subprocess
 from playwright.async_api import async_playwright
 MOCK = open('mock-firebase.js').read()
 src = open('pruebas/t141.py').read(); exec(src[src.index('async def abrir'):src.index('async def main')])
-AV = 'Agro Fly Technology es una plataforma de propiedad exclusiva de J. J. Serrano. Su uso te autoriza a usarla, no a manipularla.'
+AV = 'FIELD & DATA es una plataforma de propiedad exclusiva de J. J. Serrano. Su uso te autoriza a usarla, no a manipularla.'
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()

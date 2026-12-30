@@ -23,7 +23,7 @@ async def main():
             await pg.screenshot(path=f'pruebas/salida/t127-cab-{vw}.png', clip={'x': 0, 'y': 0, 'width': vw, 'height': 140})
             await pg.click('#imprimir'); await pg.wait_for_function("window._pr.length", timeout=10000)
             t, h = (await pg.evaluate("window._pr"))[0]; print(t, '|', h)
-            assert t.startswith('M³ del mes - Pinta Santos') and 'AGRO FLY TECHNOLOGY' in h.upper() and 'IMPRESO EL' in h.upper()
+            assert t.startswith('M³ del mes - Pinta Santos') and 'FIELD & DATA' in h.upper() and 'IMPRESO EL' in h.upper()
             await pg.wait_for_timeout(4200); assert 'M³' not in await pg.title(), 'vuelve el título'
             # cómo queda en papel: sin cabecera de la app, menú, botones ni AGRO; con la cabecera de impresión
             await pg.evaluate("st.dirtyCfg=true;renderSave()"); await pg.emulate_media(media='print')

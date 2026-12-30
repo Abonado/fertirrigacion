@@ -2363,7 +2363,7 @@ function avSVG(fab){
     </g>`;
   const cuerpo=`<path d="M14 212C16 180 52 168 100 168C148 168 184 180 186 212z" fill="#1b2a4d"/><path d="M80 168L100 190L120 168z" fill="#101a33"/><path d="M70 170Q78 164 88 166L100 192L74 182z" fill="#2c3d69"/><path d="M130 170Q122 164 112 166L100 192L126 182z" fill="#2c3d69"/><path d="M100 192V212" stroke="#0d1426" stroke-width="2.4"/>`;
   if(fab)return `<svg class="av av-fab" viewBox="20 24 160 160" aria-hidden="true" focusable="false"><g class="av-cuerpo">${cuerpo}</g>${cab}</svg>`;
-  return `<svg class="av" viewBox="0 0 200 200" role="img" aria-label="AGRO, el experto de Agro FLY" data-e="idle">
+  return `<svg class="av" viewBox="0 0 200 200" role="img" aria-label="AGRO, el experto de FIELD &amp; DATA" data-e="idle">
     <defs><radialGradient id="avbg" cx=".5" cy=".3" r=".85"><stop offset="0" stop-color="#eef9f1"/><stop offset="1" stop-color="#b9dfc6"/></radialGradient><clipPath id="avclip"><circle cx="100" cy="100" r="98"/></clipPath></defs>
     <g clip-path="url(#avclip)"><circle cx="100" cy="100" r="98" fill="url(#avbg)"/>
       <circle class="av-onda" cx="100" cy="108" r="58"/><circle class="av-onda o2" cx="100" cy="108" r="58"/>
@@ -5826,7 +5826,7 @@ function cjPlan(){const M=window.MONTAJE,S=cjSel(),mat=new Map(),her=new Map();
   return {mat:[...mat.values()],her:[...her.values()]}}
 const cjDonde=m=>m.pro?'pro':m.b?'online':'otro';
 const CJ_DONDE={online:'Tienda online (Amazon o AliExpress)',pro:'Distribuidor o presupuesto',otro:'Ferretería o lo que tengas a mano'};
-function cjTexto(P){const L=['Lista de la compra · Agro FLY Taller',''];for(const g of ['online','pro','otro']){const l=P.mat.filter(m=>m.falta>0&&cjDonde(m)===g);if(!l.length)continue;L.push(CJ_DONDE[g]+':',...l.map(m=>`- ${m.falta}× ${m.n}${m.p?' ('+m.p+')':''}`),'')}
+function cjTexto(P){const L=['Lista de la compra · FIELD & DATA Taller',''];for(const g of ['online','pro','otro']){const l=P.mat.filter(m=>m.falta>0&&cjDonde(m)===g);if(!l.length)continue;L.push(CJ_DONDE[g]+':',...l.map(m=>`- ${m.falta}× ${m.n}${m.p?' ('+m.p+')':''}`),'')}
   const h=P.her.filter(x=>!x.tengo);if(h.length)L.push('Herramientas:',...h.map(x=>'- '+x.n));return L.join('\n')}
 function vCajon(){cjCargar();
   if(!window.CATALOGO){catCargar();return `<section class="card"><div class="note">Abriendo…</div></section>`}
@@ -8323,7 +8323,7 @@ function softUpdate(){const tmp=document.createElement('div');tmp.innerHTML=vist
 /* ---------- Imprimir: las pantallas que son documentos (informe, cuaderno, M³ del mes, historial, receta…) se imprimen limpias,
    sin menús ni botones, con una cabecera de la finca, el apartado y la fecha. En el ordenador también sirve para guardar en PDF. */
 const TABS_DOC=new Set(['planriego','ajriego','calcriego','informe','cuaderno','m3mes','historial','receta','global','parte','partes','coparte','solucion','almacen','material','climanv','cultivo','graficas','cmbid','cuentas','corend','casist','drenaje','plagas','estres','tareas','ctareas','aforo','rellenar']);
-const AVISO_PROP='Agro Fly Technology es una plataforma de propiedad exclusiva de J. J. Serrano. Su uso te autoriza a usarla, no a manipularla.',TABS_PARTE=new Set(['parte','partes','coparte']);
+const AVISO_PROP='FIELD & DATA es una plataforma de propiedad exclusiva de J. J. Serrano. Su uso te autoriza a usarla, no a manipularla.',TABS_PARTE=new Set(['parte','partes','coparte']);
 /* Aviso de propiedad al pie de cada hoja impresa, menos los partes. Chrome y Edge lo ponen abajo en cada página; Safari, al final de lo impreso. */
 const pieMargen=()=>{const u=navigator.userAgent,m=/(?:Chrome|Edg)\/(\d+)/.exec(u);return !!m&&+m[1]>=131&&!/iPhone|iPad|CriOS|EdgiOS/.test(u)};
 function piePrepara(){const sin=TABS_PARTE.has(st.tab),mg=pieMargen();let el=document.getElementById('pieStyle');if(!el){el=document.createElement('style');el.id='pieStyle';document.head.appendChild(el)}
@@ -8344,7 +8344,7 @@ async function pdfAviso(doc,L){const f=await doc.embedFont(L.StandardFonts.Helve
   pg.drawText(AVISO_PROP,{x:(width-f.widthOfTextAtSize(AVISO_PROP,z))/2,y:9,size:z,font:f,color:L.rgb(.4,.4,.4)})}}
 function impCabecera(){const f=fincaAct(),tn=(TABS.find(t=>t[0]===st.tab)||[,''])[1],cab=CAMPO.has(st.tab)||['global','almacen','material','informe','cuaderno','m3mes','planriego'].includes(st.tab)?'':cabNombre(st.cab);
   const cuando=new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}),dia=st.fecha&&!['m3mes','informe','cuaderno','global','almacen','planriego'].includes(st.tab)?fLarga(st.fecha):'';
-  $('#printhead').innerHTML=`<div class="phm">Agro Fly Technology</div><div class="pht">${esc(tn)}</div><div class="phs">${esc([f&&f.nombre,cab,dia].filter(Boolean).join(' · '))}</div><div class="phd">Impreso el ${esc(cuando)}${st.autor?' · '+esc(st.autor):''}</div>`;
+  $('#printhead').innerHTML=`<div class="phm">FIELD &amp; DATA</div><div class="pht">${esc(tn)}</div><div class="phs">${esc([f&&f.nombre,cab,dia].filter(Boolean).join(' · '))}</div><div class="phd">Impreso el ${esc(cuando)}${st.autor?' · '+esc(st.autor):''}</div>`;
   return [tn,f&&f.nombre,cab].filter(Boolean).join(' - ')}
 function imprimirVista(){const t0=document.title;document.title=impCabecera();
   const fin=()=>{document.title=t0;window.removeEventListener('afterprint',fin)};window.addEventListener('afterprint',fin);
@@ -10858,7 +10858,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v285-paloma-riego';
+window.APP_V='abonado-v286-paloma-riego';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
