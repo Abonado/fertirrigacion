@@ -849,7 +849,7 @@ body.scrolled .top{box-shadow:0 8px 18px -12px rgba(15,30,40,.4)}
   .parteimp .sub,.parteimp .note{font-size:7.5pt!important;line-height:1.25}
   .parteimp .pcab .note,.parteimp .ptipo,.parteimp .field,.parteimp details,.parteimp .pcab .banner{display:none!important}
   .parteimp table{font-size:7.5pt!important}
-  .parteimp th,.parteimp td{padding:1px 4px!important;line-height:1.2}
+  .parteimp th,.parteimp td{padding:0 4px!important;line-height:1.14}
   .parteimp .summary{gap:4px!important;margin:0 0 4px!important}.parteimp .summary .stat{padding:3px 6px!important}
   .parteimp .summary .stat b{font-size:12pt!important}
   .parteimp .tbl{margin:1px 0 3px!important}
@@ -860,9 +860,14 @@ body.scrolled .top{box-shadow:0 8px 18px -12px rgba(15,30,40,.4)}
   html.pie-fin .printpie{display:block!important;margin:8mm 0 0;padding-top:2mm;border-top:1px solid #999;font:7.5pt/1.3 Arial,sans-serif;color:#555;text-align:center;text-transform:none;letter-spacing:0}
   .printhead .phm{font:700 9pt/1.2 var(--f-body);letter-spacing:.18em;color:#0e2851}.printhead .pht{font:700 17pt/1.15 var(--f-display);color:#000;margin:2px 0}
   .printhead .phs{font-size:10.5pt}.printhead .phd{font-size:8.5pt;color:#555;margin-top:2px}
-  #main.wrap{max-width:none!important;padding:0!important;margin:0!important}
+  #main.wrap{display:block!important;max-width:none!important;padding:0!important;margin:0!important}
   .card,.summary .stat{box-shadow:none!important;border:1px solid #bbb!important;background:#fff!important;break-inside:avoid;page-break-inside:avoid}
   .card{margin:0 0 8px!important}
+  /* Tarjetas más altas que la hoja: se parten por filas en vez de saltar enteras y dejar la primera hoja en blanco */
+  .card.impparte:not(.noprint){display:block!important;break-inside:auto!important;page-break-inside:auto!important}.card.impparte>*+*{margin-top:8px}.card.impparte thead{display:table-row-group}.impvacia,#demobar,#fdpc{display:none!important}
+  tr,li{break-inside:avoid;page-break-inside:avoid}h2,h3,h4{break-after:avoid;page-break-after:avoid}
+  /* Nombres que en pantalla son un botón (cabezal en Datos totales, día en Cm de bidones): en papel salen como texto */
+  #main td:first-child>button.lnk{display:inline!important;border:0!important;background:none!important;padding:0!important;color:#000!important;font:inherit!important;text-decoration:none!important}
   [style*="overflow-x:auto"],[style*="overflow:auto"],.tablewrap{overflow:visible!important}
   table{width:100%!important}th,td{position:static!important}
   .m3t{font-size:8.5pt}.m3t th,.m3t td{padding:2px 4px}
@@ -7408,7 +7413,8 @@ function vGraficas(){if(st.hist===null){loadHist();return '<div class="card"><di
 function niceTicks(lo,hi){if(lo===hi){lo-=1;hi+=1}const s0=(hi-lo)/4,mag=Math.pow(10,Math.floor(Math.log10(s0))),e=s0/mag;const st_=(e>=7.5?10:e>=3.5?5:e>=1.5?2:1)*mag;
   const a=Math.floor(lo/st_)*st_,b=Math.ceil(hi/st_)*st_,t=[];for(let v=a;v<=b+st_*1e-6;v+=st_)t.push(+v.toFixed(6));return t}
 function drawCharts(){for(const id in G){const el=document.getElementById(id);if(el)drawChart(el,G[id])}}
-function drawChart(el,sp){const W=Math.max(260,el.clientWidth),H=220,L=40,R=sp.bars?10:88,T=12,B=26,iw=W-L-R,ih=H-T-B,n=sp.fechas.length;
+let ANCHO_IMP=0;/* al imprimir, las gráficas se dibujan al ancho del A4 y no al del móvil */
+function drawChart(el,sp){const W=ANCHO_IMP||Math.max(260,el.clientWidth),H=220,L=40,R=sp.bars?10:88,T=12,B=26,iw=W-L-R,ih=H-T-B,n=sp.fechas.length;
   const vals=(sp.bars?sp.values:sp.series.flatMap(s=>s.values)).filter(v=>v!=null);if(!vals.length){el.innerHTML='<div class="note">Sin datos.</div>';return}
   const ext=[...vals,...(sp.ref!=null?[sp.ref]:[]),...(sp.band||[])];const ticks=niceTicks(sp.zero?0:Math.min(...ext),Math.max(...ext));const lo=ticks[0],hi=ticks[ticks.length-1];
   const y=v=>T+ih-(v-lo)/(hi-lo)*ih,step=sp.bars?iw/n:iw/Math.max(1,n-1),x=i=>sp.bars?L+step*(i+.5):L+step*i;
@@ -8271,17 +8277,29 @@ const pieMargen=()=>{const u=navigator.userAgent,m=/(?:Chrome|Edg)\/(\d+)/.exec(
 function piePrepara(){const sin=TABS_PARTE.has(st.tab),mg=pieMargen();let el=document.getElementById('pieStyle');if(!el){el=document.createElement('style');el.id='pieStyle';document.head.appendChild(el)}
   el.textContent=(st.tab==='almacen'||(st.tab==='planriego'&&prHz())?'@page{size:A4 landscape}':'')+(!sin&&mg?'@page{@bottom-center{content:"'+AVISO_PROP+'";font:7.5pt/1.2 Arial,sans-serif;color:#555}}':'');
   const pie=document.getElementById('printpie');if(pie)pie.textContent=AVISO_PROP;document.documentElement.classList.toggle('pie-fin',!sin&&!mg)}
-window.addEventListener('beforeprint',piePrepara);
+let IMP_EV=0;
+/* Deja la pantalla lista para el papel y la devuelve como estaba al terminar. Vale para el botón y para Ctrl+P. */
+function impPrepara(){piePrepara();impCabecera();
+  const M=$('#main'),w0=M.style.cssText;M.style.cssText=w0+';width:718px!important;max-width:none!important;padding:0!important';/* se mide al ancho útil del A4 */
+  const altas=[...M.querySelectorAll('.card')].map(c=>[c,c.offsetHeight>900]);M.style.cssText=w0;
+  for(const [c,alta] of altas){c.classList.toggle('impparte',alta);
+    if(!c.querySelector('svg,img,canvas,input,select,textarea,table')){const k=c.cloneNode(true);k.querySelectorAll('button,.btn,.noprint').forEach(b=>b.remove());c.classList.toggle('impvacia',!k.textContent.trim())}}
+  if(document.querySelector('#main')&&Object.keys(G).some(id=>document.getElementById(id))){ANCHO_IMP=680;try{drawCharts()}catch(e){}ANCHO_IMP=0}}
+function impFin(){document.querySelectorAll('.impparte,.impvacia').forEach(c=>c.classList.remove('impparte','impvacia'));for(const id in G){const el=document.getElementById(id);if(el)el.innerHTML=''}/* si no, el dibujo ancho del papel ensancha la pantalla */try{drawCharts()}catch(e){}}
+window.addEventListener('beforeprint',()=>{IMP_EV=Date.now();impPrepara()});window.addEventListener('afterprint',impFin);
 /* En los PDF (informe, cuaderno, hoja de receta) va abajo en cada página */
 async function pdfAviso(doc,L){const f=await doc.embedFont(L.StandardFonts.Helvetica);for(const pg of doc.getPages()){const{width}=pg.getSize();let z=6.5;while(z>5&&f.widthOfTextAtSize(AVISO_PROP,z)>width-40)z-=.25;
   pg.drawText(AVISO_PROP,{x:(width-f.widthOfTextAtSize(AVISO_PROP,z))/2,y:9,size:z,font:f,color:L.rgb(.4,.4,.4)})}}
-function imprimirVista(){const f=fincaAct(),tn=(TABS.find(t=>t[0]===st.tab)||[,''])[1],cab=CAMPO.has(st.tab)||['global','almacen','material','informe','cuaderno','m3mes','planriego'].includes(st.tab)?'':cabNombre(st.cab);
+function impCabecera(){const f=fincaAct(),tn=(TABS.find(t=>t[0]===st.tab)||[,''])[1],cab=CAMPO.has(st.tab)||['global','almacen','material','informe','cuaderno','m3mes','planriego'].includes(st.tab)?'':cabNombre(st.cab);
   const cuando=new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}),dia=st.fecha&&!['m3mes','informe','cuaderno','global','almacen','planriego'].includes(st.tab)?fLarga(st.fecha):'';
   $('#printhead').innerHTML=`<div class="phm">Agro Fly Technology</div><div class="pht">${esc(tn)}</div><div class="phs">${esc([f&&f.nombre,cab,dia].filter(Boolean).join(' · '))}</div><div class="phd">Impreso el ${esc(cuando)}${st.autor?' · '+esc(st.autor):''}</div>`;
-  const t0=document.title;document.title=[tn,f&&f.nombre,cab].filter(Boolean).join(' - ');
+  return [tn,f&&f.nombre,cab].filter(Boolean).join(' - ')}
+function imprimirVista(){const t0=document.title;document.title=impCabecera();
   const fin=()=>{document.title=t0;window.removeEventListener('afterprint',fin)};window.addEventListener('afterprint',fin);
-  if(st.tab==='graficas'||st.tab==='tiempo')try{drawCharts()}catch(e){}
-  piePrepara();try{window.print()}catch(e){toast('Aquí no se puede imprimir: ábrela en el navegador')}setTimeout(fin,4000)}
+  const no='Aquí no se abre la impresión. Abre la app en Safari o Chrome y toca otra vez Imprimir',t1=Date.now();impPrepara();
+  /* Hay sitios (app abierta dentro de otra, algunos móviles) donde imprimir no hace nada ni da error: se avisa */
+  try{window.print()}catch(e){toast(no);fin();impFin();return}
+  setTimeout(()=>{fin();if(IMP_EV<t1){impFin();if(document.visibilityState==='visible')toast(no)}},4000)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#imprimir');if(b)imprimirVista()});
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='gd_mp'){const n=t.value==='__nuevo';for(const id of['gd_mn','gd_ml']){const x=document.getElementById(id);if(x)x.style.display=n?'':'none'}if(n){const i=document.getElementById('gd_mn');if(i)i.focus()}}});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;
