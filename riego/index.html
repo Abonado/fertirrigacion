@@ -1134,7 +1134,15 @@ const DEFAULT_CONFIG={v:1,cultivo:{gas:{cultivo:'Tomate',variedad:'',plantacion:
 const $=s=>document.querySelector(s);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).trim().replace(',','.'));return isFinite(n)?n:null};
+/* Números como se escriben aquí: la coma es el decimal. «1.234,5», «1 234,5» y «1.234.567» llevan puntos (o espacios) de miles.
+   Un solo punto con tres cifras («1.250») es dudoso: en casillas de cantidades grandes (m³, kg, ml, litros, contador) son miles → numG;
+   en las de números pequeños (CE, pH, dosis, cm, densidad) se queda como decimal → num. */
+function numP(v,miles){if(v===''||v==null)return null;if(typeof v==='number')return isFinite(v)?v:null;let t=String(v).trim().replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g,'$1');
+  if(t.includes(','))t=t.lastIndexOf('.')>t.lastIndexOf(',')?t.replace(/,/g,''):t.replace(/\./g,'').replace(',','.');
+  else if(/^[+-]?\d{1,3}(\.\d{3}){2,}$/.test(t)||(miles&&/^[+-]?[1-9]\d{0,2}\.\d{3}$/.test(t)))t=t.replace(/\./g,'');
+  const n=parseFloat(t);return isFinite(n)?n:null}
+const num=v=>numP(v,false),numG=v=>numP(v,true);
+const KG_MILES=/^(reg\.(m3|m3g|m3R|dren|min|rad|rcon|rcs|rie)|cfg\.(cap|min|saco|caudal))\./,K_POS=/^(reg|fill)\.|^cfg\.(kg|dosis|lpcm|cap|caudal|cons|min|saco)\./;
 /* CE del drenaje: se guarda en mS/cm (como siempre) y se ve y se escribe en µS/cm (4400) */
 const uS=v=>v==null||!isFinite(v)?null:Math.round(v*1000);const fUS=v=>v==null||!isFinite(v)?'—':fmt(v*1000,0);
 const fmt=(n,d=1)=>n==null||!isFinite(n)?'—':n.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -1221,13 +1229,11 @@ function ponManda(b,p){const x=b.productos.find(y=>y.p===p);if(!x||p===baseDe(b)
 function factor(b){const pp=b.productos.find(x=>x.p===baseDe(b));return pp&&pp.dosis>0&&b.kgPrincipal?b.kgPrincipal/pp.dosis:0}
 const conc=(b,x)=>(x.dosis||0)*factor(b);                     // kg o L por 1000 L de depósito
 function m3Total(b){let s=0;for(const c of b.cabezales){const v=st.reg.m3[c];if(v==null)return null;s+=v}return s}
-// Depósito compartido: a cada cabezal le toca lo esperado por sus m³ y la receta,
-// y la diferencia con lo gastado de verdad se reparte a partes iguales
+// Depósito compartido (v288): lo gastado se reparte según lo que le toca a cada cabezal. Como la mezcla es la misma para todos, le toca
+// en proporción a sus m³: el que no ha regado se queda en 0 y todos salen con la misma dosis real. (Antes la diferencia iba a partes iguales.)
 function cmCab(b,cab){const cm0=st.reg.cm[b.id];if(cm0==null)return null;const cm=Math.max(0,cm0-((st.reg.perd||{})[b.id]||0));if(b.cabezales.length<2)return cm;
-  const pp=b.productos.find(x=>x.p===baseDe(b));if(!pp||!pp.dosis||!b.kgPrincipal||!b.lpcm)return null;
-  const esp=c=>{const m=st.reg.m3[c];return m==null?null:pp.dosis*(1000/b.kgPrincipal)*m/100/b.lpcm};
-  const es=b.cabezales.map(esp);if(es.some(v=>v==null))return null;
-  return esp(cab)+(cm-es.reduce((a,v)=>a+v,0))/b.cabezales.length}
+  if(!factor(b)||!b.lpcm)return null;const ms=b.cabezales.map(c=>st.reg.m3[c]);if(ms.some(v=>v==null))return null;
+  const t=ms.reduce((a,v)=>a+v,0);return t>0?cm*st.reg.m3[cab]/t:null}
 function litros(b,cab){const cm=cmCab(b,cab);return cm==null?null:cm*b.lpcm}
 // Dosis real (g/hL) = litros gastados × concentración ÷ 10 ÷ m³ regados por ese cabezal
 function dosisReal(b,x,cab){const L=litros(b,cab),m=st.reg.m3[cab];if(L==null||!m)return null;return L*conc(b,x)/10/m}
@@ -2338,7 +2344,7 @@ function m3MesXlsx(){const f=fincaAct(),mes=st.m3mes||diaRiego(hoy()).slice(0,7)
 document.addEventListener('change',e=>{const t=e.target;if(st.tab!=='m3mes'||!t.dataset)return;
   if(t.dataset.m3==='mes'&&/^\d{4}-\d{2}$/.test(t.value)){st.m3mes=t.value;renderMain()}
   else if(t.dataset.m3s){st.m3sel={...(st.m3sel||{}),[t.dataset.m3s]:t.checked};renderMain()}
-  else if(t.dataset.m3c&&esGestor()){const k=t.dataset.g,mes=st.m3mes||diaRiego(hoy()).slice(0,7),v=num(t.value);const C=st.cfg.contador={...(st.cfg.contador||{})};C[k]={...(C[k]||{})};C[k][mes]={...(C[k][mes]||{}),[t.dataset.m3c]:v};st.dirtyCfg=true;renderSave();renderMain()}});
+  else if(t.dataset.m3c&&esGestor()){const k=t.dataset.g,mes=st.m3mes||diaRiego(hoy()).slice(0,7),v=numG(t.value);const C=st.cfg.contador={...(st.cfg.contador||{})};C[k]={...(C[k]||{})};C[k][mes]={...(C[k][mes]||{}),[t.dataset.m3c]:v};st.dirtyCfg=true;renderSave();renderMain()}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-m3="xlsx"]');if(b&&st.tab==='m3mes')m3MesXlsx()});
 /* ---------- AGRO: el asistente de voz de la app ----------
    Botón redondo abajo a la derecha (o «Oye Agro» con manos libres mientras la app está abierta). Escucha con el reconocimiento de voz del
@@ -2477,7 +2483,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AG.manos)
 /* Lo que AGRO sabe en este momento */
 /* Las CUENTAS de la pantalla «Cuentas del día»: dosis deseada contra dosis real de cada producto, m³ y cm gastados del día que está abierto,
    y los días anteriores, para que AGRO razone sobre «abono bajo», «me sale alto», etc. con los mismos números que ve la persona. */
-function agCuentas(){const n1=(v,d)=>v==null?'—':fmt(v,d??1),vis=new Set(cabsVis().map(c=>c.id)),R=st.reg||{},O=[];
+const agCuentas=()=>conReceta(st.reg,agCuentas_);
+function agCuentas_(){const n1=(v,d)=>v==null?'—':fmt(v,d??1),vis=new Set(cabsVis().map(c=>c.id)),R=st.reg||{},O=[];
   const esHoy=st.fecha===hoy();
   O.push(`CUENTAS DEL DÍA ABIERTO EN LA APP: ${st.fecha}${esHoy?' (hoy)':st.fecha<hoy()?' (un día ANTERIOR a hoy; si habla de «la cuenta de ayer» es esta u otra de abajo)':''}. Dosis real = litros gastados del bidón × concentración ÷ m³ regados; «desv.» = real frente a deseada (±10 % se considera en dosis). Si falta una lectura o los m³, la cuenta sale vacía.`);
   for(const c of cabsVis()){const bs=bidonesDe(c.id);if(!bs.length)continue;const m3=(R.m3||{})[c.id];
@@ -2551,7 +2558,7 @@ async function agHaz(acc){const ok=[],mal=[];let dia=false,ir=null;const nb=b=>`
     else if(a.tipo==='gastados'){if(v==null||v<0){mal.push('los cm gastados');continue}await hoyAbierto();st.reg.cm[b.id]=v;marcaReg('cm.'+b.id);dia=true;ok.push(`${fmt(v,1)} cm gastados en ${nb(b)}`)}
     else if(a.tipo==='perdida'){if(v==null||v<0){mal.push('los cm perdidos');continue}await hoyAbierto();st.reg.perd=st.reg.perd||{};st.reg.perdM=st.reg.perdM||{};st.reg.perd[b.id]=v;marcaReg('perd.'+b.id);const m=PERD_M.find(x=>x.toLowerCase()===String(a.motivo||'').toLowerCase())||'';if(m){st.reg.perdM[b.id]=m;marcaReg('perdM.'+b.id)}dia=true;ok.push(`Pérdida de ${fmt(v,1)} cm en ${nb(b)}${m?' ('+m+')':''}`)}
     else if(a.tipo==='hecho'){const cu=HT[a.cuando]?a.cuando:'antes';if(v==null){mal.push('lo que marcaba al hacerlo');continue}await hoyAbierto();for(const g of ['hT','hH','hA'])st.reg[g]=st.reg[g]||{};st.reg.hT[b.id]=cu;marcaReg('hT.'+b.id);if(cu==='hora'&&/^\d{1,2}:\d{2}$/.test(a.hora||'')){st.reg.hH[b.id]=a.hora.padStart(5,'0');marcaReg('hH.'+b.id)}st.reg.hA[b.id]=v;marcaReg('hA.'+b.id);cmbRecalc(b.id);dia=true;ok.push(`Bidón hecho: ${nb(b)}, marcaba ${fmt(v,1)} cm`)}
-    else if(a.tipo==='m3'){const c=cabById(a.cab),m=typeof a.m3==='number'?a.m3:num(String(a.m3??''));if(!c||!vis.has(c.id)||m==null||m<0){mal.push('los metros cúbicos');continue}await hoyAbierto();st.reg.m3[c.id]=m;marcaReg('m3.'+c.id);dia=true;ok.push(`${fmt(m,0)} m³ en ${c.nombre}`)}
+    else if(a.tipo==='m3'){const c=cabById(a.cab),m=typeof a.m3==='number'?a.m3:numG(String(a.m3??''));if(!c||!vis.has(c.id)||m==null||m<0){mal.push('los metros cúbicos');continue}await hoyAbierto();st.reg.m3[c.id]=m;marcaReg('m3.'+c.id);dia=true;ok.push(`${fmt(m,0)} m³ en ${c.nombre}`)}
     else if(a.tipo==='tecnico'){AG.tec={resumen:String(a.resumen||'').slice(0,500),urg:!!a.urgente,msg:'',envio:0};ok.push('Preparo el aviso al técnico: confírmalo abajo')}
     else if(a.tipo==='nota'){const tx=String(a.texto||'').trim();if(!tx){mal.push('el texto de la nota');continue}const cuando=/^\d{4}-\d{2}-\d{2}$/.test(a.fecha||'')?a.fecha+'T'+(/^\d{1,2}:\d{2}$/.test(a.hora||'')?a.hora.padStart(5,'0'):'08:00'):(/^\d{1,2}:\d{2}$/.test(a.hora||'')?hoy()+'T'+a.hora.padStart(5,'0'):null),d=cuando?ntDate(cuando):null;
       const n={id:'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),email:miEmail()||'',texto:tx.slice(0,140),det:'Apuntada con AGRO',cuando,rep:'',n:null,dm:d?d.getDate():null,hecha:false,hechaTs:null,ts:ahoraISO(),area:'riego'};
@@ -2820,7 +2827,7 @@ function sumSuelo(c){const m=st.reg.m3[c.id],ha=c.ha||0,kg=kgDia(c.id),ps=Object
   return `<div class="stat"><span>Agua por hectárea</span><b>${m==null||!ha?'—':fmt(m/ha,1)+' m³/ha'}</b><small>${m==null?'faltan los m³':fmt(m,1)+' m³ en '+fmt(ha,1)+' ha'}</small></div>
   ${ps.map(p=>`<div class="stat"><span>${esc(pn(p))}</span><b>${ha?fmt(kg[p]/ha,2)+' '+uCant(p)+'/ha':fmt(kg[p],1)+' '+uCant(p)}</b><small>${fmt(kg[p],1)} ${uCant(p)} hoy</small></div>`).join('')}`}
 function vCuentas(){const c=cabById(st.cab);let h=banner()+`<div data-out="pend" style="display:contents">${pendHTML()}${lvlBanner()}</div>`;
-  h+=`<section class="summary" data-out="sum">${esSuelo(c)?sumSuelo(c):sumCuentas()}</section>`;
+  h+=`<section class="summary" data-out="sum">${esSuelo(c)?sumSuelo(c):sumCuentas()}</section><div data-out="recav" style="display:contents">${recetaAviso(c)}</div>`;
   h+=`<div class="card"><div class="tank-h"><div><h3>Agua regada</h3><div class="sub">${esc(c.nombre)} · total del día</div></div>
     ${m3Gr(c)?`<div class="m3gr">${m3Gr(c).map((g,i)=>`<div class="field"><label for="m3g_${c.id}_${i}">m³ ${esc(m3GrNom(c,g))}</label><div class="inp"><input id="m3g_${c.id}_${i}" data-k="reg.m3g.${c.id}_${i}" inputmode="decimal" autocomplete="off" value="${inVal((st.reg.m3g||{})[c.id+'_'+i])}"><span class="u">m³</span></div></div>`).join('')}
       <div class="field"><label>Total del cabezal</label><div class="m3cv" data-out="m3t"><b>${st.reg.m3[c.id]!=null?fmt(st.reg.m3[c.id],st.reg.m3[c.id]%1?1:0)+' m³':'—'}</b></div></div></div></div></div>`:`<div class="field big"><label for="m3_${c.id}">m³ del cabezal</label><div class="inp"><input id="m3_${c.id}" data-k="reg.m3.${c.id}" inputmode="decimal" autocomplete="off"${sugPh('m3',c.id)} value="${inVal(st.reg.m3[c.id])}"><span class="u">m³</span></div>${st.reg.m3[c.id]==null&&sugDe('m3',c.id)!=null?`<button class="btn sm" data-act="sug-m3" data-id="${c.id}">Igual que el ${esc(fCorta(st.reg.sug.fecha))}: ${esc(inVal(sugDe('m3',c.id)))} m³</button>`:''}${(()=>{const V=vlvDia(c.id,st.fecha);return V&&V.hay&&V.m3>0.005?`<button class="btn sm" data-act="vlv-m3" data-id="${c.id}" data-v="${V.m3.toFixed(2)}">Contador del cabezal: ${fmt(V.m3,2)} m³ (${V.riegos.length} riegos) · usar</button>`:''})()}</div></div></div>`}`;
@@ -3178,7 +3185,7 @@ function vAforo(){const c=cabById(st.cab);if(!c)return '';if(st.hist===null)load
 function afSet(id,f){if(!st.reg.afo)st.reg.afo={};const o=st.reg.afo[id]||{},a={...o,piq:[...(o.piq||Array(AF.n).fill(null))],cam:[...(o.cam||[])]};while(a.piq.length<AF.n)a.piq.push(null);f(a);
   const c=afCalc(a);a.aforo=c.aforo!=null?Math.round(c.aforo*10)/10:null;a.suma=c.suma;a.min=AF.min;a.cam=a.cam.filter(i=>afFuera(a.piq[i]));a.por=yoNombre();a.ts=ahoraISO();
   if(a.aplicado&&a.aplicadoV!==a.aforo)a.aplicado=false;st.reg.afo[id]=a;marcaReg('afo.'+id)}
-$('#main').addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.af==null)return;const v=num(t.value);afSet(t.dataset.af,a=>{a.piq[+t.dataset.i]=v});
+$('#main').addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.af==null)return;const v=numG(t.value);afSet(t.dataset.af,a=>{a.piq[+t.dataset.i]=v});
   const q=t.closest('.afq');if(q)q.classList.toggle('fuera',afFuera(v));softUpdate();renderSave()});
 $('#main').addEventListener('change',e=>{const t=e.target;if(!t.dataset||t.dataset.afc==null)return;const i=+t.dataset.i;afSet(t.dataset.afc,a=>{a.cam=a.cam.filter(x=>x!==i);if(t.checked)a.cam.push(i);a.cam.sort((x,y)=>x-y)});softUpdate();renderSave()});
 /* El encargado pone el aforo como caudal de la bandeja: se guarda en los ajustes y queda apuntado en el día */
@@ -3266,7 +3273,7 @@ function recetaSuelo(c){const ed=esGestor(),bs=bidonesDe(c.id);
       <div class="note">${esArbol(c)?`Cuenta: cm × ${fmt(b.lpcm,1)} × (% × 10) ÷ ${fmt(c.arboles,0)} árboles = ${b.productos.map(x=>uCant(x.p)==='L'?'ml':'gramos').filter((v,i,A)=>A.indexOf(v)===i).join(' o ')} por árbol (un 20 % es × 200)`:`Cuenta: cm × ${fmt(b.lpcm,1)} × (% × 10) ÷ 1000 = ${b.productos.map(x=>uCant(x.p)==='L'?'litros':'kilos').filter((v,i,A)=>A.indexOf(v)===i).join(' o ')} · ÷ ${fmt(c.ha||0,1)} ha = por hectárea`}</div></div>`).join('')}
     ${ed?'<div class="note">Cambia el % cuando lo diga el técnico y pulsa «Guardar» abajo.</div>':''}</section>`}
 function vReceta(){const c=cabById(st.cab);if(esSuelo(c))return recetaSuelo(c);let h=`<section class="summary" data-out="rsum">${sumReceta(c)}</section>`;
-  if(esGestor())h+=`<section class="card"><div class="field"><label for="rec_f">Este cambio de receta empieza el</label><div class="inp"><input type="date" id="rec_f" data-hr="rfecha" max="${hoy()}" value="${st.recFecha||hoy()}"></div></div><div class="note">Si os dieron la receta otro día y la metéis más tarde, pon aquí ese día: así sale bien en la hoja de cambios de receta.</div></section>`;
+  if(esGestor())h+=`<section class="card"><div class="field"><label for="rec_f">Este cambio de receta empieza el</label><div class="inp"><input type="date" id="rec_f" data-hr="rfecha" max="${hoy()}" value="${st.recFecha||hoy()}"></div></div><div class="note">Si os dieron la receta otro día y la metéis más tarde, pon aquí el día en que se empezó a regar con ella: sale bien en la hoja de cambios de receta y se rehacen las cuentas de los días regados desde entonces. Los partes que ya se enviaron no cambian.</div></section>`;
   for(const b of bidonesDe(st.cab)){const otros=b.cabezales.filter(x=>x!==c.id).map(x=>cabById(x).nombre).join(', ');
     h+=`<section class="card"><div class="tank-h"><div><h3>${esc(b.nombre)}</h3><div class="sub">${otros?'Compartido con '+esc(otros)+' · ':''}Capacidad ${fmt(b.capacidad,0)} L</div></div>
       <div class="field">${esGestor()&&mandaOpc(b).length>1?`<label for="kgm_${b.id}">Manda (kg por 1000 L)</label><div class="inp"><select id="kgm_${b.id}" data-recmanda="${b.id}">${mandaOpc(b).map(q=>`<option value="${q}" ${q===baseDe(b)?'selected':''}>${esc(pn(q))}</option>`).join('')}</select></div>`:`<label for="kg_${b.id}">${esc(prod(baseDe(b)).n)} por 1000 L</label>`}<div class="inp"><input id="kg_${b.id}" data-k="cfg.kg.${b.id}" inputmode="decimal" autocomplete="off" value="${inVal(b.kgPrincipal)}" aria-label="${esc(pn(baseDe(b)))} por 1000 L"><span class="u">${uCant(baseDe(b))}</span></div></div></div>
@@ -3749,7 +3756,7 @@ function vMaterial(){if(st.mat===null){loadMat();return '<div class="card"><div 
   h+=`<section class="card"><div><h3>${{pend:'Pedidos por gestionar',enc:'Encargados',mios:'Mis pedidos',ami:'Pedidos enviados a mí',rec:'Recibidos y rechazados',todos:'Todos los pedidos'}[st.mFil]}</h3><div class="sub">${l.length} ${l.length===1?'pedido':'pedidos'}${fincaAct()?' · '+esc(fincaAct().nombre):''}</div></div>${l.length?`<div class="tareas">${l.map(matHTML).join('')}</div>`:'<div class="note">Nada por aquí.</div>'}</section>`;
   return h}
 async function crearMat(){const g=st.mf,art=g.art.trim();if(!art){toast('Escribe qué material necesitas');return}const fs=fincasVis().filter(f=>f.cabezales.length),f=fs.find(x=>x.id===g.finca)||fincaAct()||fs[0];const now=new Date().toISOString();
-  const m={ts:now,art,cant:num(String(g.cant))??(g.cant||''),ud:g.ud,finca:f?f.id:'',cab:g.cab||'',urg:!!g.urg,cuando:g.cuando||'',nota:g.nota.trim(),adjuntos:g.adj.filter(a=>!a.tmp),estado:'pedido',pidePor:yoNombre(),pideEmail:miEmail(),hist:[{estado:'pedido',por:yoNombre(),ts:now}]};if(g.para&&g.para!==miEmail()){m.para=g.para;m.paraNombre=mParaNombre(g.para)}
+  const m={ts:now,art,cant:numG(String(g.cant))??(g.cant||''),ud:g.ud,finca:f?f.id:'',cab:g.cab||'',urg:!!g.urg,cuando:g.cuando||'',nota:g.nota.trim(),adjuntos:g.adj.filter(a=>!a.tmp),estado:'pedido',pidePor:yoNombre(),pideEmail:miEmail(),hist:[{estado:'pedido',por:yoNombre(),ts:now}]};if(g.para&&g.para!==miEmail()){m.para=g.para;m.paraNombre=mParaNombre(g.para)}
   try{const id=await Store.addCol('material',m);st.mat.unshift({...m,id});pushEnviar(m.para?[m.para]:[...adminsEmails(),...encargadosDe(m.finca)],(m.para?'Te piden material: ':'Pedido de material: ')+art,`${m.cant||''} ${m.ud||''} · ${m.pidePor||''}${m.urg?' · URGENTE':''}`,'mat-'+id+':pedido','material');st.mf={open:false,art:'',cant:'',ud:'unidades',finca:m.finca,cab:'',para:'',urg:false,cuando:'',nota:'',adj:[]};st.mFil=esGestor()?'pend':'mios';renderMain();toast(m.para?'Pedido enviado a '+m.paraNombre:'Pedido enviado')}catch(e){toast(errMsg(e))}}
 async function estadoMat(id,est){const m=st.mat.find(x=>x.id===id);if(!m)return;const r=$('#mr_txt'),now=new Date().toISOString();
   const p={estado:est,hist:[...(m.hist||[]),{estado:est,por:yoNombre(),ts:now}]};if(r){p.resp=r.value.trim();p.respPor=yoNombre()}
@@ -3884,7 +3891,7 @@ async function autoAlmacen(b,L){const alm=almDeCab(b.cabezales[0]),modo=modoDep(
   let cm=null,F=null,desde=null;
   if(modo==='diario'){cm=st.reg.cm[b.id];F=sigD(L);desde=L}
   else if(modo==='vacio'){const a=cmAuto(b);if(a&&a.relleno){cm=a.prev.raw;F=L;desde=a.prev.fecha}}
-  const nuevos={};if(cm>0)for(const x of b.productos){if(!x.dosis)continue;const q=+(cm*b.lpcm*conc(b,x)/1000).toFixed(2);if(q>0)nuevos[x.p]=q}
+  const nuevos={};if(cm>0)conReceta(st.reg,()=>{const bd=bid(b.id)||b;for(const x of bd.productos){if(!x.dosis)continue;const q=+(cm*bd.lpcm*conc(bd,x)/1000).toFixed(2);if(q>0)nuevos[x.p]=q}});   // con la receta de ese día
   /* antes de descontar, los llenados y movimientos al día de todos los móviles: si alguien ya apuntó el llenado, no se descuenta dos veces */
   try{const[ll,am]=await Promise.all([Store.listCol('llenados',0),Store.listCol('almacen',0)]);st.llen=ll;st.alm=am}catch(e){}
   if((st.llen||[]).some(e=>e.bidon===b.id&&e.tipo==='llenado'&&(modo==='diario'?e.fecha===F:e.fecha>desde&&e.fecha<=L)))for(const k in nuevos)delete nuevos[k];
@@ -4098,7 +4105,10 @@ function almsVis(){const ok=new Set(cabsVis().map(c=>c.id));return almacenes().f
 function almAct(){const vs=almsVis();if(!vs.find(a=>a.id===st.almSel))st.almSel=(vs.find(a=>a.cabezales.includes(st.cab))||vs[0]||almacenes()[0]).id;return st.almSel}
 const minStock=(p,a)=>{const v=st.cfg.stockMin[a+'|'+p];return v!=null?v:(a===almacenes()[0].id?st.cfg.stockMin[p]:undefined)};
 function stockDe(p,a){let s=0;for(const m of st.alm||[])if(m.p===p&&(!a||almDeMov(m)===a))s+=m.qty||0;return s}
-function consumoDia(p,a){const d=new Date();d.setDate(d.getDate()-30);const lim=isoD(d);let s=0;for(const m of st.alm||[])if(m.p===p&&m.tipo==='salida'&&m.fecha>=lim&&(!a||almDeMov(m)===a))s+=-m.qty;return s/30}
+/* Media de lo que sale al día en los últimos 30 días. Si el almacén lleva menos tiempo apuntándose, se divide entre los días que lleva
+   (mínimo 7: con dos o tres días un solo llenado daría un gasto disparatado) */
+function consumoDia(p,a){const d=new Date();d.setDate(d.getDate()-29);const lim=isoD(d);let s=0,pri=null;for(const m of st.alm||[]){if(m.p!==p||!m.fecha||(a&&almDeMov(m)!==a))continue;if(!pri||m.fecha<pri)pri=m.fecha;if(m.tipo==='salida'&&m.fecha>=lim)s+=-m.qty}
+  if(!pri)return 0;const n=pri<=lim?30:Math.round((Date.parse(hoy())-Date.parse(pri))/864e5)+1;return s/Math.min(30,Math.max(7,n))}
 function stockRow(p){const a=almAct(),s=stockDe(p,a),c=consumoDia(p,a),min=minStock(p,a),d=c>0?Math.max(0,s)/c:null,bajo=min!=null&&s<=min;
   const k=s<-0.001?'bad':bajo?'bad':d!=null&&d<=7?'warn':'ok';return{s,c,min,d,k,t:s<-0.001?'Revisar':bajo?'Pedir':k==='warn'?'Pocos días':'Bien'}}
 st.almPer=st.almPer||'mes';
@@ -4106,7 +4116,7 @@ st.almPer=st.almPer||'mes';
 const almDesde=per=>{if(per==='mes')return hoy().slice(0,7)+'-01';const d=new Date();d.setDate(d.getDate()-per+1);return isoD(d)};
 const almPerTxt=per=>per==='mes'?'en '+new Date().toLocaleDateString('es-ES',{month:'long',year:'numeric'}):'en los últimos '+per+' días';
 function gastoCabs(a,desde,sinCorr){const al=almById(a),cabs=al?al.cabezales.filter(c=>cabsVis().some(x=>x.id===c)):[],kg={},dias={};if(st.hist===null){loadHist();return null}
-  const regs=(st.hist||[]).filter(r=>r.fecha>=desde&&r.fecha<=hoy());
+  const regs=(st.hist||[]).filter(r=>(desde===almDesde('mes')?diaRiego(r.fecha):r.fecha)>=desde&&r.fecha<=hoy());   // el mes, por el día de riego: igual que el informe y «M³ del mes»
   for(const c of cabs){kg[c]={};dias[c]=0;for(const r of regs){if(!r.m3||r.m3[c]==null)continue;dias[c]++;const k=kgCab(r,c);for(const p in k)kg[c][p]=(kg[c][p]||0)+k[p]}}
   for(const m of st.alm||[])if(m.tipo==='correccion'&&!(sinCorr===true||(sinCorr==='mes'&&!m.dia))&&m.cab in kg&&almDeMov(m)===a&&m.fecha>=desde&&m.fecha<=hoy())kg[m.cab][m.p]=Math.max(0,(kg[m.cab][m.p]||0)-m.qty);
   const tot=p=>cabs.reduce((x,c)=>x+(kg[c][p]||0),0);return{cabs,kg,dias,tot}}
@@ -4158,7 +4168,7 @@ async function gastoDiaMas(){const sel=document.getElementById('gd_mp'),c=st.gdC
     if(ya)p=ya;else{p=uid('p');st.cfg.productos[p]={n,liq:!!document.getElementById('gd_mliq').checked,ce:0,un:0};st.dirtyCfg=true;try{await saveCfg()}catch(e){}}}
   st.gdExtra=st.gdExtra||{};st.gdExtra[c]=[...new Set([...(st.gdExtra[c]||[]),p])];st.gdMas=false;renderMain();toast(pn(p)+' añadido: pulsa «Añadir» o «Editar» en el día')}
 async function gastoDiaGuardar(d){const a=almAct(),c=st.gdCab,r=salidasDias(a,c).find(x=>x.d===d);if(!r)return;let n=0;
-  try{for(const el of document.querySelectorAll(`tr[data-gd="${d}"] [data-gde]`)){const p=el.dataset.gde,v=el.value.trim()===''?0:num(el.value);if(v==null||v<0)continue;
+  try{for(const el of document.querySelectorAll(`tr[data-gd="${d}"] [data-gde]`)){const p=el.dataset.gde,v=el.value.trim()===''?0:numG(el.value);if(v==null||v<0)continue;
     const ahora=r.kg[p]||0;if(Math.abs(v-ahora)<0.005)continue;const ms=r.ms.filter(m=>m.p===p);
     if(!ms.length){const m={ts:d+'T12:00:00.000Z',fecha:d,tipo:'salida',alm:a,p,cab:c,qty:-v,manual:true,por:yoNombre(),porEmail:miEmail()};const id=await Store.addCol('almacen',m);st.alm.unshift({...m,id})}
     else{const m=ms.find(x=>x.manual)||ms[ms.length-1],resto=ahora+m.qty,nq=+(-(v-resto)).toFixed(3);
@@ -4168,7 +4178,7 @@ async function gastoDiaGuardar(d){const a=almAct(),c=st.gdCab,r=salidasDias(a,c)
     n++}
   st.gdEdit=null;renderMain();toast(n?`Día corregido (${n})`:'No has cambiado nada')}catch(err){toast(errMsg(err))}}
 async function gastoCorregir(){const a=almAct(),mes=hoy().slice(0,7),B=gastoCabs(a,almDesde('mes'),'mes'),G=gastoCabs(a,almDesde('mes'));if(!B||!G)return;let n=0;
-  try{for(const el of document.querySelectorAll('[data-gce]')){const[c,p]=el.dataset.gce.split('|'),v=num(el.value);if(v==null||v<0)continue;
+  try{for(const el of document.querySelectorAll('[data-gce]')){const[c,p]=el.dataset.gce.split('|'),v=numG(el.value);if(v==null||v<0)continue;
     const ahora=G.kg[c][p]||0;if(Math.abs(v-ahora)<0.05)continue;const base=B.kg[c][p]||0,dif=+(v-base).toFixed(3),old=corrDe(a,p,c,mes);
     const m={ts:new Date().toISOString(),fecha:hoy(),tipo:'correccion',alm:a,p,cab:c,mes,qty:-dif,base:+base.toFixed(3),nuevo:v,por:yoNombre(),porEmail:miEmail()};
     if(old&&Math.abs(dif)<0.001){await Store.delCol('almacen',old.id);st.alm=st.alm.filter(x=>x.id!==old.id)}
@@ -4177,7 +4187,7 @@ async function gastoCorregir(){const a=almAct(),mes=hoy().slice(0,7),B=gastoCabs
     n++}
   st.gcEdit=false;renderMain();toast(n?`Gasto corregido (${n})`:'No has cambiado nada')}catch(err){toast(errMsg(err))}}
 /* Editar la cantidad de un movimiento (entrada, salida o ajuste) */
-async function mvGuardar(id){const m=st.alm.find(x=>x.id===id),el=document.getElementById('mvq_'+id);if(!m||!el)return;const v=num(el.value);
+async function mvGuardar(id){const m=st.alm.find(x=>x.id===id),el=document.getElementById('mvq_'+id);if(!m||!el)return;const v=numG(el.value);
   if(v==null||(m.tipo!=='ajuste'&&!(v>0))){toast('Escribe la cantidad');return}
   const q=+(m.tipo==='entrada'?v:m.tipo==='salida'?-v:v).toFixed(3);if(Math.abs(q-m.qty)<0.0005){st.mvEdit=null;renderMain();return}
   const patch={qty:q,editado:{por:yoNombre(),porEmail:miEmail(),ts:new Date().toISOString(),antes:m.qty}};
@@ -4253,14 +4263,16 @@ async function mvDel(id){const m=st.alm.find(x=>x.id===id);try{await Store.delCo
 /* ---------- Informe mensual ---------- */
 function drenDia(r,cab){const z=r.resumen&&r.resumen[cab];if(z&&z.drenaje!=null)return z.drenaje;const ps=[];for(const s of cabById(cab).sectores)for(const bj of s.bandejas){const min=(r.min||{})[s.id],ml=(r.dren||{})[bj.id];if(min&&ml!=null&&bj.caudal)ps.push(ml*100/(min*bj.caudal))}return ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:null}
 function kgCab(r,cab){const z=r.resumen&&r.resumen[cab];if(z&&z.kg)return z.kg;return withReg(r,()=>kgDia(cab))}
-function informeData(mes){const regs=(st.hist||[]).filter(r=>r.fecha.slice(0,7)===mes).sort((a,b)=>a.fecha<b.fecha?-1:1);if(infSec('clima'))lecCargar();
+function informeData(mes){const regs=(st.hist||[]).filter(r=>diaRiego(r.fecha).slice(0,7)===mes).sort((a,b)=>a.fecha<b.fecha?-1:1);if(infSec('clima'))lecCargar();
   const av=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
   const todos=cabsVis().map(c=>{const rs=regs.filter(r=>r.m3&&r.m3[c.id]!=null),kg={},dr=[],ce=[],cd=[],ph=[];let m3=0;
     for(const r of rs){m3+=r.m3[c.id]||0;const k=kgCab(r,c.id);for(const p in k)kg[p]=(kg[p]||0)+k[p];const d=drenDia(r,c.id);if(d!=null)dr.push(d);
       for(const[arr,key]of[[ce,'ceE'],[cd,'ceD'],[ph,'phD']]){const v=mediaSect(r,c.id,key);if(v!=null)arr.push(v)}}
     return{c,dias:rs.length,m3,kg,dren:av(dr),ceE:av(ce),ceD:av(cd),phD:av(ph)}});
+  /* lo corregido a mano en «Gasto por cabezal» manda sobre lo que dicen las cuentas */
+  for(const m of st.alm||[])if(m.tipo==='correccion'&&(m.mes||(m.dia||m.fecha||'').slice(0,7))===mes){const x=todos.find(y=>y.c.id===m.cab);if(x)x.kg[m.p]=Math.max(0,(x.kg[m.p]||0)-(m.qty||0))}
   const cabs=todos.filter(x=>infCab(x.c.id)).map(x=>({...x,kg:Object.fromEntries(Object.entries(x.kg).filter(([p])=>infProd(p)))}));
-  const alm=(st.alm||[]).filter(m=>(m.fecha||'').slice(0,7)===mes&&infProd(m.p)&&(!infCfg().cabs||(almById(almDeMov(m))||{cabezales:[]}).cabezales.some(infCab))),ent={},sal={};for(const m of alm){if(m.tipo==='entrada')ent[m.p]=(ent[m.p]||0)+m.qty;else if(m.tipo==='salida')sal[m.p]=(sal[m.p]||0)-m.qty}
+  const alm=(st.alm||[]).filter(m=>(m.fecha||'').slice(0,7)===mes&&infProd(m.p)&&(!infCfg().cabs||(almById(almDeMov(m))||{cabezales:[]}).cabezales.some(infCab))),ent={},sal={};for(const m of alm){if(m.tipo==='entrada')ent[m.p]=(ent[m.p]||0)+m.qty;else if(m.tipo==='salida'||m.tipo==='correccion')sal[m.p]=(sal[m.p]||0)-m.qty}
   const tot={};for(const x of cabs)for(const p in x.kg)tot[p]=(tot[p]||0)+x.kg[p];
   const alms=almsVis().filter(a=>a.cabezales.some(infCab)).map(a=>({a,b:balanceAlm(mes,a.id,{cabs:todos}).filter(x=>infProd(x.p))})).filter(x=>x.b.length);
   return{mes,regs,cabs,ent,sal,tot,alm,alms}}
@@ -4321,13 +4333,13 @@ const nomMes=m=>new Date(m+'-15T12:00:00').toLocaleDateString('es-ES',{month:'lo
 const finMes=m=>{const[y,mm]=m.split('-').map(Number);return isoD(new Date(y,mm,0))};
 function balanceAlm(mes,aid,d){const ini=mes+'-01',fin=finMes(mes),al=almById(aid),cabs=al?al.cabezales:[];const out=[];
   for(const p of Object.keys(st.cfg.productos)){let s0=0,e=0,sl=0,a=0;
-    for(const m of st.alm||[]){if(m.p!==p||almDeMov(m)!==aid)continue;const f=m.fecha||'';if(f<ini)s0+=m.qty||0;else if(f<=fin){if(m.tipo==='entrada')e+=m.qty||0;else if(m.tipo==='salida')sl+=-(m.qty||0);else a+=m.qty||0}}
+    for(const m of st.alm||[]){if(m.p!==p||almDeMov(m)!==aid)continue;const f=m.fecha||'';if(f<ini)s0+=m.qty||0;else if(f<=fin){if(m.tipo==='entrada')e+=m.qty||0;else if(m.tipo==='salida'||m.tipo==='correccion')sl+=-(m.qty||0);else a+=m.qty||0}}
     const g=d.cabs.filter(x=>cabs.includes(x.c.id)).reduce((t,x)=>t+(x.kg[p]||0),0);
     if([s0,e,sl,a,g].some(v=>Math.abs(v)>0.001))out.push({p,s0,e,s:sl,a,s1:s0+e-sl+a,g})}
   return out}
 function vInforme(){if(st.hist===null||st.alm===null){if(st.hist===null)loadHist();if(st.alm===null)loadOps();return '<div class="card"><div class="note">Cargando datos…</div></div>'}
   const d=informeData(st.mes);
-  let h=`<section class="card"><div class="tank-h"><div><h3>Informe de ${nomMes(st.mes)}</h3><div class="sub">Agua, abonos, drenaje y almacén${st.mes===hoy().slice(0,7)?' · se va rellenando cada día con las cuentas, los llenados y las entradas':''}</div></div>
+  let h=`<section class="card"><div class="tank-h"><div><h3>Informe de ${nomMes(st.mes)}</h3><div class="sub">Agua, abonos, drenaje y almacén${st.mes===hoy().slice(0,7)?' · se va rellenando cada día con las cuentas, los llenados y las entradas':''} · cada día cuenta en el mes en que se regó</div></div>
     <div class="field"><label for="inf_mes">Mes</label><div class="inp"><input type="month" id="inf_mes" data-inf="mes" value="${st.mes}"></div></div></div>
     <div class="row"><button class="btn pri" data-act="inf-pdf" ${d.regs.length?'':'disabled'}>Descargar PDF</button><button class="btn" data-act="inf-xlsx" ${d.regs.length?'':'disabled'}>Descargar Excel</button></div></section>${infPanelHTML()}`;
   if(!d.regs.length)return h+`<section class="card"><div class="note">Sin días guardados en este mes.</div></section>`;
@@ -4349,11 +4361,11 @@ function informeTablas(d){const cu=d.cabs.filter(x=>x.dias),ps=Object.keys(d.tot
   return[{hoja:'Resumen',titulo:'Resumen por cabezal',cab:['Cabezal','Días','m³','Drenaje %','CE drenaje µS/cm','pH drenaje'],filas:cu.map(x=>[x.c.nombre,x.dias,rN(x.m3,0),rN(x.dren,1),uS(x.ceD),rN(x.phD,1)])},
     {hoja:'Abonos',titulo:'Abono aplicado (kg o L)',cab:['Producto',...cu.map(x=>x.c.nombre),'Total'],filas:ps.map(p=>[pn(p)+' ('+uCant(p)+')',...cu.map(x=>rN(x.kg[p]||0,1)),rN(d.tot[p],1)])},
     {hoja:'Almacén',titulo:'Balance del almacén (stock al empezar + entradas − salidas ± ajustes = stock final)',cab:['Almacén','Producto','Inicio','Entradas','Salidas','Ajustes','Final','Gastado cuentas'],filas:(d.alms||[]).flatMap(({a,b})=>b.map(x=>[a.nombre,pn(x.p)+' ('+uCant(x.p)+')',rN(x.s0,1),rN(x.e,1),rN(x.s,1),rN(x.a,1),rN(x.s1,1),rN(x.g,1)]))},
-    {hoja:'Diario',titulo:'Detalle diario',cab:['Día','Cabezal','m³','Drenaje %','CE drenaje µS/cm','pH drenaje'],filas:d.regs.flatMap(r=>cu.filter(x=>r.m3&&r.m3[x.c.id]!=null).map(x=>[fD(r.fecha),x.c.nombre,rN(r.m3[x.c.id],0),rN(drenDia(r,x.c.id),1),uS(mediaSect(r,x.c.id,'ceD')),rN(mediaSect(r,x.c.id,'phD'),1)]))},
+    {hoja:'Diario',titulo:'Detalle diario',cab:['Día','Cabezal','m³','Drenaje %','CE drenaje µS/cm','pH drenaje'],filas:d.regs.flatMap(r=>cu.filter(x=>r.m3&&r.m3[x.c.id]!=null).map(x=>[fD(diaRiego(r.fecha)),x.c.nombre,rN(r.m3[x.c.id],0),rN(drenDia(r,x.c.id),1),uS(mediaSect(r,x.c.id,'ceD')),rN(mediaSect(r,x.c.id,'phD'),1)]))},
     {hoja:'Salida',titulo:'Agua de riego (salida) y riegos',cab:['Día','Cabezal','CE balsa','pH balsa','Increm.','Total sal.','pH sal.','Riegos'],filas:d.regs.flatMap(r=>d.cabs.map(x=>{const g=k=>(r[k]||{})[x.c.id],b=g('ceB'),i=g('inc'),rg=x.c.sectores.map(s=>(r.rie||{})[s.id]).filter(v=>v!=null);
-      if([b,g('phB'),i,g('phS')].every(v=>v==null)&&!rg.length)return null;return[fD(r.fecha),x.c.nombre,rN(b,2),rN(g('phB'),1),rN(i,2),rN(b!=null&&i!=null?b+i:null,2),rN(g('phS'),1),rg.length?rg.join(' / '):'']}).filter(Boolean))},
+      if([b,g('phB'),i,g('phS')].every(v=>v==null)&&!rg.length)return null;return[fD(diaRiego(r.fecha)),x.c.nombre,rN(b,2),rN(g('phB'),1),rN(i,2),rN(b!=null&&i!=null?b+i:null,2),rN(g('phS'),1),rg.length?rg.join(' / '):'']}).filter(Boolean))},
     {hoja:'Bandejas',titulo:'Drenaje por bandeja',cab:['Día','Cabezal','Sector','Bandeja','Minutos','Volumen total L','Drenaje ml','Drenaje %','CE drenaje µS/cm','pH drenaje'],filas:d.regs.flatMap(r=>cu.flatMap(x=>x.c.sectores.flatMap(s=>s.bandejas.map(bj=>{const ml=(r.dren||{})[bj.id],min=(r.min||{})[s.id],ce=(r.ceD||{})[bj.id],ph=(r.phD||{})[bj.id];
-      if(ml==null&&ce==null&&ph==null)return null;return[fD(r.fecha),x.c.nombre,s.nombre,bj.nombre.replace('Bandeja ',''),rN(min,0),rN(min&&bj.caudal?min*bj.caudal/1000:null,2),rN(ml,0),rN(ml!=null&&min&&bj.caudal?ml*100/(min*bj.caudal):null,1),uS(ce),rN(ph,1)]}).filter(Boolean))))},
+      if(ml==null&&ce==null&&ph==null)return null;return[fD(diaRiego(r.fecha)),x.c.nombre,s.nombre,bj.nombre.replace('Bandeja ',''),rN(min,0),rN(min&&bj.caudal?min*bj.caudal/1000:null,2),rN(ml,0),rN(ml!=null&&min&&bj.caudal?ml*100/(min*bj.caudal):null,1),uS(ce),rN(ph,1)]}).filter(Boolean))))},
     {hoja:'Movimientos',titulo:'Movimientos de almacén',cab:['Día','Tipo','Producto','Cantidad','Proveedor','Albarán'],filas:d.alm.slice().sort((a,b)=>a.ts<b.ts?-1:1).map(m=>[fD(m.fecha),m.tipo,pn(m.p),rN(m.qty,2),m.prov||'',m.alb||''])},
     {hoja:'Clima',titulo:'Clima de las naves (controlador)',cab:['Cabezal','Nave','Días','Máx. del mes','Mín. del mes','Media máx.','Media mín.','Humedad media %','Horas de calor','Horas hum.>90','Ventana 1 media %'],filas:climaMesFilas(d.mes)}].filter(t=>infSec(HOJA_SEC[t.hoja]))}
 async function saveBlob(blob,name){if(Store.mode==='db'){if(!Adj.downloads){toast('Descarga no disponible aquí');return}try{await Adj.downloads.save({filename:name,data:blob})}catch(e){if(!e||e.code!=='declined')toast('No se pudo descargar')}return}
@@ -5478,7 +5490,7 @@ function otPersonaIdioma(email){try{return (JSON.parse(localStorage.getItem('abo
 function otGuardaIdioma(email,lg){try{const m=JSON.parse(localStorage.getItem('abono.otidi')||'{}');m[email]=lg;localStorage.setItem('abono.otidi',JSON.stringify(m))}catch(e){}}
 function otProds(){return [...new Set([...(st.ot.list||[]).map(o=>o.prod),...(st.cuad||[]).filter(x=>x.tipo==='fito').map(x=>x.prod)].filter(Boolean))]}
 function otNueva(){const c=cabsVis()[0];st.ot.form={para:'',idioma:'es',plaga:'',prod:'',reg:'',ma:'',dosis:'',ud:'cc/hL',cab:st.cab||(c&&c.id)||'',nave:'',sup:'',caldo:'',eq:'',fecha:sigD(hoy()),hora:'07:00',ps:'',epi:OT_EPI,notas:''};if(st.cuad===null&&esGestor())loadCuad()}
-function otFormHTML(){const f=st.ot.form,ps=personas(),eqs=cqC().equipos,t=otTotal({...f,dosis:num(f.dosis),sup:num(f.sup),caldo:num(f.caldo)}),dest=ps.find(u=>u.email===f.para);
+function otFormHTML(){const f=st.ot.form,ps=personas(),eqs=cqC().equipos,t=otTotal({...f,dosis:num(f.dosis),sup:num(f.sup),caldo:numG(f.caldo)}),dest=ps.find(u=>u.email===f.para);
   const inp=(k,l,o={})=>`<div class="field"${o.full?' style="grid-column:1/-1"':''}><label for="otf_${k}">${l}</label><div class="inp${o.u?' sm':''}"><input id="otf_${k}" data-otf="${k}" ${o.type?`type="${o.type}"`:''} ${o.num?'inputmode="decimal"':''} ${o.list?`list="${o.list}"`:''} style="text-transform:none${o.u?'':';text-align:left'}" value="${esc(f[k]??'')}" ${o.ph?`placeholder="${esc(o.ph)}"`:''} autocomplete="off">${o.u?`<span class="u">${o.u}</span>`:''}</div></div>`;
   const nv=MAPAS[f.cab]?MAPAS[f.cab].naves:null;
   return `<section class="card" id="ot_form"><div><h3>Nueva orden de tratamiento</h3><div class="sub">Al aplicador le llega al móvil en su idioma, con la cantidad de producto ya calculada</div></div>
@@ -5501,7 +5513,7 @@ function otFormHTML(){const f=st.ot.form,ps=personas(),eqs=cqC().equipos,t=otTot
     ${f.idioma!=='es'?`<div class="note">Lo que escribes a mano (plaga, protección, indicaciones) lo traduce la IA al ${esc(OT_NOM[f.idioma].split(' (')[0])}; el resto ya va traducido.</div>`:''}
     <div class="row"><button class="btn pri" data-act="ot-enviar" ${st.ot.busy?'disabled':''}>${st.ot.busy?(f.idioma!=='es'?'Traduciendo y enviando…':'Enviando…'):dest?'Enviar a '+esc(dest.nombre.replace(/ \(yo\)$/,'')):'Enviar'}</button><button class="btn" data-act="ot-cerrar">Cancelar</button></div></section>`}
 function otCalcHTML(f,t){if(!t){const u=f.ud||'';return `<small class="note">${/\/hL$/.test(u)?'Pon el agua (caldo total) para calcular el producto que hay que echar.':'Pon la superficie para calcular el producto que hay que echar.'}</small>`}
-  const C=num(f.caldo),S=num(f.sup);return `<span>Producto a echar</span><b>${esc(otCant(t,'es'))}</b>${C>0?`<small>en ${fmt(C,0)} L de agua${S>0?` · ${fmt(C/(S/10000),0)} L/ha`:''}</small>`:''}`}
+  const C=numG(f.caldo),S=num(f.sup);return `<span>Producto a echar</span><b>${esc(otCant(t,'es'))}</b>${C>0?`<small>en ${fmt(C,0)} L de agua${S>0?` · ${fmt(C/(S/10000),0)} L/ha`:''}</small>`:''}`}
 async function otTraducir(o){const src={};for(const k of ['plaga','notas','epi'])if(o[k]&&!(k==='epi'&&o[k]===OT_EPI))src[k]=o[k];if(!Object.keys(src).length)return {};
   const pr=`Traduce al ${OT_NOM[o.idioma]} los textos de este JSON. Son instrucciones de un tratamiento fitosanitario para un trabajador de un invernadero de tomate en Almería.
 Frases cortas y sencillas. NO traduzcas nombres comerciales de productos ni nombres científicos de plagas (déjalos tal cual) y no cambies números ni unidades.
@@ -5512,7 +5524,7 @@ async function otEnviar(){const f=st.ot.form;if(!f||st.ot.busy)return;const u=pe
   if(!u)return toast('Elige el aplicador');if(!f.prod.trim())return toast('Pon el producto');if(num(f.dosis)==null)return toast('Pon la dosis');
   const eq=cqC().equipos.find(e=>e.id===f.eq);
   const o={ts:ahoraISO(),fecha:f.fecha||hoy(),hora:f.hora||'',para:u.email,paraNombre:u.nombre.replace(/ \(yo\)$/,''),idioma:f.idioma||'es',plaga:f.plaga.trim(),prod:f.prod.trim(),reg:f.reg.trim(),ma:f.ma.trim(),
-    dosis:num(f.dosis),ud:f.ud,cab:f.cab||'',nave:f.nave===''||f.nave==null?null:+f.nave,sup:num(f.sup),caldo:num(f.caldo),eq:f.eq||'',eqNom:eq?eq.nom:'',ps:num(f.ps),epi:(f.epi||'').trim(),notas:(f.notas||'').trim(),
+    dosis:num(f.dosis),ud:f.ud,cab:f.cab||'',nave:f.nave===''||f.nave==null?null:+f.nave,sup:num(f.sup),caldo:numG(f.caldo),eq:f.eq||'',eqNom:eq?eq.nom:'',ps:num(f.ps),epi:(f.epi||'').trim(),notas:(f.notas||'').trim(),
     finca:fincaAct()?fincaAct().id:'',inc:f.inc||'',creadaPor:yoNombre(),creadaEmail:miEmail(),hecha:false,tr:null};
   st.ot.busy=true;renderMain();if(o.idioma!=='es')o.tr=await otTraducir(o);
   try{const id=await Store.addCol('ordenes',o);st.ot.list=st.ot.list||[];st.ot.list.unshift({...o,id});otGuardaIdioma(o.para,o.idioma);
@@ -5579,7 +5591,7 @@ function onOtInput(e){const t=e.target;if(!t.dataset)return;if(t.dataset.otnota)
   if(k==='para'&&e.type==='change'){f.idioma=otPersonaIdioma(t.value)||f.idioma;renderMain();return}
   if(k==='prod'&&e.type==='change'){if(otAutoProd(f)){renderMain();toast('Rellenado con el último uso de '+f.prod+': revisa la dosis',5000)}return}
   if(['idioma','cab','ud'].includes(k)&&e.type==='change'){if(k==='cab')f.nave='';renderMain();return}
-  if(['dosis','sup','caldo','ud'].includes(k)){const el=$('#ot_total');if(el)el.innerHTML=otCalcHTML(f,otTotal({...f,dosis:num(f.dosis),sup:num(f.sup),caldo:num(f.caldo)}))}}
+  if(['dosis','sup','caldo','ud'].includes(k)){const el=$('#ot_total');if(el)el.innerHTML=otCalcHTML(f,otTotal({...f,dosis:num(f.dosis),sup:num(f.sup),caldo:numG(f.caldo)}))}}
 $('#main').addEventListener('input',onOtInput);$('#main').addEventListener('change',onOtInput);
 
 /* ---------- Leer informe: foto o captura de un informe o pantalla de clima; la IA saca los datos por nave y se apuntan en Clima y estrés ---------- */
@@ -6583,13 +6595,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!
   else if(a==='add-bj'){for(const c of cfg.cabezales)for(const s of c.sectores)if(s.id===id)s.bandejas.push({id:uid(id+'_b'),nombre:'Bandeja '+(s.nombre.replace(/\D/g,'')||'')+'.'+(s.bandejas.length+1),caudal:200})}
   else if(a==='add-dep'){st.edNuevoDep={cab:id,nombre:'Depósito '};renderMain();return}
   else if(a==='add-dep-no'){st.edNuevoDep=null;renderMain();return}
-  else if(a==='add-dep-ok'){const n=val('#ed_dn'),p=val('#ed_dp'),cap=num(val('#ed_dc')),l=num(val('#ed_dl'));if(!n||n==='Depósito')return toast('Escribe el nombre del depósito');if(!(cap>0)||!(l>0))return toast('Pon la capacidad y los litros por cm');
+  else if(a==='add-dep-ok'){const n=val('#ed_dn'),p=val('#ed_dp'),cap=numG(val('#ed_dc')),l=num(val('#ed_dl'));if(!n||n==='Depósito')return toast('Escribe el nombre del depósito');if(!(cap>0)||!(l>0))return toast('Pon la capacidad y los litros por cm');
     cfg.bidones.push({id:uid('d'),nombre:n,cabezales:[id],lpcm:l,capacidad:cap,principal:p,kgPrincipal:null,venturis:1,reparto:true,cmHabitual:null,modo:'manual',productos:[{p,dosis:0}]});st.edNuevoDep=null}
   else if(a==='del-prod'){const d=bid(id);d.productos=d.productos.filter(x=>x.p!==b.dataset.p);if(d.principal===b.dataset.p)d.principal=d.productos[0].p;if(d.manda===b.dataset.p)delete d.manda}
   else if(a==='add-alm'){const n=val('#ed_na');if(!n)return toast('Escribe el nombre del almacén');cfg.almacenes=[...almacenes(),{id:uid('a'),nombre:n,cabezales:[]}]}
   else if(a==='add-prod'){const n=val('#ed_np');if(!n)return toast('Escribe el nombre del producto');cfg.productos[uid('p')]={n,liq:!!($('#ed_npl')||{}).checked,ce:0,un:0}}
   else return;edMarca();renderAll()});
-function onEdInput(e){const t=e.target,k=t.dataset&&t.dataset.edv;if(!k)return;const id=t.dataset.id,cfg=st.cfg,v=t.type==='checkbox'?t.checked:t.value,txt=String(v).trim(),n=num(String(v));
+function onEdInput(e){const t=e.target,k=t.dataset&&t.dataset.edv;if(!k)return;const id=t.dataset.id,cfg=st.cfg,v=t.type==='checkbox'?t.checked:t.value,txt=String(v).trim(),n=k==='dep.cap'||k==='bj.caudal'?numG(String(v)):num(String(v));
   const cab=cabById(id),dep=bid(id),f=cfg.fincas.find(x=>x.id===id);let rerender=false;
   if(k==='finca.nombre'){if(!txt)return;f.nombre=txt}
   else if(k==='cab.cultivo'){if(e.type!=='change')return;if(CULT_F[v])cab.cultivo=v;else delete cab.cultivo}
@@ -6597,7 +6609,7 @@ function onEdInput(e){const t=e.target,k=t.dataset&&t.dataset.edv;if(!k)return;c
   else if(k==='cab.finca'){if(e.type!=='change')return;for(const x of cfg.fincas)x.cabezales=x.cabezales.filter(c=>c!==id);cfg.fincas.find(x=>x.id===v).cabezales.push(id);rerender=true}
   else if(k==='cab.tipo'){if(e.type!=='change')return;if(v==='receta'){delete cab.suelo;delete cab.arboles}else{cab.suelo=true;if(v==='arbol'){if(!(cab.arboles>0))cab.arboles=1000}else delete cab.arboles}rerender=true}
   else if(k==='cab.m3g'){if(e.type!=='change')return;if(v==='2')cab.m3g=2;else delete cab.m3g}
-  else if(k==='cab.arboles'){const n=num(v);if(!(n>=1))return;cab.arboles=Math.round(n)}
+  else if(k==='cab.arboles'){const n=numG(v);if(!(n>=1))return;cab.arboles=Math.round(n)}
   else if(k==='cab.ha'){const n=num(v);if(!(n>0))return;cab.ha=n}
   else if(k==='cab.alm'){if(e.type!=='change')return;for(const a of almacenes())a.cabezales=a.cabezales.filter(c=>c!==id);almacenes().find(a=>a.id===v).cabezales.push(id);if(!cfg.almacenes)cfg.almacenes=almacenes();rerender=true}
   else if(k==='sec.nombre'){if(!txt)return;for(const c of cfg.cabezales)for(const s of c.sectores)if(s.id===id)s.nombre=txt}
@@ -6623,7 +6635,7 @@ const horaTxt=ts=>new Date(ts).toLocaleString('es-ES',{day:'2-digit',month:'2-di
 /* Los partes se hacen a la mañana siguiente: llevan la fecha del día del riego, el anterior al día en que se apuntan en la app */
 const diaRiego=f=>{if(!f)return f;const d=new Date(f+'T12:00:00');d.setDate(d.getDate()-1);return isoD(d)};
 async function enviarPartes(f,reg){if(Store.mode!=='fb'||!window.NUBE||!NUBE.user)return;f=f||st.fecha;reg=reg||st.reg;const ts=new Date().toISOString();
-  const cabs=conDia(f,reg,()=>st.cfg.cabezales.filter(c=>cabConDatos(c.id)));await Promise.all(cabs.map(c=>radCargar(c.id,f)));
+  const cabs=conDia(f,reg,()=>st.cfg.cabezales.filter(c=>cabConDatos(c.id)));await Promise.all(cabs.map(c=>radCargar(c.id,diaRiego(f))));
   const docs=conDia(f,reg,()=>cabs.map(c=>{const d=parteData(c.id);d.provisional=false;return{c,d,doc:{fecha:f,cab:c.id,finca:d.fincaId,ts,por:yoNombre(),porEmail:miEmail(),d:JSON.parse(JSON.stringify(d))}}}));
   if(CARP_LITE())parteCarpetaAuto(docs.map(x=>x.d)).catch(e=>console.warn('parte carpeta',e));
   for(const{c,d,doc}of docs){
@@ -6659,10 +6671,40 @@ async function ptRevisar(id){const p=(st.partes||[]).find(x=>x.id===id);if(!p)re
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ptfil]');if(!b)return;st.ptFil=b.dataset.ptfil;renderMain()});
 /* ---------- Parte diario por cabezal (PDF): cuentas, drenaje y receta del día ---------- */
 function fotoReceta(){const o={};for(const b of st.cfg.bidones)o[b.id]={kg:b.kgPrincipal,...(b.manda?{manda:b.manda}:{}),cap:b.capacidad,lpcm:b.lpcm,prods:b.productos.map(x=>({...x}))};return o}
-/* Calcula con la receta guardada ese día (si la hay); si no, con la actual */
-function conReceta(r,fn){const rc=r&&r.receta;if(!rc)return fn();const orig=st.cfg;
-  st.cfg={...orig,bidones:orig.bidones.map(b=>{const x=rc[b.id];return x?{...b,kgPrincipal:x.kg,manda:x.manda||null,capacidad:x.cap||b.capacidad,lpcm:x.lpcm||b.lpcm,productos:(x.prods||b.productos).map(y=>({...y}))}:b})};
+/* Calcula con la receta guardada ese día (si la hay); si no, con la actual. Hoy solo cuenta la de los depósitos que ya tienen las cuentas
+   guardadas (fija): cambiar la receta después no cambia lo que ya se echó. Los demás van con la receta de ahora. */
+function conReceta(r,fn){const rc=r&&r.receta;if(!rc)return fn();const orig=st.cfg,hoyD=r.fecha&&r.fecha>=hoy();
+  st.cfg={...orig,bidones:orig.bidones.map(b=>{const x=rc[b.id];return x&&(!hoyD||x.fija)?{...b,kgPrincipal:x.kg,manda:x.manda||null,capacidad:x.cap||b.capacidad,lpcm:x.lpcm||b.lpcm,productos:(x.prods||b.productos).map(y=>({...y}))}:b})};
   try{return fn()}finally{st.cfg=orig}}
+/* La receta que se guarda con el día: la GUARDADA (nunca lo que se esté tecleando en Receta) y, en los depósitos que ya tenían las cuentas
+   puestas, la misma con la que se guardaron */
+function recetaDelDia(base){const n=fotoDe(st.savedCfg||st.cfg),rc=(base&&base.receta)||{};for(const id in n){const a=rc[id],cm=((base&&base.cm)||{})[id]!=null;n[id]=a&&a.fija&&cm?a:{...n[id],manda:n[id].manda||null,fija:cm}}return n}
+/* Resumen de un día con su receta. Los abonos que ya no salen van a 0: al guardar se mezcla con lo anterior y, si no, se quedarían los kg viejos */
+function resumenDia(f,reg,cabs,ant){return conDia(f,reg,()=>conReceta({receta:reg.receta},()=>{const o={};for(const c of cabs){if(!cabById(c))continue;const z=o[c]=resumen(c);for(const p in ((ant||{})[c]||{}).kg||{})if(z.kg&&!(p in z.kg))z.kg[p]=0}return o}))}
+const cabsDeBid=ids=>[...new Set(st.cfg.bidones.filter(b=>ids.includes(b.id)).flatMap(b=>b.cabezales))];
+/* Pone la receta guardada en los días ya apuntados cuyo riego fue el día «desde» o después, y rehace sus kg y lo que se descontó solo del almacén */
+async function recetaEnDias(ids,desde){const H=await Store.listRegs(),n0=fotoDe(st.savedCfg),cabs=cabsDeBid(ids);let n=0;
+  for(const r of H){if(!r||!r.fecha||r.fecha>hoy()||diaRiego(r.fecha)<desde)continue;const base=normReg(r,r.fecha),pone={};
+    for(const id of ids){const x=n0[id];if(!x)continue;const a=(r.receta||{})[id]||{};pone[id]={...x,cap:a.cap||x.cap,lpcm:a.lpcm||x.lpcm,manda:x.manda||null,fija:(r.cm||{})[id]!=null}}
+    base.receta={...(r.receta||{}),...pone};const con=cabs.filter(c=>(r.m3||{})[c]!=null||ids.some(id=>(r.cm||{})[id]!=null&&bid(id)&&bid(id).cabezales.includes(c)));
+    await Store.mergeReg(r.fecha,{fecha:r.fecha,receta:pone,...(con.length?{resumen:resumenDia(r.fecha,base,con,r.resumen)}:{})});if(st.fecha===r.fecha)st.reg.receta={...(st.reg.receta||{}),...pone};
+    if(con.length){n++;conDia(r.fecha,base,()=>{for(const id of ids){const b=bid(id);if(b&&(r.cm||{})[id]!=null&&modoDep(b)!=='manual')autoAlmacen(b,r.fecha).catch(e=>console.warn(e))}})}}
+  return n}
+/* Hoy, en Cuentas: si la receta ha cambiado después de guardar las cuentas, se dice y se puede rehacer con la nueva */
+function recetaAviso(c){if(st.fecha!==hoy()||!st.reg.receta||!st.savedCfg)return '';const n=fotoDe(st.savedCfg),fir=x=>JSON.stringify([+x.kg||0,x.manda||'',(x.prods||[]).filter(y=>y.dosis>0).map(y=>[y.p,+y.dosis])]);
+  const l=st.savedCfg.bidones.filter(b=>b.cabezales.includes(c.id)&&(st.reg.receta[b.id]||{}).fija&&fir(st.reg.receta[b.id])!==fir(n[b.id]));if(!l.length)return '';
+  return `<section class="card noprint" id="recaviso"><div class="note"><b>La receta ha cambiado después de guardar estas cuentas</b> (${l.map(b=>esc(b.nombre)).join(', ')}). Siguen con la receta de antes, que es la que se echó.</div>${esGestor()?`<div class="row"><button class="btn" data-act="rec-hoy">Rehacerlas con la receta nueva</button></div>`:''}</section>`}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-act="rec-hoy"]');if(!t||!esGestor())return;t.disabled=true;
+  try{if(st.dirtyReg)await saveReg();const ids=bidonesDe(st.cab).map(b=>b.id);await recetaEnDias(ids,diaRiego(hoy()));st.hist=null;loadHist();renderMain();toast('Cuentas de hoy rehechas con la receta nueva')}catch(er){toast(errMsg(er));t.disabled=false}});
+/* Si se corrige la regla (o el nivel) de un día pasado, los cm del día siguiente salían de restar la lectura vieja: se rehacen.
+   Solo si nadie los había cambiado a mano (es decir, si coincidían con la resta de antes). */
+async function recalcSiguiente(f,ids,srv){const H=await Store.listRegs(),V=srv?H.map(r=>r.fecha===f?srv:r):H.filter(r=>r.fecha!==f);let n=0;
+  const con=(hist,r,b,niv)=>{const h=st.hist;st.hist=hist;try{return conDia(r.fecha,normReg(r,r.fecha),()=>{const a=niv?cmAuto(b):cmbCalc(b);return a?a.g:null})}finally{st.hist=h}};
+  for(const[id,niv]of ids){const b=bid(id);if(!b)continue;const k=niv?'niv':'vac',r=H.filter(x=>x.fecha>f&&x.fecha<=hoy()&&(x[k]||{})[id]!=null).sort((a,c)=>a.fecha<c.fecha?-1:1)[0];if(!r)continue;
+    const g0=con(V,r,b,niv),g=con(H,r,b,niv),cm=(r.cm||{})[id]??null;if(g==null||g===cm||!(cm==null||(g0!=null&&Math.abs(cm-g0)<0.06)))continue;
+    const base=normReg({...r,cm:{...(r.cm||{}),[id]:g}},r.fecha);base.receta=r.receta;await Store.mergeReg(r.fecha,{fecha:r.fecha,cm:{[id]:g},resumen:resumenDia(r.fecha,base,b.cabezales,r.resumen)});r.cm=base.cm;n++;
+    if(modoDep(b)!=='manual')conDia(r.fecha,base,()=>{autoAlmacen(b,r.fecha).catch(e=>console.warn(e))})}
+  return n}
 function parteData(cabId){const r=st.reg;return conReceta(r,()=>{const c=cabById(cabId),f=(st.cfg.fincas||[]).find(x=>x.cabezales.includes(cabId)),R=resumen(cabId),u=unidades(cabId);
   let ok=0,tot=0;const deps=bidonesDe(cabId).map(b=>{const L=litros(b,cabId);return{nombre:b.nombre,llen:(st.llen||[]).filter(e=>e.bidon===b.id&&e.fecha===st.fecha&&e.tipo==='llenado').sort((x,y)=>llKey(x)<llKey(y)?-1:1).map(e=>({hora:e.hora||'',cm:e.cmAdd,L:e.cmAdd*b.lpcm,por:e.por||''})),otros:b.cabezales.filter(x=>x!==cabId).map(cabNombre),cmTotal:r.cm[b.id],cm:cmCab(b,cabId),L,
     filas:b.productos.filter(x=>x.dosis).map(x=>{const real=dosisReal(b,x,cabId),e=estado(real,x.dosis);if(real!=null){tot++;if(e.c==='ok')ok++}
@@ -6697,7 +6739,7 @@ function parteCuerpo(d){let h='';
   h+=`<section class="card"><div><h3>3. Receta ${d.recetaDia?'de ese día':'(actual)'}</h3><div class="sub">Incremento de CE estimado ${fmt(d.ce,0)} µS/cm</div></div>`+d.receta.map(b=>`<div><b>${esc(b.nombre)}</b> <span class="note">${esc(b.principal)}: ${fmt(b.kg,1)} ${b.uP} por 1000 L · ${fmt(b.cap,0)} L</span></div>
     <div class="tbl"><table><thead><tr><th>Producto</th><th>Salida deseada</th><th>Por 1000 L</th><th>Por ${fmt(b.cap,0)} L</th></tr></thead><tbody>${b.filas.map(x=>`<tr><td>${esc(x.n)}</td><td>${fmt(x.des,2)} <span class="u">${x.ud}</span></td><td>${fmt(x.c1,2)} ${x.uc}</td><td>${fmt(x.c2,1)} ${x.uc}</td></tr>`).join('')}</tbody></table></div>`).join('')+`</section>`;
   return h}
-async function partePdf(cabs,tipo){tipo=tipo||'grande';await Promise.all(cabs.map(c=>radCargar(c,st.fecha)));const l=cabs.map(c=>parteData(c));return parteHojaPdf(l,cabs.length>1?`${PTIPO[tipo].titulo} ${fD(diaRiego(st.fecha)).replace(/\//g,'-')}`:parteNombre(l[0],tipo),tipo)}
+async function partePdf(cabs,tipo){tipo=tipo||'grande';await Promise.all(cabs.map(c=>radCargar(c,diaRiego(st.fecha))));const l=cabs.map(c=>parteData(c));return parteHojaPdf(l,cabs.length>1?`${PTIPO[tipo].titulo} ${fD(diaRiego(st.fecha)).replace(/\//g,'-')}`:parteNombre(l[0],tipo),tipo)}
 async function partePdfAntiguo(cabs){return partePdfDe(cabs.map(c=>({...parteData(c),gen:new Date().toLocaleString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' por '+yoNombre(),aviso:st.dirtyReg?'Atención: incluye cambios que aún no se han guardado en la app.':'Atención: este día no está guardado en la app; datos provisionales.'})))}
 async function partePdfDe(lista){let L;try{L=await pdfLib()}catch(e){toast('Hace falta conexión a internet para crear el PDF');return}
   const{PDFDocument,StandardFonts,rgb}=L,doc=await PDFDocument.create(),f=await doc.embedFont(StandardFonts.Helvetica),fb=await doc.embedFont(StandardFonts.HelveticaBold);
@@ -6789,10 +6831,10 @@ async function exportPdf(){let L;try{L=await pdfLib()}catch(e){toast('Hace falta
 function onOpInput(e){const t=e.target,ae=t.dataset.ae,aj=t.dataset.aj,lf=t.dataset.lf,inf=t.dataset.inf;if(!ae&&!aj&&!lf&&!inf)return;
   if(inf){if(e.type==='change'&&t.value){st.mes=t.value;renderMain()}return}
   if(ae){if(ae==='file'){if(e.type==='change'&&t.files.length){const fs=[...t.files];t.value='';addFiles(fs,st.ent.adj)}return}
-    if(ae==='qty'){st.ent.qty=num(t.value);const o=$('#ae_sacos');if(o)o.value=sacIn(st.ent.p,st.ent.qty)}
+    if(ae==='qty'){st.ent.qty=numG(t.value);const o=$('#ae_sacos');if(o)o.value=sacIn(st.ent.p,st.ent.qty)}
     else if(ae==='sacos'){const n=num(t.value);st.ent.qty=n==null?null:+(n*sacoDe(st.ent.p)).toFixed(3);const o=$('#ae_qty');if(o)o.value=inVal(st.ent.qty)}
     else st.ent[ae]=t.value;if(ae==='p'&&e.type==='change')renderMain();return}
-  if(aj){if(aj==='real'){st.aj.real=num(t.value);const o=$('#aj_sacos');if(o)o.value=sacIn(st.aj.p,st.aj.real)}
+  if(aj){if(aj==='real'){st.aj.real=numG(t.value);const o=$('#aj_sacos');if(o)o.value=sacIn(st.aj.p,st.aj.real)}
     else if(aj==='sacos'){const n=num(t.value);st.aj.real=n==null?null:+(n*sacoDe(st.aj.p)).toFixed(3);const o=$('#aj_real');if(o)o.value=inVal(st.aj.real)}
     else st.aj.p=t.value;if(aj==='p'&&e.type==='change')renderMain();else softUpdate();return}
   if(lf){const L=st.lf;if(!L)return;if(lf!=='desc'){L.dupOk=false;if(L.dup&&e.type==='change'){L.dup=null;setTimeout(renderMain,0)}}if(lf==='fecha')L.fecha=t.value;else if(lf==='hora')L.hora=t.value;else if(lf==='desc')L.desc=t.checked;else if(lf==='final'){const x=num(t.value);L.final=x==null?null:+aNivel(bid(L.bidon),x).toFixed(2);L.finalTouched=true}
@@ -6829,7 +6871,8 @@ async function iaServidor(prompt,blobs,signal){const c=iaCfg(),images=[];for(con
 function iaForm(){const c=iaCfg()||{};return `<div class="frm"><div class="field"><label for="ia_url">Dirección del servidor IA</label><div class="inp"><input class="wide" id="ia_url" data-ia="url" value="${esc(c.url||'')}" placeholder="https://….workers.dev" autocomplete="off"></div></div>
   <div class="field"><label for="ia_pin">Clave de acceso</label><div class="inp"><input class="wide" id="ia_pin" data-ia="pin" type="password" value="${esc(c.pin||'')}" autocomplete="off"></div></div></div>
   <div class="row"><button class="btn pri" data-act="ia-save">Guardar</button>${c.url?'<button class="btn" data-act="ia-del">Quitar</button>':''}</div>`}
-function datosCab(cab){const r=resumen(cab),L=[];L.push(`Agua regada en el día: ${r.m3??'sin dato'} m³`);if(r.drenaje!=null)L.push(`Drenaje medio: ${r.drenaje.toFixed(1)} %`);
+const datosCab=cab=>conReceta(st.reg,()=>datosCab_(cab));
+function datosCab_(cab){const r=resumen(cab),L=[];L.push(`Agua regada en el día: ${r.m3??'sin dato'} m³`);if(r.drenaje!=null)L.push(`Drenaje medio: ${r.drenaje.toFixed(1)} %`);
   if(r.ceE!=null||r.ceD!=null)L.push(`CE gotero ${r.ceE!=null?r.ceE.toFixed(2):'sin dato'} mS/cm · CE drenaje ${r.ceD!=null?uS(r.ceD):'sin dato'} µS/cm`);
   if(r.phE!=null||r.phD!=null)L.push(`pH gotero ${r.phE!=null?r.phE.toFixed(1):'sin dato'} · pH drenaje ${r.phD!=null?r.phD.toFixed(1):'sin dato'}`);
   for(const b of bidonesDe(cab))for(const x of b.productos){if(!x.dosis)continue;const d=dosisReal(b,x,cab);L.push(`${pn(x.p)}: salida deseada ${x.dosis} ${uDosis(x.p)}${d!=null?`, real ${d.toFixed(2)}`:''}`)}
@@ -8295,7 +8338,7 @@ document.addEventListener('click',async e=>{if(st.tab!=='mant'||!e.target.closes
   else if(a==='av-no'){st.mt.av=null;renderMain()}
   else if(a==='av-ok'){const A=st.mt.av;if(!A||A.busy)return;if(!String(A.el||'').trim()&&!String(A.que||'').trim())return toast('Escribe qué ha fallado');A.busy=true;renderMain();
     const[cab,z]=A.donde&&A.donde!=='otro'?A.donde.split(':'):['',''],d={el:String(A.el||'').trim().slice(0,60),que:String(A.que||'').trim().slice(0,400),causa:String(A.causa||'').trim().slice(0,200),rep:String(A.rep||'').trim().slice(0,400),por:String(A.por||'').trim().slice(0,80),hecha:!!A.hecha,cab,z,...(A.tarea?{tarea:A.tarea}:{}),...(A.adj?{adj:A.adj}:{})};
-    if(esGestor()){const c=num(A.coste);if(c!=null)d.coste=Math.max(0,c)}
+    if(esGestor()){const c=numG(A.coste);if(c!=null)d.coste=Math.max(0,c)}
     try{if(A.id){await Store.updCol('mant',A.id,d);const x=(st.mt.L||[]).find(y=>y.id===A.id);if(x)Object.assign(x,d)}else await mtApunta({tipo:'averia',...d});st.mt.av=null;toast('Avería guardada')}catch(_){A.busy=false}renderMain()}
   else if(a==='tarea'){const n=st.mt.nt||{};if(!String(n.el||'').trim())return toast('Escribe el elemento');mtGuarda(m=>{m.tareas=m.tareas.length?m.tareas:mtCfg().tareas;m.tareas.push({id:'u'+Date.now().toString(36),el:String(n.el).trim().slice(0,40),que:String(n.que||n.el).trim().slice(0,120),frec:n.frec||'mes',donde:n.donde==='cabezal'?'cabezal':'nave',on:true})});st.mt.nt=null;renderMain()}
   else if(a==='prov'){const n=st.mt.np||{};if(!String(n.nombre||'').trim())return toast('Escribe el nombre');mtGuarda(m=>m.prov.push({id:'p'+Date.now().toString(36),nombre:String(n.nombre).trim().slice(0,60),tel:String(n.tel||'').trim().slice(0,20),que:String(n.que||'').trim().slice(0,80)}));st.mt.np=null;renderMain()}});
@@ -8310,9 +8353,9 @@ for(const k of TL_TABS){const f=VIEWS[k];VIEWS[k]=()=>tlAbierto()?tlAviso()+f()+
 for(const k of MF_VISTAS)VIEWS[k]=(f=>()=>mfHead()+f())(VIEWS[k]);
 // Plagas tiene su apartado propio en el menú de abajo: arriba, el aviso de plazo de seguridad (no recolectar) si lo hay
 VIEWS.plagas=(f=>()=>{let b='';try{b=plzBanner(((fincaAct()||{}).cabezales||[]).length?fincaAct().cabezales:[st.cab])}catch(e){}return b+f()})(VIEWS.plagas);
-/* Cuentas y Drenaje de un día pasado: con la receta de ese día, igual que su parte */
+/* Cuentas y Drenaje: con la receta de ese día, igual que su parte */
 const RECETA_DIA=new Set(['cuentas','drenaje']);
-const vistaTab=()=>{const fn=VIEWS[st.tab];return st.reg&&st.reg.receta&&st.fecha<hoy()&&RECETA_DIA.has(st.tab)?conReceta(st.reg,fn):fn()};
+const vistaTab=()=>{const fn=VIEWS[st.tab];return st.reg&&st.reg.receta&&RECETA_DIA.has(st.tab)?conReceta(st.reg,fn):fn()};
 /* La pantalla de inicio (Hoy) solo se vuelve a pintar si ha cambiado algo: al abrir la app o al volver a ella llegan los datos poco a poco
    (cuentas, tareas, mensajes, notas…) y antes se repintaba entera con cada uno, como si cargara varias veces */
 const ES_INICIO=t=>t==='hoy'||t==='choy';let HOY_ULT='';
@@ -8383,7 +8426,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='gd_mp'){const n=t.value==='__nuevo';for(const id of['gd_mn','gd_ml']){const x=document.getElementById(id);if(x)x.style.display=n?'':'none'}if(n){const i=document.getElementById('gd_mn');if(i)i.focus()}}});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;
   if(t.dataset.spct){const[bi,p]=t.dataset.spct.split('|'),b=bid(bi),v=num(t.value);if(!b||v==null||v<0)return toast('Escribe el %');pctPon(b,p,v);st.dirtyCfg=true;setTimeout(()=>{renderSave();renderMain()},0)}
-  else if(t.dataset.sarb){const c=cabById(t.dataset.sarb),v=num(t.value);if(!c||!(v>=1))return toast('Escribe el número de árboles');c.arboles=Math.round(v);st.dirtyCfg=true;setTimeout(()=>{renderSave();renderMain()},0)}
+  else if(t.dataset.sarb){const c=cabById(t.dataset.sarb),v=numG(t.value);if(!c||!(v>=1))return toast('Escribe el número de árboles');c.arboles=Math.round(v);st.dirtyCfg=true;setTimeout(()=>{renderSave();renderMain()},0)}
   else if(t.dataset.sha){const c=cabById(t.dataset.sha),v=num(t.value);if(!c||!(v>0))return toast('Escribe las hectáreas');c.ha=v;st.dirtyCfg=true;setTimeout(()=>{renderSave();renderMain()},0)}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details[data-saj]'))st.sajOpen=d.open},true);
 async function recargarApp(){const b=$('#recargar');if((st.dirtyReg||st.dirtyCfg)&&!confirm('Tienes cambios sin guardar. Si recargas se pierden. ¿Recargar igualmente?'))return;
@@ -8434,7 +8477,7 @@ function applyCfg(p,v){const b=bid(p[2]);switch(p[1]){
   case 'cap':if(v)b.capacidad=v;break;case 'vent':b.venturis=v?Math.max(1,Math.round(v)):1;break;case 'rep':b.reparto=!!v;break;
   case 'bd':{const B={...(st.cfg.boletin||{})};if(p[2]==='on')B.on=!!v;else if(['cada','desde','hasta'].includes(p[2])&&Number.isInteger(v)&&v>=0&&v<=60)B[p[2]]=v;st.cfg.boletin=B;break}case 'rd':{const R={...(st.cfg.resumen||{})};if(p[2]==='on')R.on=!!v;else if(p[2]==='hora'&&Number.isInteger(v)&&v>=0&&v<=20)R.hora=v;st.cfg.resumen=R;break}case 'al':if(v!=null)st.cfg.alertas[p[2]]=p[2]==='ceMax'&&v>=50?v/1000:v;break;case 'ub':st.cfg.ubic={...(st.cfg.ubic||{}),[p[2]]:v};st.wx=null;break;case 'min':if(v==null)delete st.cfg.stockMin[p[2]];else st.cfg.stockMin[p[2]]=v;break;case 'saco':if(!(v>0))delete st.cfg.saco[p[2]];else st.cfg.saco[p[2]]=v;break;
   case 'bname':b.nombre=v||b.nombre;break;case 'ia':{const u=(v||'').trim();if(!u)delete st.cfg.iaUrl;else if(/^https:\/\/\S+$/.test(u))st.cfg.iaUrl=u;break}case 'avisos':{const u=(v||'').trim().replace(/\/+$/,'');if(!u)delete st.cfg.avisosUrl;else if(/^https:\/\/\S+$/.test(u))st.cfg.avisosUrl=u;break}case 'sat':{const u=(v||'').trim().replace(/\/+$/,'');if(!u)delete st.cfg.satUrl;else if(/^https:\/\/\S+$/.test(u))st.cfg.satUrl=u;break}case 'sens':{const S={...(st.cfg.sens||{})};if(p[2]==='url'){const u=(v||'').trim().replace(/\/+$/,'');if(!u)delete S.url;else if(/^https:\/\/\S+$/.test(u))S.url=u}else if(p[2]==='canal'&&/^[1-8]$/.test(p[3]||'')){S.canales={...(S.canales||{})};const t=String(v||'').trim().slice(0,40);if(t)S.canales[p[3]]=t;else delete S.canales[p[3]]}st.cfg.sens=S;break}case 'medida':if(v==='gaste'||v==='nivel'||v==='cm'){st.cfg.medida=v;st.cfg.medidaV=2}break;case 'modo':if(MODOS[v])b.modo=v;break;case 'cons':if(v>0)b.consumoDia=v;else delete b.consumoDia;break;case 'riego':if(/^\d{1,2}:\d{2}$/.test(v||''))st.cfg.riego={...(st.cfg.riego||{}),[p[2]]:v};break;case 'caudal':{const bj=bandeja(p[2]);if(bj&&v)bj.caudal=v;break}}}
-function onInput(e){const t=e.target,k=t.dataset.k;if(!k)return;const p=k.split('.');let v=t.type==='checkbox'?t.checked:(t.dataset.text?t.value.trim():num(t.value));
+function onInput(e){const t=e.target,k=t.dataset.k;if(!k)return;const p=k.split('.');let v=t.type==='checkbox'?t.checked:(t.dataset.text?t.value.trim():KG_MILES.test(k)?numG(t.value):num(t.value));if(typeof v==='number'&&v<0&&K_POS.test(k))v=null;
   if(p[0]==='reg'){if(p[1]==='ceD'&&v!=null&&v>=50)v=v/1000;   // 4400 µS → 4,4 mS (4,4 también vale)
     if(!st.reg[p[1]])st.reg[p[1]]={};st.reg[p[1]][p[2]]=v;marcaReg(p[1]+'.'+p[2]);if(p[1]==='m3g')m3GrSuma(p[2].slice(0,p[2].lastIndexOf('_')));if(p[1]==='mue'){const s=((cabById(st.cab)||{}).sectores||[]).find(x=>x.bandejas.some(bj=>bj.id===p[2])),o=s&&$('#mu_'+s.id);if(o)o.outerHTML=muHTML(s)}for(const o of document.querySelectorAll('#main [data-k]'))if(o!==t&&o.dataset.k===k&&o.type!=='checkbox')o.value=t.value;if(p[1]==='niv')autoCm(p[2]);if(['vac','hA','hD','hT'].includes(p[1])){cmbRecalc(p[2]);if(p[1]==='hT'){softUpdate();renderSave();renderMain();return}}}else if(p[0]==='fill'){st.fill[p[1]]=v}else if(p[0]==='cfg'){applyCfg(p,v);st.dirtyCfg=true}
   softUpdate();renderSave()}
@@ -8463,15 +8506,19 @@ async function saveReg(){if(st.saving)return;st.saving=true;renderSave();try{con
   const mismo=()=>st.fecha===f;const sug=R0.sug;if(mismo())st.reg={...base,sug};
   const parcial={fecha:f,guardado:ahora};for(const k of mods){const[g,id]=k.split('.');parcial[g]={...(parcial[g]||{}),[id]:base[g][id]}}
   const afect=new Set(mods.flatMap(cabsDeCampo));for(const b of st.cfg.bidones)if(b.cabezales.some(c=>afect.has(c)))b.cabezales.forEach(c=>afect.add(c));
-  if(f>=hoy()||(!base.receta&&f>=isoD(new Date(Date.now()-86400000))))parcial.receta=fotoReceta();
-  parcial.resumen={};conDia(f,base,()=>conReceta({receta:parcial.receta||base.receta},()=>{for(const c of st.cfg.cabezales)if(afect.has(c.id)||!srv)parcial.resumen[c.id]=resumen(c.id)}));
-  base.receta=parcial.receta||base.receta;base.guardado=ahora;if(mismo()){st.reg.receta=base.receta;st.reg.guardado=ahora}
+  if(f>=hoy()||(!base.receta&&f>=isoD(new Date(Date.now()-86400000))))parcial.receta=recetaDelDia(base);
+  base.receta=parcial.receta||base.receta;parcial.resumen=resumenDia(f,base,st.cfg.cabezales.filter(c=>afect.has(c.id)||!srv).map(c=>c.id),(srv||{}).resumen);
+  base.guardado=ahora;if(mismo()){st.reg.receta=base.receta;st.reg.guardado=ahora}
   await Store.mergeReg(f,parcial);const tocados=new Set(mods.filter(k=>/^(cm|niv)\./.test(k)).map(k=>k.split('.')[1]));
   if(mismo()){for(const k of mods)if((st.reg[k.split('.')[0]]||{})[k.split('.')[1]]===vals[k])st.regMod.delete(k)}
-  conDia(f,base,()=>{for(const id of tocados){const b=bid(id);if(b&&modoDep(b)!=='manual')autoAlmacen(b,f).catch(e=>console.warn(e))}});if(mismo()){st.reg.ejemplo=false;st.dirtyReg=st.regMod.size>0}enviarPartes(f,base);st.hist=null;loadHist();{const mf=muFaltan();toast('Día '+fCorta(st.fecha)+' guardado'+(mf.length?' · ojo: falta coger la muestra de '+mf.slice(0,4).join(', ')+(mf.length>4?'…':''):''),mf.length?7000:0)}if(st.tab!=='historial')softUpdate();else renderMain()}catch(e){toast(errMsg(e))}
+  conDia(f,base,()=>{for(const id of tocados){const b=bid(id);if(b&&modoDep(b)!=='manual')autoAlmacen(b,f).catch(e=>console.warn(e))}});if(mismo()){st.reg.ejemplo=false;st.dirtyReg=st.regMod.size>0}enviarPartes(f,base);st.hist=null;loadHist();
+  {const ids=[...new Map(mods.filter(k=>/^(vac|hT|hA|hD|niv)\./.test(k)).map(k=>[k.split('.')[1]+(k.startsWith('niv')?'n':''),[k.split('.')[1],k.startsWith('niv')]])).values()];
+    if(ids.length&&f<hoy())recalcSiguiente(f,ids,srv).then(n=>{if(n){st.hist=null;loadHist();toast('También se han rehecho los cm del día siguiente')}}).catch(e=>console.warn(e))}
+  const recPend=st.dirtyCfg&&JSON.stringify(fotoDe(st.cfg))!==JSON.stringify(fotoDe(st.savedCfg));
+  {const mf=muFaltan();toast('Día '+fCorta(st.fecha)+' guardado'+(recPend?' con la receta guardada: la que estás cambiando aún no cuenta':'')+(mf.length?' · ojo: falta coger la muestra de '+mf.slice(0,4).join(', ')+(mf.length>4?'…':''):''),mf.length||recPend?7000:0)}if(st.tab!=='historial')softUpdate();else renderMain()}catch(e){toast(errMsg(e))}
   st.saving=false;renderSave();if(st.tab==='cuentas'||st.tab==='drenaje'){const bn=$('.banner');if(bn&&!st.reg.ejemplo)bn.remove()}}
-async function saveCfg(){if(st.saving)return;if(!esGestor()){const n=clone(st.savedCfg);for(const b of n.bidones){const x=bid(b.id);if(!x)continue;b.kgPrincipal=x.kgPrincipal;b.productos.forEach((p,i)=>{const q=x.productos.find(y=>y.p===p.p);if(q)p.dosis=q.dosis})}st.cfg=n}st.saving=true;renderSave();try{const lineas=diffCfg(st.savedCfg,st.cfg);await Store.setConfig(st.cfg);
-  const fch=st.recFecha&&st.recFecha<hoy()?st.recFecha:hoy();if(lineas.length)await Store.addCambio({ts:fch<hoy()?fch+'T12:00:00.000Z':new Date().toISOString(),fecha:fch,lineas:fch<hoy()?['Receta en vigor desde el '+fPunto(fch)+' (apuntada el '+fPunto(hoy())+')',...lineas]:lineas,por:yoNombre(),porEmail:miEmail(),receta:fotoReceta()});st.recFecha=null;st.savedCfg=clone(st.cfg);st.dirtyCfg=false;st.cambios=null;st.hist=null;loadHist();toast(lineas.length?'Receta guardada y anotada en el historial':'Ajustes guardados')}catch(e){toast(errMsg(e))}
+async function saveCfg(){if(st.saving)return;if(!esGestor()){const n=clone(st.savedCfg);for(const b of n.bidones){const x=bid(b.id);if(!x)continue;b.kgPrincipal=x.kgPrincipal;b.productos.forEach((p,i)=>{const q=x.productos.find(y=>y.p===p.p);if(q)p.dosis=q.dosis})}st.cfg=n}st.saving=true;renderSave();try{const lineas=diffCfg(st.savedCfg,st.cfg),fA=fotoDe(st.savedCfg),fN=fotoDe(st.cfg),mez=x=>x?JSON.stringify([x.kg,x.manda||'',x.prods.filter(y=>y.dosis>0)]):'',camb=Object.keys(fN).filter(id=>fA[id]&&mez(fA[id])!==mez(fN[id]));await Store.setConfig(st.cfg);
+  const fch=st.recFecha&&st.recFecha<hoy()?st.recFecha:hoy();if(lineas.length)await Store.addCambio({ts:fch<hoy()?fch+'T12:00:00.000Z':new Date().toISOString(),fecha:fch,lineas:fch<hoy()?['Receta en vigor desde el '+fPunto(fch)+' (apuntada el '+fPunto(hoy())+')',...lineas]:lineas,por:yoNombre(),porEmail:miEmail(),receta:fotoReceta()});st.recFecha=null;st.savedCfg=clone(st.cfg);st.dirtyCfg=false;let nd=0;if(fch<hoy()&&camb.length&&esGestor())nd=await recetaEnDias(camb,fch);st.cambios=null;st.hist=null;loadHist();toast(nd?`Receta guardada desde el ${fPunto(fch)}: ${nd===1?'un día rehecho':nd+' días rehechos'} con ella`:lineas.length?'Receta guardada y anotada en el historial':'Ajustes guardados')}catch(e){toast(errMsg(e))}
   st.saving=false;renderSave()}
 
 /* Hace un cálculo con los datos de un día concreto aunque en pantalla haya otro (así no se mezclan días si se cambia de fecha mientras se guarda) */
@@ -8576,7 +8623,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   else if(t.dataset.act==='pt-ver'){st.ptAbierto=st.ptAbierto===t.dataset.id?null:t.dataset.id;renderMain()}
   else if(t.dataset.act==='pt-pdf'){const p=(st.partes||[]).find(x=>x.id===t.dataset.id),tp=t.dataset.tipo||'grande';if(p){t.disabled=true;(p.d&&p.d[PTIPO[tp].hoja]?parteHojaPdf([p.d],parteNombre(p.d,tp),tp):partePdfDe([ptDatos(p)])).finally(()=>{t.disabled=false})}}
   else if(t.dataset.act==='pt-xlsx'){const p=(st.partes||[]).find(x=>x.id===t.dataset.id),tp=t.dataset.tipo||'grande';carpPedir(tp);if(p&&p.d&&p.d[PTIPO[tp].hoja])parteHojaXlsx(p.d,parteNombre(p.d,tp),tp)}
-  else if(t.dataset.act==='parte-xlsx'){const tp=t.dataset.tipo||'grande';carpPedir(carpK(tp,st.cab));radCargar(st.cab,st.fecha).then(()=>{const d=parteData(st.cab);parteHojaXlsx(d,parteNombre(d,tp),tp)})}
+  else if(t.dataset.act==='parte-xlsx'){const tp=t.dataset.tipo||'grande';carpPedir(carpK(tp,st.cab));radCargar(st.cab,diaRiego(st.fecha)).then(()=>{const d=parteData(st.cab);parteHojaXlsx(d,parteNombre(d,tp),tp)})}
   else if(t.dataset.act==='pf-save')pfGuardar();
   else if(t.dataset.act==='pt-rev'){st.ptRev=t.dataset.id;renderMain();const i=$('#pt_nota');if(i)i.focus()}
   else if(t.dataset.act==='pt-rev-no'){st.ptRev=null;renderMain()}
@@ -8918,8 +8965,8 @@ function onCoInput(e){if(!CAMPO.has(st.tab))return;const t=e.target,d=t.dataset,
     if(['labor','cab','ud'].includes(c)){if(!ch)return;x[c]=t.value;if(c==='cab'){x.nave=null;x.pas=[];const L=laboresJT(j,x);if(!L.some(y=>y[0]===x.labor)){x.labor=L[0][0];if(x.pp&&!udsLabor(x.labor).concat('matas').includes(x.ud))x.ud=udsLabor(x.labor)[0]}}if(c==='labor'&&x.pp&&!udsLabor(x.labor).concat('matas').includes(x.ud))x.ud=udsLabor(x.labor)[0];coSucio();renderMain();return}
     if(c==='nave'){if(t.tagName==='SELECT'&&!ch)return;x.nave=t.value===''?null:+t.value;x.pas=[];if(x.mAuto)x.matas=null;coSucio();if(t.tagName==='SELECT')renderMain();return}
     if(c==='txt'){x.txt=t.value;coSucio();return}
-    x[c]=num(t.value);if(c==='matas')x.mAuto=false;coSucio();coCalc();return}
-  if(d.coQp!=null&&j){const x=j.trabajos[+d.coQp];x.qp=x.qp||{};x.qp[d.p]=num(t.value);coSucio();coCalc();return}
+    x[c]=numG(t.value);if(c==='matas')x.mAuto=false;coSucio();coCalc();return}
+  if(d.coQp!=null&&j){const x=j.trabajos[+d.coQp];x.qp=x.qp||{};x.qp[d.p]=numG(t.value);coSucio();coCalc();return}
   if(d.coGe&&st.co.ge){st.co.ge[d.coGe]=t.value;return}
   if(d.coGm!=null&&st.co.ge){st.co.ge.miembros[+d.coGm].n=t.value;return}}
 $('#main').addEventListener('click',e=>{const b=e.target.closest('[data-costep]');if(!b||!st.co.ed)return;const x=st.co.ed.trabajos[+b.dataset.costep],u=b.dataset.u;if(!x)return;x[u]=Math.max(0,(+x[u]||0)+ +b.dataset.n);coSucio();const el=$('#ct_'+u+'_'+b.dataset.costep);if(el)el.value=inVal(x[u]);coCalc()});
@@ -9145,7 +9192,7 @@ document.addEventListener('click',async e=>{if(!CAMPO.has(st.tab))return;const b
     if(await coMiembro(c,pid,m=>{m.docs=[...(m.docs||[]),doc]})){st.co.fd={tipo:fd.tipo,f:hoy(),nota:'',adj:[]};renderMain();toast('Documento guardado')}}
   else if(a==='ca-doc-del'){st.co.confF='doc:'+d.id;renderMain()}
   else if(a==='ca-doc-del-yes'&&c&&pid){const m=miembroDe(c,pid),x=(m.docs||[]).find(y=>y.id===d.id);if(await coMiembro(c,pid,mm=>{mm.docs=(mm.docs||[]).filter(y=>y.id!==d.id)})){for(const z of (x&&x.adjuntos)||[])Adj.del(z);st.co.confF=null;renderMain();toast('Documento borrado')}}
-  else if(a==='ca-mat-add'&&c&&pid){const fm=st.co.fm,art=fm.art.trim();if(!art){toast('Escribe qué material se entrega');return}const x={id:coId(),art,num:fm.num.trim(),cant:num(fm.cant)||1,f:fm.f||hoy(),por:yoNombre()};
+  else if(a==='ca-mat-add'&&c&&pid){const fm=st.co.fm,art=fm.art.trim();if(!art){toast('Escribe qué material se entrega');return}const x={id:coId(),art,num:fm.num.trim(),cant:numG(fm.cant)||1,f:fm.f||hoy(),por:yoNombre()};
     if(await coMiembro(c,pid,m=>{m.mat=[...(m.mat||[]),x]})){st.co.fm={art:'',num:'',cant:'1',f:hoy()};renderMain();toast('Entrega apuntada')}}
   else if(a==='ca-mat-dev'&&c&&pid){if(await coMiembro(c,pid,m=>{const x=(m.mat||[]).find(y=>y.id===d.id);if(x)x.dev=hoy()})){renderMain();toast('Marcado como devuelto')}}
   else if(a==='ca-inc-de'){ciNueva(d.p);st.co.ficha=null;st.tab='cincid';renderTabs();renderMain();window.scrollTo(0,0)}
@@ -9225,8 +9272,8 @@ const cqReg=t=>(st.cuad||[]).filter(x=>x.tipo===t&&cqEnRango(x.fecha||'')).sort(
 /* Fertirrigación y riego por quincena y cabezal, desde las cuentas guardadas */
 function cqQuin(f){const d=+f.slice(8,10);return f.slice(0,7)+(d<=15?'-1':'-2')}
 const cqQuinTxt=q=>{const[y,m,h]=q.split('-');const fin=new Date(+y,+m,0).getDate();return h==='1'?`1–15/${m}/${y}`:`16–${fin}/${m}/${y}`};
-function cqAuto(){const[a,b]=cqRango(),o={};for(const r of (st.hist||[]).filter(r=>r.fecha>=a&&r.fecha<=b))for(const c of st.cfg.cabezales){const m3=r.m3&&r.m3[c.id];const k=kgCab(r,c.id);if(m3==null&&!Object.keys(k).length)continue;
-    const key=c.id+'|'+cqQuin(r.fecha),x=o[key]=o[key]||{cab:c.id,q:cqQuin(r.fecha),m3:0,dias:0,kg:{}};x.m3+=m3||0;x.dias++;for(const p in k)x.kg[p]=(x.kg[p]||0)+k[p]}
+function cqAuto(){const[a,b]=cqRango(),o={};for(const r of (st.hist||[]).filter(r=>diaRiego(r.fecha)>=a&&diaRiego(r.fecha)<=b))for(const c of st.cfg.cabezales){const m3=r.m3&&r.m3[c.id];const k=kgCab(r,c.id);if(m3==null&&!Object.keys(k).length)continue;
+    const key=c.id+'|'+cqQuin(diaRiego(r.fecha)),x=o[key]=o[key]||{cab:c.id,q:cqQuin(diaRiego(r.fecha)),m3:0,dias:0,kg:{}};x.m3+=m3||0;x.dias++;for(const p in k)x.kg[p]=(x.kg[p]||0)+k[p]}
   return Object.values(o).map(x=>{let N=0,P=0,K=0;for(const[p,v]of Object.entries(x.kg)){const r=cqRiq(p);N+=v*r.N/100;P+=v*r.P/100;K+=v*r.K/100}return{...x,N,P,K}}).sort((a,b)=>a.q<b.q?-1:a.q>b.q?1:a.cab<b.cab?-1:1)}
 /* Reparto de lo de un cabezal entre sus parcelas, por superficie */
 function cqReparto(cab){const ps=cqParc().filter(p=>p.cab===cab&&+p.sup>0),t=ps.reduce((s,p)=>s+(+p.sup),0);return ps.map(p=>({p,f:t?(+p.sup)/t:0}))}
@@ -9308,7 +9355,7 @@ function cqBalanceHTML(){const B=cqBalance();return `<section class="card"><div>
 /* Guardar */
 async function cqGuardar(){const f=st.cq.form;if(!f)return;const t=f._t,falta=CQ_F[t].filter(z=>z[3]&&(f[z[0]]==null||f[z[0]]===''||(Array.isArray(f[z[0]])&&!f[z[0]].length))).map(z=>z[1]);if(falta.length)return toast('Falta: '+falta.join(', '));
   if((f.adj||[]).some(a=>a.tmp))return toast('Espera a que se suban los archivos');
-  const d={};for(const[k,,ty]of CQ_F[t])d[k]=ty==='num'?num(f[k]):f[k];
+  const d={};for(const[k,,ty]of CQ_F[t])d[k]=ty==='num'?(k==='kg'||k==='caldo'?numG(f[k]):num(f[k])):f[k];
   if(cqEsCfg(t)){const id=f._id||('q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));for(const c of [st.cfg,st.savedCfg]){c.cuad=c.cuad||{};const L=c.cuad[t]=c.cuad[t]||[],i=L.findIndex(x=>x.id===id);if(i>=0)L[i]={...L[i],...clone(d),id};else L.push({...clone(d),id})}
     try{await Store.setConfig(st.savedCfg);st.cq.form=null;toast('Guardado');renderMain()}catch(e){toast(errMsg(e))}return}
   if(t==='cosecha'){const pl=cqReg('fito').filter(x=>(x.parcelas||[]).includes(d.parcela)&&x.ps&&Date.parse(x.fecha)+x.ps*864e5>Date.parse(d.fecha));if(pl.length&&!f._aviso){f._aviso=1;return toast('Ojo: en esa parcela hay un plazo de seguridad sin cumplir ('+pl[0].prod+'). Pulsa Guardar otra vez si es correcto.')}}
@@ -9534,7 +9581,9 @@ function nuObjEf(D){const ce=+D.obj.ce||0;if(!(ce>0))return{D,f:1,ce:null};
 const NU_REC={kno3:'kno3',k2so4:'k2so4',mkp:'mkp',h3po4:'h3po4',hno3:'hno3',ca:'caL',kcl:'kcl',mgn:'mgno3',mgso4:'mgso4'},NU_MICRO=new Set(['fe','zn','mn','trad','nacl']);
 function nuReal(cab,D){const P=nuProds(D.riq),W=D.agua.v||{},pl={},re={},sin=new Set();let hayR=true,hayP=false;
   for(const b of bidonesDe(cab))for(const x of b.productos){if(!x.dosis)continue;const id=NU_REC[x.p];if(!id){if(!NU_MICRO.has(x.p))sin.add(prod(x.p).n);continue}
-    hayP=true;const r=dosisReal(b,x,cab);if(r==null)hayR=false;for(const[i,v]of Object.entries(P[id].m)){pl[i]=(pl[i]||0)+x.dosis/100*v;re[i]=(re[i]||0)+(r||0)/100*v}}
+    hayP=true;for(const[i,v]of Object.entries(P[id].m))pl[i]=(pl[i]||0)+x.dosis/100*v}
+  /* lo que ha dado, con la receta de ese día */
+  conReceta(st.reg,()=>{for(const b of bidonesDe(cab))for(const x of b.productos){const id=NU_REC[x.p];if(!x.dosis||!id)continue;const r=dosisReal(b,x,cab);if(r==null)hayR=false;for(const[i,v]of Object.entries(P[id].m))re[i]=(re[i]||0)+(r||0)/100*v}});
   const w=i=>+W[i]||0,o={};for(const i of NU_OBJI)o[i]={plan:w(i)+(pl[i]||0),real:hayR&&hayP?w(i)+(re[i]||0):null};
   return{o,hayP,hayR:hayR&&hayP,sin:[...sin]}}
 const nuDesv=(v,obj)=>v==null||!(obj>0.05)?null:(v-obj)/obj*100;
@@ -9789,7 +9838,7 @@ function parteHoja(cabId){const r=st.reg,c=cabById(cabId),P=parteFijos(cabId),V=
     if(cov.length)V._cover={v:cov}}
   const sa=salidaDe(cabId),m3=r.m3[cabId],m3R=(r.m3R||{})[cabId];
   [['O10',sa.ceB,2],['O11',(r.phB||{})[cabId],2],['O13',sa.ent,2],['O14',sa.inc,2],['O15',sa.tot,2],['O16',sa.phS,2],['O18',m3,1],
-    ['O20',P.sup&&m3!=null?m3*1000/P.sup:null,2],['O21',(u=>u.real??u.des)(unidades(cabId)),1],['O22',(r.rad||{})[cabId]??radAuto(cabId,st.fecha),0]].forEach(([k,v,d])=>put(k,ptNum(v,d)));
+    ['O20',P.sup&&m3!=null?m3*1000/P.sup:null,2],['O21',(u=>u.real??u.des)(unidades(cabId)),1],['O22',(r.rad||{})[cabId]??radAuto(cabId,diaRiego(st.fecha)),0]].forEach(([k,v,d])=>put(k,ptNum(v,d)));
   const tapo=[],nut={},sinF={};for(const b of bidonesDe(cabId))for(const x of b.productos){if(!x.dosis)continue;const row=ptNutFila(x.p),real=dosisReal(b,x,cabId);if(real==null)continue;if(row)nut[row]=(nut[row]||0)+real;else sinF[x.p]=(sinF[x.p]||0)+real}
   // un abono sin fila en la hoja (sulfato de magnesio…) usa la de otro que la receta no lleva, con su nombre encima
   {const lib=[39,31,36,30,29].filter(i=>!(i in nut));for(const[p,v]of Object.entries(sinF)){const i=lib.shift();if(i==null)break;nut[i]=v;tapo.push(`L${i}:M${i}`);put('L'+i,pn(p),{rng:`L${i}:M${i}`,al:'l'})}}
@@ -9947,7 +9996,7 @@ function cultivoAjHTML(){const D=cuDraft(),g=esGestor(),dis=g?'':'disabled';
 async function cuGuardar(){const D=cuDraft();for(const c of [st.cfg,st.savedCfg]){c.fincaInfo=clone(D.fincaInfo);c.sectInfo=clone(D.sectInfo);c.parte=c.parte||{};for(const[cab,v]of Object.entries(D.sup)){c.parte[cab]={...parteFijos(cab),...(c.parte[cab]||{}),sup:v}}}
   try{await Store.setConfig(st.savedCfg);st.cuD=null;toast('Cultivo y datos del parte guardados');renderMain()}catch(e){toast(errMsg(e))}}
 $('#main').addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.cu;if(!k)return;const D=cuDraft(),[t,id,f]=k.split('|'),v=e.target.value.trim();
-  if(t==='f')(D.fincaInfo[id]=D.fincaInfo[id]||{})[f]=f==='productor'?v:v.toUpperCase();else if(t==='s')(D.sectInfo[id]=D.sectInfo[id]||{})[f]=f==='qh'?num(v):v.toUpperCase();else if(t==='c')D.sup[id]=num(v)});
+  if(t==='f')(D.fincaInfo[id]=D.fincaInfo[id]||{})[f]=f==='productor'?v:v.toUpperCase();else if(t==='s')(D.sectInfo[id]=D.sectInfo[id]||{})[f]=f==='qh'?num(v):v.toUpperCase();else if(t==='c')D.sup[id]=numG(v)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="cu-"]');if(!b)return;const a=b.dataset.act;
   if(a==='cu-save')cuGuardar();
   else if(a==='cu-todos'){const D=cuDraft(),F=D.fincaInfo[b.dataset.f]||{},f=(st.cfg.fincas||[]).find(x=>x.id===b.dataset.f);for(const cid of (f&&f.cabezales)||[]){const c=cabById(cid);if(!c)continue;for(const s of c.sectores){const S=D.sectInfo[s.id]=D.sectInfo[s.id]||{};for(const k of ['vari','cult','sust'])if(F[k])S[k]=F[k]}}renderMain();toast('Puesto en todos los sectores: pulsa «Guardar»')}});
@@ -9967,7 +10016,7 @@ function parteFijosHTML(cab){const P=pfDraft(),c=cabById(cab),g=esGestor(),dis=g
 async function pfGuardar(){const v=clone(pfDraft()),cab=st.pfD.cab;for(const c of [st.cfg,st.savedCfg])c.parte={...(c.parte||{}),[cab]:clone(v)};
   try{await Store.setConfig(st.savedCfg);toast('Datos fijos guardados');renderMain()}catch(e){toast(errMsg(e))}}
 $('#main').addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.pf;if(!k)return;const v=pfDraft(),val=e.target.value;
-  if(k==='productor')v.productor=val;else if(k==='sup')v.sup=num(val);else{const[,b,f]=k.split('|');(v.blk[b]=v.blk[b]||{})[f]=val.trim()}});
+  if(k==='productor')v.productor=val;else if(k==='sup')v.sup=numG(val);else{const[,b,f]=k.split('|');(v.blk[b]=v.blk[b]||{})[f]=val.trim()}});
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('pfx'))st.pfOpen=e.target.open},true);
 
 /* ---------- Satélite: radiación solar (Meteosat) y seguimiento de parcelas al aire libre (Sentinel-2) ---------- */
@@ -10003,7 +10052,7 @@ async function loadRad(force){const u=radUbic(),k=u.lat.toFixed(3)+','+u.lon.toF
 const radDias=()=>((st.rad&&st.rad.dias)||[]).filter(d=>d.f<hoy()&&d.n>=20);
 /* Riego de la finca frente al sol de cada día: m³ por cada 1.000 J/cm² */
 function radRiego(){const f=fincaAct();if(!f||!(f.cabezales||[]).length||!st.hist||!st.rad||!st.rad.dias)return null;
-  const m3=fe=>{const r=st.hist.find(x=>x.fecha===fe);if(!r||!r.m3)return null;let s=0,n=0;for(const c of f.cabezales)if(r.m3[c]!=null&&r.m3[c]!==''){s+=+r.m3[c]||0;n++}return n?s:null};
+  const m3=fe=>{const r=st.hist.find(x=>diaRiego(x.fecha)===fe);if(!r||!r.m3)return null;let s=0,n=0;for(const c of f.cabezales)if(r.m3[c]!=null&&r.m3[c]!==''){s+=+r.m3[c]||0;n++}return n?s:null};
   const filas=radDias().slice(-30).map(d=>({f:d.f,j:d.j,m3:m3(d.f)})).filter(x=>x.m3!=null&&x.m3>0&&x.j>=100);filas.forEach(x=>x.r=x.m3*1000/x.j);
   if(filas.length<4)return{f,filas,poco:true};
   const ult=filas[filas.length-1],prev=filas.slice(-15,-1).map(x=>x.r).sort((a,b)=>a-b),med=prev[Math.floor(prev.length/2)];
@@ -10896,7 +10945,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};completaProd(c);c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v287-paloma-riego';
+window.APP_V='abonado-v288-paloma-riego';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;

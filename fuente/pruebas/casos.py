@@ -59,8 +59,8 @@ def cm_cab(b, cab, r):
     if not pp or not pp.get('dosis') or not b.get('kgPrincipal') or not b.get('lpcm'): return None
     m3 = r.get('m3') or {}
     if any(m3.get(c) is None for c in b['cabezales']): return None
-    esp = lambda c: pp['dosis'] * (1000 / b['kgPrincipal']) * m3[c] / 100 / b['lpcm']
-    return esp(cab) + (cm - sum(esp(c) for c in b['cabezales'])) / len(b['cabezales'])
+    t = sum(m3[c] for c in b['cabezales'])      # v288: en proporción a los m³ de cada cabezal
+    return cm * m3[cab] / t if t > 0 else None
 def calcular(copia, U):
     cfg = copia['config']; out = {}
     for r in copia['registros']:
