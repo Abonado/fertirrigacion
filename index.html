@@ -1085,8 +1085,12 @@ const PRODUCTOS = {
   trad:{n:'Tradecorp calcio',liq:false,ce:0,un:0},
   fe:{n:'Microstep especial Fe',liq:false,ce:0,un:0},
   hno3:{n:'Ácido nítrico',liq:true,ce:0,un:15},
-  sma:{n:'Sulfato monoamónico',liq:false,ce:0,un:0}
+  sma:{n:'Sulfato monoamónico',liq:false,ce:0,un:0},
+  mgn:{n:'Nitrato de magnesio',liq:false,ce:1,un:11},   /* factores de CE de Juanjo (v287): nitrato ×1, sulfato ×0,6 */
+  mgso4:{n:'Sulfato de magnesio',liq:false,ce:0.6,un:0}
 };
+/* Si alguien ya se había creado a mano el de magnesio con la CE a 0, se le pone la suya para que cuente en el incremento */
+function completaProd(c){for(const[k,v]of Object.entries(c.productos||{})){if(PRODUCTOS[k]||!v||+v.ce)continue;const n=String(v.n||'').toLowerCase().normalize('NFD');if(/nitrat.*magn/.test(n))v.ce=PRODUCTOS.mgn.ce;else if(/sulfat.*magn/.test(n))v.ce=PRODUCTOS.mgso4.ce}return c}
 const POT=['kno3','k2so4','kcl','mkp','nacl','zn','mn','h3po4'];
 function pot(id,cabs,lpcm,kg,d,cmH,ej){return{id,nombre:'Depósito potásico',cabezales:cabs,lpcm,capacidad:5000,principal:'kno3',kgPrincipal:kg,venturis:2,reparto:true,cmHabitual:cmH,ejCm:ej,productos:POT.map((p,i)=>({p,dosis:d[i]}))}}
 function cal(id,cabs,lpcm,kg,dc,dt,cmH,ej){return{id,nombre:'Depósito solución cálcica',cabezales:cabs,lpcm,capacidad:5000,principal:'ca',kgPrincipal:kg,venturis:1,reparto:true,cmHabitual:cmH,ejCm:ej,productos:[{p:'ca',dosis:dc},{p:'trad',dosis:dt}]}}
@@ -1207,13 +1211,19 @@ const nSac=n=>n+(n===1?' saco':' sacos');
 function sacosTxt(p,kg){const z=sacoDe(p);if(!z||!(kg>0.001))return '';const n=Math.floor(kg/z+1e-6),r=kg-n*z;return (n?nSac(n):'')+(r>0.05?(n?' + ':'')+fmt(r,1)+' kg':'')}
 const sacIn=(p,kg)=>{const z=sacoDe(p);return kg==null||!z?'':inVal(+(kg/z).toFixed(2))};
 // kg (o L) del producto principal por 1000 L ÷ su salida deseada = dilución del depósito
-function factor(b){const pp=b.productos.find(x=>x.p===b.principal);return pp&&pp.dosis>0&&b.kgPrincipal?b.kgPrincipal/pp.dosis:0}
+/* El que manda (v287): el abono al que se refieren los «kg por 1000 L». Normalmente es el principal del depósito; en Receta se puede elegir otro
+   (nitrato o sulfato potásico). `principal` sigue diciendo qué depósito es (partes, gráficas) y no se toca. */
+const baseDe=b=>b.manda&&b.productos.some(x=>x.p===b.manda)?b.manda:b.principal;
+const mandaOpc=b=>{const o=['kno3','k2so4'].filter(p=>b.productos.some(x=>x.p===p)),x=baseDe(b);return o.includes(x)?o:[x]};
+/* Cambia el que manda sin cambiar la mezcla: los kg pasan a ser los que ya lleva del nuevo */
+function ponManda(b,p){const x=b.productos.find(y=>y.p===p);if(!x||p===baseDe(b))return !!x;if(!(x.dosis>0))return false;const k=conc(b,x);b.manda=p;if(k>0)b.kgPrincipal=+k.toFixed(2);return true}
+function factor(b){const pp=b.productos.find(x=>x.p===baseDe(b));return pp&&pp.dosis>0&&b.kgPrincipal?b.kgPrincipal/pp.dosis:0}
 const conc=(b,x)=>(x.dosis||0)*factor(b);                     // kg o L por 1000 L de depósito
 function m3Total(b){let s=0;for(const c of b.cabezales){const v=st.reg.m3[c];if(v==null)return null;s+=v}return s}
 // Depósito compartido: a cada cabezal le toca lo esperado por sus m³ y la receta,
 // y la diferencia con lo gastado de verdad se reparte a partes iguales
 function cmCab(b,cab){const cm0=st.reg.cm[b.id];if(cm0==null)return null;const cm=Math.max(0,cm0-((st.reg.perd||{})[b.id]||0));if(b.cabezales.length<2)return cm;
-  const pp=b.productos.find(x=>x.p===b.principal);if(!pp||!pp.dosis||!b.kgPrincipal||!b.lpcm)return null;
+  const pp=b.productos.find(x=>x.p===baseDe(b));if(!pp||!pp.dosis||!b.kgPrincipal||!b.lpcm)return null;
   const esp=c=>{const m=st.reg.m3[c];return m==null?null:pp.dosis*(1000/b.kgPrincipal)*m/100/b.lpcm};
   const es=b.cabezales.map(esp);if(es.some(v=>v==null))return null;
   return esp(cab)+(cm-es.reduce((a,v)=>a+v,0))/b.cabezales.length}
@@ -1222,6 +1232,7 @@ function litros(b,cab){const cm=cmCab(b,cab);return cm==null?null:cm*b.lpcm}
 function dosisReal(b,x,cab){const L=litros(b,cab),m=st.reg.m3[cab];if(L==null||!m)return null;return L*conc(b,x)/10/m}
 function estado(real,des){if(real==null||!des)return{c:'nd',t:'—'};const d=(real-des)/des;const a=Math.abs(d);
   return{c:a<=0.10?'ok':a<=0.20?'warn':'bad',t:(d>0?'+':d<0?'−':'')+fmt(Math.abs(d*100),0)+'%',d}}
+/* Incremento de CE de la receta (µS/cm): Σ dosis (g/hL o cc/hL) × CE del producto ÷ 0,9 × 10. Lo que está a 0 no suma */
 function ceEstimada(cab){let s=0;for(const b of bidonesDe(cab))for(const x of b.productos)s+=(x.dosis||0)*(prod(x.p).ce||0);return s/0.9*10}
 function reparto(cab){const bs=bidonesDe(cab).filter(b=>b.reparto);const v=bs.map(b=>{const f=factor(b);return f?1000/f:0});const t=v.reduce((a,c)=>a+c,0);return bs.map((b,i)=>({b,pct:t?v[i]*100/t:0}))}
 function drenPct(s,bj){const min=st.reg.min[s.id],ml=st.reg.dren[bj.id];if(min==null||ml==null||!min||!bj.caudal)return null;return ml*100/(min*bj.caudal)}
@@ -1238,7 +1249,8 @@ const porRiego=s=>{const m=st.reg.min[s.id],n=(st.reg.rie||{})[s.id];return m!=n
 function valSect(r,s,k){const m=r[k]||{},v=s.bandejas.map(bj=>m[bj.id]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:(m[s.id]??null)}
 function mediaSect(r,cab,k){const v=cabById(cab).sectores.map(s=>valSect(r,s,k)).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 function kgDia(cab){const o={};for(const b of bidonesDe(cab)){const L=litros(b,cab);if(L==null)continue;for(const x of b.productos){if(!x.dosis)continue;o[x.p]=(o[x.p]||0)+L*conc(b,x)/1000}}return o}
-function dosisPrincipales(cab){const out={};for(const b of bidonesDe(cab)){const x=b.productos.find(p=>p.p===b.principal);if(!x||!x.dosis)continue;out[b.id]={real:dosisReal(b,x,cab),des:x.dosis}}return out}
+const grafDe=b=>b.productos.find(p=>p.p===b.principal&&p.dosis)||b.productos.find(p=>p.p===baseDe(b)&&p.dosis);
+function dosisPrincipales(cab){const out={};for(const b of bidonesDe(cab)){const x=grafDe(b);if(!x)continue;out[b.id]={real:dosisReal(b,x,cab),des:x.dosis}}return out}
 
 /* ---------- Vistas ---------- */
 const TABS=[['hoy','Hoy'],['mas','Más'],['choy','Hoy'],['cmas','Más'],['ccamp','Campaña'],['notas','Mis notas'],['cnotas','Mis notas'],['cuentas','Cuentas del día'],['cmbid','CM de bidones'],['drenaje','Drenaje'],['rellenar','Rellenar depósito'],['receta','Receta'],['aforo','Cálculo del aforo'],['instal','Mapa de la finca'],['planriego','Planos de riego'],['diseno','Diseño a mano'],['estres','Clima y estrés'],['plagas','Trampas y revisión'],['trampas','Trampas QR'],['riesgo','Riesgo'],['solucion','Solución nutritiva'],['parte','Parte diario'],['partes','Partes recibidos'],['global','Datos totales'],['ubic','Fichar y ubicación'],['cubic','Fichar y ubicación'],['mapa','Mapa de naves'],['vivo','Finca en vivo'],['cvivo','Finca en vivo'],['tareas','Tareas'],['almacen','Almacén'],['material','Material'],['montaje','Montaje con IA'],['cultivo','Crecimiento'],['historial','Historial'],['graficas','Gráficas'],['informe','Informe'],['cuaderno','Cuaderno de explotación'],['diagnostico','Diagnóstico por foto'],['dron','Inspección con dron'],['chatia','Pregunta a FIELD & DATA'],['mensajes','Mensajes'],['consultas','Consultas al técnico'],['casist','Asistencia'],['cincid','Incidencias'],['ctareas','Tareas'],['otrat','Tratamientos'],['mant','Mantenimiento'],['cotrat','Tratamientos'],['corend','Rendimiento'],['coparte','Parte del día'],['cmensajes','Mensajes'],['ctiempo','Tiempo'],['cajustes','Ajustes'],['cogente','Collas y gente'],['qrtaller','Entrada al taller'],['cqrtaller','Entrada al taller'],['tiempo','Tiempo'],['climanv','Clima de las naves'],['m3mes','M³ del mes'],['ajriego','Ajuste del riego'],['calcriego','Calculadora de riego'],['suelo','Riego en suelo (sensor)'],['ucprueba','Probar uCrop'],['satelite','Satélite'],['ajustes','Ajustes'],['estructura','Fincas y cabezales'],['catalogo','Catálogo'],['taller','Taller de sensores'],['robolab','RoboLab XXI'],['aparatos','Mis aparatos'],['cajon','Cajón y compra']];
@@ -2792,8 +2804,8 @@ const m3GrNom=(c,g)=>{const n=g.map(s=>c.sectores.indexOf(s)+1);return n.length=
 function m3GrSuma(cid){const c=cabById(cid),G=m3Gr(c);if(!G)return;const r=st.reg,v=G.map((_,i)=>(r.m3g||{})[cid+'_'+i]);r.m3[cid]=v.every(x=>x!=null)?+v.reduce((a,b)=>a+b,0).toFixed(3):null;marcaReg('m3.'+cid)}
 const esArbol=c=>esSuelo(c)&&c.arboles>0,uArb=p=>uCant(p)==='L'?'ml':'g';
 const pctDe=(b,x)=>conc(b,x)/10;   // % en el depósito (12 % = 120 kg por 1000 L)
-function pctPon(b,p,pct){const pp=b.productos.find(x=>x.p===b.principal),x=b.productos.find(y=>y.p===p);if(!pp||!x||!(pct>=0))return;
-  if(p===b.principal){const antes=b.productos.map(y=>[y,conc(b,y)]);if(!(pp.dosis>0))pp.dosis=1;b.kgPrincipal=pct*10;for(const[y,cc]of antes)if(y!==pp)y.dosis=b.kgPrincipal>0?cc*pp.dosis/b.kgPrincipal:y.dosis}
+function pctPon(b,p,pct){const pp=b.productos.find(x=>x.p===baseDe(b)),x=b.productos.find(y=>y.p===p);if(!pp||!x||!(pct>=0))return;
+  if(p===baseDe(b)){const antes=b.productos.map(y=>[y,conc(b,y)]);if(!(pp.dosis>0))pp.dosis=1;b.kgPrincipal=pct*10;for(const[y,cc]of antes)if(y!==pp)y.dosis=b.kgPrincipal>0?cc*pp.dosis/b.kgPrincipal:y.dosis}
   else x.dosis=b.kgPrincipal>0?pct*10*pp.dosis/b.kgPrincipal:0}
 /* Cuentas en suelo: los L gastados del depósito, y de cada producto lo gastado y por hectárea */
 function sueloCuentas(b,c){const L=litros(b,c.id),ha=c.ha||0,ar=esArbol(c)?c.arboles:0;let h=nivelHTML(b);
@@ -2860,7 +2872,7 @@ function tankDose(b,c){const shared=b.cabezales.length>1,cm=cmCab(b,c.id),L=litr
   let h=nivelHTML(b);
   h+=`<div class="tbl"><table><thead><tr><th>Producto</th><th>Deseada</th><th>Real</th><th>Desv.</th><th>× ${fmt(b.lpcm,b.lpcm%1?1:0)}</th></tr></thead><tbody>`;
   for(const x of b.productos){if(!x.dosis)continue;const r=dosisReal(b,x,c.id),e=estado(r,x.dosis);
-    h+=`<tr><td>${esc(prod(x.p).n)}</td><td>${x.dosis.toLocaleString('es-ES',{maximumFractionDigits:2})}</td><td><b>${fmt(r,3)}</b></td><td><span class="pill ${e.c}">${e.t}</span></td><td>${x.p===b.principal?'<b>'+fmt(litros(b,c.id),1)+'</b>':''}</td></tr>`}
+    h+=`<tr><td>${esc(prod(x.p).n)}</td><td>${x.dosis.toLocaleString('es-ES',{maximumFractionDigits:2})}</td><td><b>${fmt(r,3)}</b></td><td><span class="pill ${e.c}">${e.t}</span></td><td>${x.p===baseDe(b)?'<b>'+fmt(litros(b,c.id),1)+'</b>':''}</td></tr>`}
   return h+`</tbody></table></div>`}
 /* ---------- Ajustar el incremento: cuando el abono sale bajo (o alto) en las cuentas del día ----------
    El equipo mete abono hasta subir la CE del agua lo que marca el «incremento»; lo que entra de cada depósito lo reparten los venturis.
@@ -3256,11 +3268,11 @@ function vReceta(){const c=cabById(st.cab);if(esSuelo(c))return recetaSuelo(c);l
   if(esGestor())h+=`<section class="card"><div class="field"><label for="rec_f">Este cambio de receta empieza el</label><div class="inp"><input type="date" id="rec_f" data-hr="rfecha" max="${hoy()}" value="${st.recFecha||hoy()}"></div></div><div class="note">Si os dieron la receta otro día y la metéis más tarde, pon aquí ese día: así sale bien en la hoja de cambios de receta.</div></section>`;
   for(const b of bidonesDe(st.cab)){const otros=b.cabezales.filter(x=>x!==c.id).map(x=>cabById(x).nombre).join(', ');
     h+=`<section class="card"><div class="tank-h"><div><h3>${esc(b.nombre)}</h3><div class="sub">${otros?'Compartido con '+esc(otros)+' · ':''}Capacidad ${fmt(b.capacidad,0)} L</div></div>
-      <div class="field"><label for="kg_${b.id}">${esc(prod(b.principal).n)} por 1000 L</label><div class="inp"><input id="kg_${b.id}" data-k="cfg.kg.${b.id}" inputmode="decimal" autocomplete="off" value="${inVal(b.kgPrincipal)}"><span class="u">${uCant(b.principal)}</span></div></div></div>
+      <div class="field">${esGestor()&&mandaOpc(b).length>1?`<label for="kgm_${b.id}">Manda (kg por 1000 L)</label><div class="inp"><select id="kgm_${b.id}" data-recmanda="${b.id}">${mandaOpc(b).map(q=>`<option value="${q}" ${q===baseDe(b)?'selected':''}>${esc(pn(q))}</option>`).join('')}</select></div>`:`<label for="kg_${b.id}">${esc(prod(baseDe(b)).n)} por 1000 L</label>`}<div class="inp"><input id="kg_${b.id}" data-k="cfg.kg.${b.id}" inputmode="decimal" autocomplete="off" value="${inVal(b.kgPrincipal)}" aria-label="${esc(pn(baseDe(b)))} por 1000 L"><span class="u">${uCant(baseDe(b))}</span></div></div></div>
       <div class="tbl"><table><thead><tr><th>Producto</th><th>Salida deseada</th><th>Por 1000 L</th><th>Por ${fmt(b.capacidad,0)} L</th><th>Constante</th></tr></thead><tbody>`;
-    b.productos.forEach((x,i)=>{h+=`<tr><td>${esc(prod(x.p).n)}</td><td><div class="inp sm" style="display:inline-flex"><input id="ds_${b.id}_${i}" data-k="cfg.dosis.${b.id}.${i}" inputmode="decimal" autocomplete="off" value="${inVal(x.dosis)}"><span class="u">${uDosis(x.p)}</span></div></td>
+    b.productos.forEach((x,i)=>{h+=`<tr><td>${esc(prod(x.p).n)}${esGestor()&&!x.dosis&&x.p!==b.principal&&x.p!==baseDe(b)?` <button type="button" class="edx noprint" data-recdel="${b.id}" data-p="${esc(x.p)}" aria-label="Quitar ${esc(pn(x.p))} de este depósito">×</button>`:''}</td><td><div class="inp sm" style="display:inline-flex"><input id="ds_${b.id}_${i}" data-k="cfg.dosis.${b.id}.${i}" inputmode="decimal" autocomplete="off" value="${inVal(x.dosis)}"><span class="u">${uDosis(x.p)}</span></div></td>
       <td data-out="c1_${b.id}_${i}">${x.dosis?fmt(conc(b,x),2)+' '+uCant(x.p):'—'}</td><td data-out="c2_${b.id}_${i}">${x.dosis?fmt(conc(b,x)*b.capacidad/1000,1)+' '+uCant(x.p):'—'}</td><td data-out="c3_${b.id}_${i}">${x.dosis&&conc(b,x)?fmt(1000/conc(b,x),1):'—'}</td></tr>`});
-    h+=`</tbody></table></div><div data-out="mez_${b.id}">${mezAvisoHTML(b)}</div>${b.principal==='kno3'?`<div data-out="suma_${b.id}">${sumaPotHTML(b)}</div>`:''}</section>`}
+    h+=`</tbody></table></div>${esGestor()?`<div class="row noprint"><div class="inp"><select data-recadd="${b.id}" aria-label="Añadir un abono a ${esc(b.nombre)}"><option value="">+ Añadir otro abono a este depósito…</option>${Object.entries(st.cfg.productos).filter(([k])=>!b.productos.some(x=>x.p===k)).sort((a,z)=>pn(a[0]).localeCompare(pn(z[0]),'es')).map(([k])=>`<option value="${k}">${esc(pn(k))}</option>`).join('')}<option value="__nuevo">Otro que no está en la lista…</option></select></div></div>${st.recNuevo===b.id?`<div class="edd noprint" id="recnuevo"><div class="frm"><div class="field"><label for="rn_n">Nombre del abono</label><div class="inp"><input id="rn_n" style="text-transform:none" autocomplete="off"></div></div><div class="field"><label for="rn_ce">CE (×)</label><div class="inp sm"><input id="rn_ce" inputmode="decimal" autocomplete="off" placeholder="0"></div></div><label class="chk"><input type="checkbox" id="rn_l"> Líquido</label></div><div class="note">CE: por cuánto se multiplica en la cuenta del incremento (nitrato potásico 1,27; sulfato potásico 1,41…). Si no lo sabes, déjalo vacío y no suma.</div><div class="row"><button type="button" class="btn pri sm" data-recnok="${b.id}">Añadir al depósito</button><button type="button" class="btn sm" data-recnno="1">Cancelar</button></div></div>`:''}`:''}<div data-out="mez_${b.id}">${mezAvisoHTML(b)}</div>${b.principal==='kno3'?`<div data-out="suma_${b.id}">${sumaPotHTML(b)}</div>`:''}</section>`}
   if(esAdminU())h+=plHTML(c);   // de momento solo lo ve el administrador
   h+=mezTablaHTML();
   return h+`<div class="note">Cada receta que se guarda queda apuntada en la hoja mensual «Cambios de receta» (Riego → Parte diario).</div>`}
@@ -3269,12 +3281,13 @@ function vReceta(){const c=cabById(st.cab);if(esSuelo(c))return recetaSuelo(c);l
    cambia de paso, y lo pasa a la receta (luego se revisa y se pulsa Guardar).
    Riquezas de los sólidos: las del saco (K₂O × 0,83 = K; P₂O₅ × 0,436 = P). Los líquidos (ácidos y solución cálcica) usan
    las mismas riquezas que «Solución nutritiva» (se cambian allí). No cuenta lo que ya trae el agua. */
-const PL_EL={N:['Nitrógeno',14.007],P:['Fósforo',30.97],K:['Potasio',39.10],Ca:['Calcio',40.08],S:['Azufre',32.06],Fe:['Hierro',55.85],Zn:['Zinc',65.38],Mn:['Manganeso',54.94],Na:['Sodio',22.99],Cl:['Cloro',35.45]};
-const PL_ORD=['N','P','K','Ca','S','Fe','Zn','Mn','Na','Cl'];
+const PL_EL={N:['Nitrógeno',14.007],P:['Fósforo',30.97],K:['Potasio',39.10],Ca:['Calcio',40.08],Mg:['Magnesio',24.305],S:['Azufre',32.06],Fe:['Hierro',55.85],Zn:['Zinc',65.38],Mn:['Manganeso',54.94],Na:['Sodio',22.99],Cl:['Cloro',35.45]};
+const PL_ORD=['N','P','K','Ca','Mg','S','Fe','Zn','Mn','Na','Cl'];
 /* Sólidos: % de cada elemento y de dónde sale (lo que pone el saco) */
 const PL_SOL={kno3:{N:[13.5,'N 13,5 %'],K:[38.2,'K₂O 46 % × 0,83']},k2so4:{K:[42.3,'K₂O 51 % × 0,83'],S:[17.5,'azufre del sulfato']},
   kcl:{K:[49.8,'K₂O 60 % × 0,83'],Cl:[47.6,'cloruro']},mkp:{P:[22.7,'P₂O₅ 52 % × 0,436'],K:[28.2,'K₂O 34 % × 0,83']},nacl:{Na:[39.3,'sodio'],Cl:[60.7,'cloruro']},
   zn:{Zn:[35,'monohidrato, ~35 %'],S:[17.5,'azufre del sulfato']},mn:{Mn:[31,'monohidrato, ~31 %'],S:[18,'azufre del sulfato']},
+  mgn:{N:[10.9,'hexahidrato, N 10,9 %'],Mg:[9.5,'MgO 15,7 % × 0,603']},mgso4:{Mg:[9.86,'MgO 16,3 % × 0,603'],S:[13,'azufre del sulfato']},
   trad:{Ca:[10,'calcio quelatado, ~10 %']},fe:{Fe:[6,'Fe-EDDHA 6 %, de él 4,5 % orto-orto']}};
 function plRiq(cab){return{...NU_RIQ,...(((st.cfg.nutri||{})[cab]||{}).riq||{})}}
 /* Lo que da 1 unidad de dosis (1 g/hL o 1 cc/hL) de cada producto: ppm de cada elemento y cómo se calcula */
@@ -3295,15 +3308,15 @@ function plTotal(cab){const T={},por={},sin=[];
 function plTablaHTML(c){const{T,por,sin}=plTotal(c.id),els=PL_ORD.filter(e=>T[e]>0.005);
   if(!els.length)return '<div class="note">La receta de este cabezal no tiene dosis todavía.</div>';
   return `<div class="tbl"><table class="pltab"><thead><tr><th>Nutriente</th><th>ppm</th><th>mmol/L</th><th>De dónde viene (ppm)</th></tr></thead><tbody>
-    ${els.map(e=>`<tr><td><b>${PL_EL[e][0]}</b></td><td><b>${plF(T[e])}</b></td><td>${['N','P','K','Ca','S'].includes(e)?fmt(plMm(e,T[e]),2):'—'}</td><td><small>${por[e].sort((a,b)=>b[1]-a[1]).map(([p,q])=>esc(pn(p))+' '+plF(q)).join(' · ')}</small></td></tr>`).join('')}
-    <tr><td><b>Magnesio</b></td><td>0</td><td>0</td><td><small>La receta no lleva magnesio: tiene que venir del agua (míralo en el análisis)</small></td></tr></tbody></table></div>
+    ${els.map(e=>`<tr><td><b>${PL_EL[e][0]}</b></td><td><b>${plF(T[e])}</b></td><td>${['N','P','K','Ca','Mg','S'].includes(e)?fmt(plMm(e,T[e]),2):'—'}</td><td><small>${por[e].sort((a,b)=>b[1]-a[1]).map(([p,q])=>esc(pn(p))+' '+plF(q)).join(' · ')}</small></td></tr>`).join('')}
+    ${T.Mg>0.005?'':'<tr><td><b>Magnesio</b></td><td>0</td><td>0</td><td><small>La receta no lleva magnesio: tiene que venir del agua (míralo en el análisis)</small></td></tr>'}</tbody></table></div>
     <div class="note">ppm = gramos por m³ de riego = mg por litro. No cuenta lo que ya trae el agua. Boro, cobre y molibdeno no los lleva ningún producto de la receta.${sin.length?' Sin datos de: '+esc(sin.join(', '))+'.':''}</div>`}
 /* Las cuentas de un producto, paso a paso */
 function plPasos(b,x,cab){const pr=prod(x.p),C=plComp(x.p,cab),q=x.dosis*10,L=[];if(!C)return [];
   L.push(pr.liq?`${plD(x.dosis)} cc/hL × 10 = <b>${plD(q)} mL</b> en cada m³ de riego (1 hL = 100 L y 1 m³ = 1000 L)`:`${plD(x.dosis)} g/hL × 10 = <b>${plD(q)} g</b> en cada m³ de riego (1 hL = 100 L y 1 m³ = 1000 L)`);
   for(const[e,v]of Object.entries(C)){const ppm=v.ppm*x.dosis;
-    L.push(pr.liq?`${PL_EL[e][0]}: ${plD(q)} mL × ${fmt(v.gml,3)} g/mL = <b>${plF(ppm)} ppm</b>${['N','P','K','Ca','S'].includes(e)?` → ÷ ${fmt(PL_EL[e][1],1)} = ${fmt(plMm(e,ppm),2)} mmol/L`:''} <small class="note">(${esc(v.de)})</small>`
-      :`${PL_EL[e][0]}: ${plD(q)} g × ${fmt(v.pc,1)} % = <b>${plF(ppm)} ppm</b>${['N','P','K','Ca','S'].includes(e)?` → ÷ ${fmt(PL_EL[e][1],1)} = ${fmt(plMm(e,ppm),2)} mmol/L`:''} <small class="note">(${esc(v.de)})</small>`)}
+    L.push(pr.liq?`${PL_EL[e][0]}: ${plD(q)} mL × ${fmt(v.gml,3)} g/mL = <b>${plF(ppm)} ppm</b>${['N','P','K','Ca','Mg','S'].includes(e)?` → ÷ ${fmt(PL_EL[e][1],1)} = ${fmt(plMm(e,ppm),2)} mmol/L`:''} <small class="note">(${esc(v.de)})</small>`
+      :`${PL_EL[e][0]}: ${plD(q)} g × ${fmt(v.pc,1)} % = <b>${plF(ppm)} ppm</b>${['N','P','K','Ca','Mg','S'].includes(e)?` → ÷ ${fmt(PL_EL[e][1],1)} = ${fmt(plMm(e,ppm),2)} mmol/L`:''} <small class="note">(${esc(v.de)})</small>`)}
   const k=conc(b,x);if(k)L.push(`En el depósito: <b>${fmt(k,2)} ${uCant(x.p)} por cada 1000 L</b> → ${fmt(k*b.capacidad/1000,1)} ${uCant(x.p)} en los ${fmt(b.capacidad,0)} L (cada 1000 L de depósito dan para ${fmt(factor(b)?factor(b)*100:null,0)} m³ de riego)`);
   return L}
 function plCuentasHTML(c){const B=bidonesDe(c.id);let h='';
@@ -3312,7 +3325,7 @@ function plCuentasHTML(c){const B=bidonesDe(c.id);let h='';
   return h||'<div class="note">Sin dosis en la receta.</div>'}
 /* ---- Simulador: subir o bajar un nutriente ---- */
 st.pl={n:'K',v:0.5,u:'mmol',p:null};
-const PL_NUT=['K','N','P','Ca','Fe','Zn','Mn'];
+const PL_NUT=['K','N','P','Ca','Mg','Fe','Zn','Mn'];
 /* Productos de este cabezal que llevan ese nutriente (los cloruros solo si ya se usan: al tomate no le conviene el cloro) */
 function plCands(cab,e){const out=[];for(const b of bidonesDe(cab))for(const x of b.productos){const C=plComp(x.p,cab);if(C&&C[e]&&!(['kcl','nacl'].includes(x.p)&&!x.dosis)&&!out.some(o=>o.x.p===x.p))out.push({b,x,C})}return out}
 function plRecom(c,e,cands,baja){const tiene=p=>cands.find(o=>o.x.p===p),phS=(st.reg.phS||{})[c.id];
@@ -3322,6 +3335,7 @@ function plRecom(c,e,cands,baja){const tiene=p=>cands.find(o=>o.x.p===p),phS=(st
   if(e==='P'){if(phS!=null&&phS>6&&tiene('h3po4'))return{p:'h3po4',por:`El pH del riego de hoy está en ${fmt(phS,1)}: el ácido fosfórico aporta fósforo y además baja el pH.`};
     return r('mkp',phS!=null?`El pH del riego de hoy está en ${fmt(phS,1)}: el fosfato monopotásico aporta fósforo sin acidificar más.`:'El fosfato monopotásico aporta fósforo sin acidificar más. Si el pH del riego está alto, elige el ácido fosfórico (apunta el pH de salida en Drenaje y la app lo tiene en cuenta).')||r('h3po4','Es el único producto con fósforo de este cabezal.')}
   if(e==='Ca')return r('ca','La solución cálcica es la fuente de calcio. El Tradecorp a dosis de riego aporta muy poco.')||r('trad','Es el único producto con calcio de este cabezal.');
+  if(e==='Mg')return r('mgso4','El sulfato de magnesio sube el magnesio sin meter nitrógeno.')||r('mgn','El nitrato de magnesio sube el magnesio y también el nitrógeno.');
   const u={Fe:'fe',Zn:'zn',Mn:'mn'}[e];return r(u,'Es el producto de este cabezal que lleva '+PL_EL[e][0].toLowerCase()+'.')}
 function plCalc(c){const S=st.pl,e=S.n,cands=plCands(c.id,e);if(!cands.length)return{e,cands,err:`Ningún depósito de ${c.nombre} lleva ${PL_EL[e][0].toLowerCase()}.`};
   const v=+S.v;if(!v)return{e,cands,err:'Escribe cuánto quieres subir (o bajar, en negativo).'};
@@ -3345,7 +3359,7 @@ function plResHTML(c){const R=plCalc(c);if(R.err)return `<div class="note">${esc
   P.push(st.pl.u==='mmol'?`Quieres ${R.baja?'bajar':'subir'} ${fmt(Math.abs(st.pl.v),2)} mmol/L de ${n}: ${fmt(Math.abs(st.pl.v),2)} × ${fmt(PL_EL[e][1],1)} = <b>${plF(Math.abs(R.dppm))} ppm</b>`:`Quieres ${R.baja?'bajar':'subir'} <b>${plF(Math.abs(R.dppm))} ppm</b> de ${n}`);
   P.push(`Cada ${u} de ${esc(pn(x.p))} da <b>${fmt(R.ppE,2)} ppm</b> de ${n} <small class="note">(${esc(R.sel.C[e].de)}${pr.liq?'':' ÷ 10'})</small>`);
   P.push(`${plF(Math.abs(R.dppm))} ÷ ${fmt(R.ppE,2)} = <b>${fmt(Math.abs(R.dd),2)} ${u} ${R.baja?'menos':'más'}</b> → de ${plD(R.ant)} a <b>${plD(R.nueva)} ${u}</b>`);
-  const prin=R.b.principal===x.p;
+  const prin=baseDe(R.b)===x.p;
   P.push(prin?`En el depósito: el ${esc(pn(x.p))} es el que manda en el ${esc(R.b.nombre.toLowerCase())}, así que se queda en <b>${fmt(R.kN,2)} ${uC} por 1000 L</b>; lo que cambia es cuánto concentrado se inyecta${R.otros.length?', y por eso cambian los kg de los demás: '+R.otros.map(([y,a,nn])=>`${esc(pn(y.p))} ${fmt(a,2)} → ${fmt(nn,2)} ${uCant(y.p)}`).join(' · '):''}`
     :`En el depósito: ${fmt(R.kA,2)} → <b>${fmt(R.kN,2)} ${uC} por cada 1000 L</b> (${R.kN>=R.kA?'+':''}${fmt(R.kN-R.kA,2)}) → ${fmt(R.kN*cap/1000,1)} ${uC} en los ${fmt(cap,0)} L`);
   P.push(`También cambia: ${R.efe.length?R.efe.map(([el,q])=>`${PL_EL[el][0].toLowerCase()} ${q>0?'+':''}${plF(q)} ppm`).join(' · ')+' · ':''}CE del riego ≈ ${R.dCE>=0?'+':''}${fmt(R.dCE,0)} µS/cm`);
@@ -3380,7 +3394,7 @@ const MEZ_T=[['urea','Urea'],['nam','Nitrato de amonio'],['sam','Sulfato de amon
 const MEZ_F={nam:'C',sam:'IC',nca:'CCI',nmg:'CCCC',map:'CCCII',mkp:'CCCIIC',nk:'CCRCCCC',sk:'CCRIICCC',clk:'CCCICCCCR',afo:'CCCIICCCCC',ani:'CCCCCCCCCCC',asu:'CCCIICCCRCCC',smi:'CCCIIICCRCCCC',que:'CCCRRRCCCCRICC',smg:'CCCIIICCRCCCCCC'};
 const MEZ=(()=>{const o={},col=MEZ_T.map(x=>x[0]);for(const[f,v]of Object.entries(MEZ_F))[...v].forEach((c,i)=>{o[f+'|'+col[i]]=c;o[col[i]+'|'+f]=c});return o})();
 const mezDe=(a,b)=>!a||!b?null:a===b?'C':MEZ[a+'|'+b]||null;
-const MEZ_DEF={kno3:'nk',k2so4:'sk',kcl:'clk',mkp:'mkp',zn:'smi',mn:'smi',h3po4:'afo',ca:'nca',trad:'que',fe:'que',hno3:'ani'};
+const MEZ_DEF={kno3:'nk',k2so4:'sk',kcl:'clk',mkp:'mkp',zn:'smi',mn:'smi',h3po4:'afo',ca:'nca',trad:'que',fe:'que',hno3:'ani',mgn:'nmg',mgso4:'smg'};
 const mezTipo=p=>{const c=st.cfg.mezTipo||{};return p in c?c[p]:(MEZ_DEF[p]||'')};
 const MEZ_N={C:['ok','Compatibles'],R:['warn','Se reduce la solubilidad'],I:['bad','Incompatibles']};
 function mezBidon(b){const ps=b.productos.filter(x=>x.dosis>0).map(x=>x.p),out=[];
@@ -3398,15 +3412,28 @@ function mezTablaHTML(){const ps=Object.keys(st.cfg.productos),ed=esGestor(),M=s
     ${fil.map(([f,n],i)=>`<tr><th>${esc(n)}</th>${col.map(([c],j)=>j<=i?`<td class="${MEZ_N[mezDe(f,c)][0]}">${mezDe(f,c)}</td>`:'<td></td>').join('')}</tr>`).join('')}</tbody></table></div>
     <div class="lbl">Tipo de cada producto de la app en la tabla</div><div class="mezty">${ps.map(p=>`<label class="field"><span>${esc(pn(p))}</span><div class="inp"><select data-mezt="${p}" ${ed?'':'disabled'}><option value="">No está en la tabla</option>${MEZ_T.map(([k,n])=>`<option value="${k}" ${mezTipo(p)===k?'selected':''}>${esc(n)}</option>`).join('')}</select></div></label>`).join('')}</div>
     <div class="note">Tabla del tablón de la finca. Tradecorp calcio y Microstep van como «Quelatos»: si alguno no lo es, cámbialo aquí. ${ed?'Los cambios se guardan con «Guardar» abajo.':''}</div></details></section>`}
+function recAdd(id,p){const b=st.cfg.bidones.find(x=>x.id===id);if(!b)return;st.recNuevo=null;let i=b.productos.findIndex(x=>x.p===p);if(i<0){b.productos.push({p,dosis:0});i=b.productos.length-1;st.dirtyCfg=true}
+  renderMain();renderSave();const el=document.getElementById('ds_'+b.id+'_'+i);if(el){el.focus();el.select()}toast(`${pn(p)}: escribe la dosis y pulsa Guardar. Con 0 no cuenta`)}
+document.addEventListener('click',e=>{if(st.tab!=='receta'||!esGestor())return;const t=e.target.closest&&e.target.closest('[data-recdel],[data-recnok],[data-recnno]');if(!t)return;
+  if(t.dataset.recnno){st.recNuevo=null;renderMain();return}
+  if(t.dataset.recdel){const b=st.cfg.bidones.find(x=>x.id===t.dataset.recdel);if(!b||b.productos.length<2)return;b.productos=b.productos.filter(x=>x.p!==t.dataset.p||x.dosis);st.dirtyCfg=true;renderMain();renderSave();toast(`${pn(t.dataset.p)} quitado de este depósito. Pulsa Guardar`);return}
+  const n=($('#rn_n').value||'').trim();if(!n){toast('Escribe el nombre del abono');return}const q=v=>v.replace(/\u00ad/g,'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  let p=Object.keys(st.cfg.productos).find(k=>q(st.cfg.productos[k].n)===q(n));   // si ya existe con ese nombre, se usa ese
+  if(!p){p=uid('p');st.cfg.productos[p]={n,liq:!!$('#rn_l').checked,ce:Math.max(0,num($('#rn_ce').value)||0),un:0};completaProd(st.cfg);st.dirtyCfg=true}
+  recAdd(t.dataset.recnok,p)});
 document.addEventListener('change',e=>{const t=e.target;if(st.tab!=='receta'||!t.dataset)return;
+  if(t.dataset.recadd&&t.value&&esGestor()){if(t.value==='__nuevo'){st.recNuevo=t.dataset.recadd;renderMain();const i=$('#rn_n');if(i)i.focus();return}recAdd(t.dataset.recadd,t.value);return}
+  if(t.dataset.recmanda&&esGestor()){const b=st.cfg.bidones.find(x=>x.id===t.dataset.recmanda);if(!b)return;const ant=baseDe(b);
+    if(!ponManda(b,t.value)){renderMain();toast(`Pon antes la salida deseada de ${pn(t.value)}: a 0 no puede mandar`);return}
+    st.dirtyCfg=true;renderMain();renderSave();toast(`Manda ${pn(t.value)}: ${fmt(b.kgPrincipal,2)} kg por 1000 L. La mezcla sigue igual; cambia los kg si quieres`);return}
   if(t.dataset.mezc){st.mezC={...(st.mezC||{}),[t.dataset.mezc]:t.value};st.mezAb=true;renderMain()}
   else if(t.dataset.mezt&&esGestor()){st.cfg.mezTipo={...(st.cfg.mezTipo||{}),[t.dataset.mezt]:t.value};st.dirtyCfg=true;st.mezAb=true;renderSave();renderMain()}});
 document.addEventListener('toggle',e=>{if(st.tab==='receta'&&e.target&&e.target.dataset&&e.target.dataset.mezdet)st.mezAb=e.target.open},true);
 const SUMA_MIN=505,SUMA_MAX=515;
-function sumaPotHTML(b){const pp=b.productos.find(x=>x.p===b.principal);if(!pp||!pp.dosis)return '';let r=0;for(const x of b.productos)if(x.dosis&&!prod(x.p).liq)r+=x.dosis/pp.dosis;
+function sumaPotHTML(b){const pp=b.productos.find(x=>x.p===baseDe(b));if(!pp||!pp.dosis)return b.productos.some(x=>x.dosis>0)?`<div class="banner">El que manda (${esc(pn(baseDe(b)))}) está a 0, así que no salen los kg. Ponle dosis o elige arriba otro que mande.</div>`:'';let r=0;for(const x of b.productos)if(x.dosis&&!prod(x.p).liq)r+=x.dosis/pp.dosis;
   const k=r*b.capacidad/1000;if(!k)return '';const s=(b.kgPrincipal||0)*k,ok=s>=SUMA_MIN&&s<=SUMA_MAX,rec=Math.round((SUMA_MIN+SUMA_MAX)/2/k),sr=rec*k;
   return `<div class="suma ${ok?'ok':'bad'}"><div><span>Suma de kg en ${fmt(b.capacidad,0)} L</span><b>${fmt(s,1)} kg</b><small>${ok?'Dentro':'Fuera'} de ${SUMA_MIN}–${SUMA_MAX} kg</small></div>
-    <div><span>Cantidad recomendada</span><b>${fmt(rec,0)} kg</b><small>${esc(pn(b.principal))} por 1000 L · la suma queda en ${fmt(sr,1)} kg</small></div>
+    <div><span>Cantidad recomendada</span><b>${fmt(rec,0)} kg</b><small>${esc(pn(baseDe(b)))} por 1000 L · la suma queda en ${fmt(sr,1)} kg</small></div>
            ${Math.abs(rec-(b.kgPrincipal||0))>0.001?`<button class="btn" data-act="usar-rec" data-id="${b.id}" data-v="${rec}">Usar ${fmt(rec,0)} kg</button>`:''}</div>`}
 function sumReceta(c){const rp=reparto(c.id);
   return `<div class="stat"><span>Incremento de CE estimado</span><b>${fmt(ceEstimada(c.id),0)}</b><small class="nt">µS/cm</small></div>
@@ -3814,7 +3841,7 @@ function lecturaAnt(b,conHoy){if(esDirecto(b))return null;if(conHoy&&st.reg.niv&
 /* Gasto diario: el que pongas a mano o, si no, la media real de los últimos 7 días con dato */
 /* Gasto diario del depósito: 1) el que pongas a mano; 2) la media real de los últimos 7 días con dato; 3) el teórico según la receta y los m³ medios de cada cabezal */
 function m3Medio(cab){const vs=(st.hist||[]).map(r=>(r.m3||{})[cab]).filter(v=>v!=null&&v>0).slice(0,7);return vs.length?vs.reduce((a,c)=>a+c,0)/vs.length:(cabById(cab).ejM3||null)}
-function gastoTeorico(b){const pp=b.productos.find(x=>x.p===b.principal);if(!pp||!pp.dosis||!b.kgPrincipal||!b.lpcm)return null;let t=0;
+function gastoTeorico(b){const pp=b.productos.find(x=>x.p===baseDe(b));if(!pp||!pp.dosis||!b.kgPrincipal||!b.lpcm)return null;let t=0;
   for(const c of b.cabezales){const m=m3Medio(c);if(m==null)return null;t+=pp.dosis*(1000/b.kgPrincipal)*m/100/b.lpcm}return t>0?t:null}
 function gastoDia(b){const vs=(st.hist||[]).map(r=>(r.cm||{})[b.id]).filter(v=>v!=null&&v>=0).slice(0,7),med=vs.length?vs.reduce((a,c)=>a+c,0)/vs.length:null,man=b.consumoDia>0?b.consumoDia:null,teo=gastoTeorico(b);return{man,med,teo,v:man??med??teo}}
 /* Parte del gasto de un día ya hecha: hoy va de 0 a 1 durante el horario de riego; los días pasados cuentan enteros */
@@ -6557,7 +6584,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!
   else if(a==='add-dep-no'){st.edNuevoDep=null;renderMain();return}
   else if(a==='add-dep-ok'){const n=val('#ed_dn'),p=val('#ed_dp'),cap=num(val('#ed_dc')),l=num(val('#ed_dl'));if(!n||n==='Depósito')return toast('Escribe el nombre del depósito');if(!(cap>0)||!(l>0))return toast('Pon la capacidad y los litros por cm');
     cfg.bidones.push({id:uid('d'),nombre:n,cabezales:[id],lpcm:l,capacidad:cap,principal:p,kgPrincipal:null,venturis:1,reparto:true,cmHabitual:null,modo:'manual',productos:[{p,dosis:0}]});st.edNuevoDep=null}
-  else if(a==='del-prod'){const d=bid(id);d.productos=d.productos.filter(x=>x.p!==b.dataset.p);if(d.principal===b.dataset.p)d.principal=d.productos[0].p}
+  else if(a==='del-prod'){const d=bid(id);d.productos=d.productos.filter(x=>x.p!==b.dataset.p);if(d.principal===b.dataset.p)d.principal=d.productos[0].p;if(d.manda===b.dataset.p)delete d.manda}
   else if(a==='add-alm'){const n=val('#ed_na');if(!n)return toast('Escribe el nombre del almacén');cfg.almacenes=[...almacenes(),{id:uid('a'),nombre:n,cabezales:[]}]}
   else if(a==='add-prod'){const n=val('#ed_np');if(!n)return toast('Escribe el nombre del producto');cfg.productos[uid('p')]={n,liq:!!($('#ed_npl')||{}).checked,ce:0,un:0}}
   else return;edMarca();renderAll()});
@@ -6577,7 +6604,7 @@ function onEdInput(e){const t=e.target,k=t.dataset&&t.dataset.edv;if(!k)return;c
   else if(k==='dep.nombre'){if(!txt)return;dep.nombre=txt}
   else if(k==='dep.cap'){if(!(n>0))return;dep.capacidad=n}
   else if(k==='dep.lpcm'){if(!(n>0))return;dep.lpcm=n}
-  else if(k==='dep.principal'){if(e.type!=='change')return;dep.principal=v}
+  else if(k==='dep.principal'){if(e.type!=='change')return;dep.principal=v;delete dep.manda}
   else if(k==='dep.addprod'){if(e.type!=='change'||!v)return;dep.productos.push({p:v,dosis:0});rerender=true}
   else if(k==='dep.comp'){if(e.type!=='change')return;const c=t.dataset.c;dep.cabezales=t.checked?[...new Set([...dep.cabezales,c])]:dep.cabezales.filter(x=>x!==c);if(!dep.cabezales.length)dep.cabezales=[c];rerender=true}
   else if(k==='alm.nombre'){if(!txt)return;almacenes().find(a=>a.id===id).nombre=txt;if(!cfg.almacenes)cfg.almacenes=almacenes()}
@@ -6630,10 +6657,10 @@ async function ptRevisar(id){const p=(st.partes||[]).find(x=>x.id===id);if(!p)re
   try{await Store.updCol('partes',id,patch);Object.assign(p,patch);st.ptRev=null;renderMain();renderGrupos();toast('Parte revisado')}catch(e){toast(errMsg(e))}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ptfil]');if(!b)return;st.ptFil=b.dataset.ptfil;renderMain()});
 /* ---------- Parte diario por cabezal (PDF): cuentas, drenaje y receta del día ---------- */
-function fotoReceta(){const o={};for(const b of st.cfg.bidones)o[b.id]={kg:b.kgPrincipal,cap:b.capacidad,lpcm:b.lpcm,prods:b.productos.map(x=>({...x}))};return o}
+function fotoReceta(){const o={};for(const b of st.cfg.bidones)o[b.id]={kg:b.kgPrincipal,...(b.manda?{manda:b.manda}:{}),cap:b.capacidad,lpcm:b.lpcm,prods:b.productos.map(x=>({...x}))};return o}
 /* Calcula con la receta guardada ese día (si la hay); si no, con la actual */
 function conReceta(r,fn){const rc=r&&r.receta;if(!rc)return fn();const orig=st.cfg;
-  st.cfg={...orig,bidones:orig.bidones.map(b=>{const x=rc[b.id];return x?{...b,kgPrincipal:x.kg,capacidad:x.cap||b.capacidad,lpcm:x.lpcm||b.lpcm,productos:(x.prods||b.productos).map(y=>({...y}))}:b})};
+  st.cfg={...orig,bidones:orig.bidones.map(b=>{const x=rc[b.id];return x?{...b,kgPrincipal:x.kg,manda:x.manda||null,capacidad:x.cap||b.capacidad,lpcm:x.lpcm||b.lpcm,productos:(x.prods||b.productos).map(y=>({...y}))}:b})};
   try{return fn()}finally{st.cfg=orig}}
 function parteData(cabId){const r=st.reg;return conReceta(r,()=>{const c=cabById(cabId),f=(st.cfg.fincas||[]).find(x=>x.cabezales.includes(cabId)),R=resumen(cabId),u=unidades(cabId);
   let ok=0,tot=0;const deps=bidonesDe(cabId).map(b=>{const L=litros(b,cabId);return{nombre:b.nombre,llen:(st.llen||[]).filter(e=>e.bidon===b.id&&e.fecha===st.fecha&&e.tipo==='llenado').sort((x,y)=>llKey(x)<llKey(y)?-1:1).map(e=>({hora:e.hora||'',cm:e.cmAdd,L:e.cmAdd*b.lpcm,por:e.por||''})),otros:b.cabezales.filter(x=>x!==cabId).map(cabNombre),cmTotal:r.cm[b.id],cm:cmCab(b,cabId),L,
@@ -6641,7 +6668,7 @@ function parteData(cabId){const r=st.reg;return conReceta(r,()=>{const c=cabById
       return{n:pn(x.p),ud:uDosis(x.p),des:x.dosis,real,dev:e.t,c:e.c,cant:L!=null?L*conc(b,x)/1000:null,uc:uCant(x.p)}})}});
   const sect=c.sectores.map(s=>{const min=r.min[s.id];return{nombre:s.nombre,min,riegos:(r.rie||{})[s.id]??null,ce:valSect(r,s,'ceD'),ph:valSect(r,s,'phD'),
     band:s.bandejas.map(bj=>({nombre:bj.nombre,caudal:bj.caudal,vol:min!=null&&bj.caudal?min*bj.caudal/1000:null,ml:r.dren[bj.id],pct:drenPct(s,bj),ce:r.ceD[bj.id],ph:r.phD[bj.id]}))}});
-  const receta=bidonesDe(cabId).map(b=>({nombre:b.nombre,principal:pn(b.principal),kg:b.kgPrincipal,uP:uCant(b.principal),cap:b.capacidad,lpcm:b.lpcm,
+  const receta=bidonesDe(cabId).map(b=>({nombre:b.nombre,principal:pn(baseDe(b)),kg:b.kgPrincipal,uP:uCant(baseDe(b)),cap:b.capacidad,lpcm:b.lpcm,
     filas:b.productos.filter(x=>x.dosis).map(x=>{const k=conc(b,x);return{n:pn(x.p),des:x.dosis,ud:uDosis(x.p),c1:k,c2:k*b.capacidad/1000,uc:uCant(x.p),cte:k?1000/k:null}})}));
   return{salida:salidaDe(cabId),fecha:st.fecha,finca:f?f.nombre:'',fincaId:f?f.id:'',alertas:{ceMax:st.cfg.alertas.ceMax,phMin:st.cfg.alertas.phMin,phMax:st.cfg.alertas.phMax},cab:c.nombre,cabId,sectores:c.sectores.map(s=>s.nombre),m3:r.m3[cabId],dren:R.drenaje,ceD:R.ceD,phD:R.phD,ok,tot,u,ce:ceEstimada(cabId),
     rep:reparto(cabId).map(x=>({n:x.b.nombre,pct:x.pct,v:x.b.venturis})),deps,sect,receta,hoja:parteHoja(cabId),hojaP:parteHojaP(cabId),guardado:r.guardado,recetaDia:!!r.receta,provisional:!!(r.ejemplo||!r.guardado||st.dirtyReg)}})}
@@ -7430,10 +7457,10 @@ function datosGraf(){const cab=st.cab,c=cabById(cab);const d=new Date();d.setDat
   const dren=c.sectores.map((s,i)=>({name:s.nombre.replace('Sector ','S'),full:s.nombre,color:SERIE[i%4],values:regs.map(r=>{
     const ps=s.bandejas.map(bj=>{const min=(r.min||{})[s.id],ml=(r.dren||{})[bj.id];return min&&ml!=null&&bj.caudal?ml*100/(min*bj.caudal):null}).filter(v=>v!=null);
     return ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:null})}));
-  const bs=bidonesDe(cab).filter(b=>b.productos.some(p=>p.p===b.principal&&p.dosis));
+  const bs=bidonesDe(cab).filter(grafDe);
   const dos=bs.map((b,i)=>({name:CORTO[b.principal]||prod(b.principal).n,full:prod(b.principal).n,color:SERIE[i%4],values:regs.map(r=>{
     const z=r.resumen&&r.resumen[cab]&&r.resumen[cab].dosis&&r.resumen[cab].dosis[b.id];let real,des;
-    if(z){real=z.real;des=z.des}else{const x=b.productos.find(p=>p.p===b.principal);des=x.dosis;real=withReg(r,()=>dosisReal(b,x,cab))}
+    if(z){real=z.real;des=z.des}else{const x=grafDe(b);des=x.dosis;real=withReg(r,()=>dosisReal(b,x,cab))}
     return real!=null&&des?real*100/des:null})}));
   const ser=(k,full,i)=>({name:full.split(' ')[1]==='gotero'?'Gotero':'Drenaje',full,color:SERIE[i],values:regs.map(r=>mediaSect(r,cab,k))});
   const ce=[ser('ceD','CE drenaje',0)],ph=[ser('phD','pH drenaje',0)];
@@ -8414,8 +8441,8 @@ $('#main').addEventListener('input',onInput);
 $('#main').addEventListener('change',e=>{if(e.target.type==='checkbox')onInput(e)});
 
 function diffCfg(a,b){const L=[];for(const nb of b.bidones){const ob=a.bidones.find(x=>x.id===nb.id);if(!ob)continue;const cabs=nb.cabezales.map(x=>(b.cabezales.find(c=>c.id===x)||{}).nombre).join(' + ');
-  if(ob.kgPrincipal!==nb.kgPrincipal)L.push(`${cabs} · ${nb.nombre}: ${prod(nb.principal).n} por 1000 L ${fmt(ob.kgPrincipal,2)} → ${fmt(nb.kgPrincipal,2)}`);
-  nb.productos.forEach((x,i)=>{const o=ob.productos[i];if(o&&o.dosis!==x.dosis)L.push(`${cabs} · ${prod(x.p).n}: ${fmt(o.dosis,2)} → ${fmt(x.dosis,2)} ${uDosis(x.p)}`)})}
+  if(ob.kgPrincipal!==nb.kgPrincipal)L.push(`${cabs} · ${nb.nombre}: ${baseDe(ob)!==baseDe(nb)?`manda ${pn(baseDe(nb))} (antes ${pn(baseDe(ob))}): `:prod(baseDe(nb)).n+' '}por 1000 L ${fmt(ob.kgPrincipal,2)} → ${fmt(nb.kgPrincipal,2)}`);
+  nb.productos.forEach(x=>{const o=ob.productos.find(y=>y.p===x.p)||{dosis:0};if((o.dosis||0)!==(x.dosis||0))L.push(`${cabs} · ${prod(x.p).n}: ${fmt(o.dosis,2)} → ${fmt(x.dosis,2)} ${uDosis(x.p)}`)})}
   const nom=(l,id)=>(l.find(x=>x.id===id)||{}).nombre;
   for(const[k,t,o]of[['fincas','Finca','a'],['cabezales','Cabezal','o'],['bidones','Depósito','o']]){const ia=new Set(a[k].map(x=>x.id)),ib=new Set(b[k].map(x=>x.id));
     for(const x of b[k])if(!ia.has(x.id))L.push(`${t} nuev${o}: ${x.nombre}`);for(const x of a[k])if(!ib.has(x.id))L.push(`${t} quitad${o}: ${x.nombre}`);
@@ -9160,7 +9187,7 @@ const CQ_UD=[['L/ha','L/ha'],['kg/ha','kg/ha'],['cc/hL','cc/hL'],['g/hL','g/hL']
 const CQ_AN=[['agua','Agua de riego'],['suelo','Suelo / sustrato'],['drenaje','Drenaje'],['foliar','Foliar'],['residuos','Residuos de fitosanitarios'],['estiercol','Estiércol / enmienda'],['otro','Otro']];
 const CQ_CARNE=[['basico','Básico'],['cualificado','Cualificado'],['fumigador','Fumigador'],['piloto','Piloto aplicador']];
 /* Riqueza en unidades fertilizantes: % del kg (sólidos) o kg por cada 100 L (líquidos). El N de los líquidos es el mismo que usa «Unidades» */
-const CQ_RIQ0={kno3:{N:13,P:0,K:46},k2so4:{N:0,P:0,K:50},kcl:{N:0,P:0,K:60},mkp:{N:0,P:52,K:34},h3po4:{N:0,P:85.8,K:0},ca:{N:11.52,P:0,K:0},hno3:{N:15,P:0,K:0}};
+const CQ_RIQ0={kno3:{N:13,P:0,K:46},k2so4:{N:0,P:0,K:50},kcl:{N:0,P:0,K:60},mkp:{N:0,P:52,K:34},h3po4:{N:0,P:85.8,K:0},ca:{N:11.52,P:0,K:0},hno3:{N:15,P:0,K:0},mgn:{N:11,P:0,K:0}};
 const cqC=()=>{const c=st.cfg.cuad=st.cfg.cuad||{};c.exp=c.exp||{};c.parcelas=c.parcelas||[];c.pers=c.pers||[];c.equipos=c.equipos||[];c.riq=c.riq||{};return c};
 const cqRiq=p=>({N:0,P:0,K:0,...(CQ_RIQ0[p]||{}),...((st.cfg.cuad||{}).riq||{})[p]||{}});
 const cqParc=()=>cqC().parcelas;
@@ -9354,7 +9381,7 @@ async function cqPdf(){let L;try{L=await pdfLib()}catch(e){toast('Hace falta con
 /* ---------- Hoja mensual «Cambios de receta»: un bloque por abono y una columna por cada cambio de receta del mes.
    Se rellena sola: la primera columna es la receta en vigor el día 1 y cada vez que se guarda una receta distinta sale otra. */
 st.hrMes=null;
-const fotoDe=c=>{const o={};for(const b of (c&&c.bidones)||[])o[b.id]={kg:b.kgPrincipal,cap:b.capacidad,lpcm:b.lpcm,prods:b.productos.map(x=>({...x}))};return o};
+const fotoDe=c=>{const o={};for(const b of (c&&c.bidones)||[])o[b.id]={kg:b.kgPrincipal,...(b.manda?{manda:b.manda}:{}),cap:b.capacidad,lpcm:b.lpcm,prods:b.productos.map(x=>({...x}))};return o};
 const campanaDe=f=>{const y=+f.slice(0,4);return +f.slice(5,7)>=8?[y,y+1]:[y-1,y]};   // campaña de agosto a julio
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const mesTxt=m=>MESES[+m.slice(5,7)-1]+' '+m.slice(0,4);
@@ -9362,7 +9389,7 @@ const fPunto=f=>{const p=f.split('-');return +p[2]+'.'+(+p[1])+'.'+p[0].slice(2)
 /* Valores de la receta de un cabezal: salida deseada, por 1000 L, por depósito y constante (L de depósito por kg o L de abono) */
 function recetaVals(rec,cab){const out=[];
   for(const b of st.cfg.bidones.filter(x=>x.cabezales.includes(cab))){const r=rec&&rec[b.id];if(!r||!Array.isArray(r.prods))continue;
-    const pp=r.prods.find(x=>x.p===b.principal),fac=pp&&pp.dosis>0&&r.kg?r.kg/pp.dosis:0,cap=r.cap||b.capacidad;
+    const pp=r.prods.find(x=>x.p===(r.manda||b.principal)),fac=pp&&pp.dosis>0&&r.kg?r.kg/pp.dosis:0,cap=r.cap||b.capacidad;
     for(const x of r.prods){const c1=(x.dosis||0)*fac;out.push({k:b.id+'|'+x.p,b:b.id,p:x.p,cap,sal:+x.dosis||0,c1,c2:c1*cap/1000,cte:c1>0?1000/c1:null})}}
   return out}
 const hrFirma=v=>JSON.stringify(v.map(x=>[x.k,+x.sal.toFixed(3),+x.c1.toFixed(3),x.cap]));
@@ -9459,8 +9486,8 @@ function nuProds(R){R={...NU_RIQ,...(R||{})};const hn=R.hno3D*R.hno3P/100/63.01*
     caL:{n:'Solución cálcica (nitrato cálcico líquido)',app:'ca',liq:1,m:{Ca:R.caD*R.caCaO/100*0.7147/20.04*1000,NO3:R.caD*R.caN/100/14.007*1000}},
     caS:{n:'Nitrato cálcico sólido',app:null,m:{Ca:9.255,NO3:10.18,NH4:0.925}},
     mkp:{n:'Fosfato monopotásico',app:'mkp',m:{K:7.35,H2PO4:7.35}},kno3:{n:'Nitrato potásico',app:'kno3',m:{K:9.89,NO3:9.89}},
-    k2so4:{n:'Sulfato potásico',app:'k2so4',m:{K:11.48,SO4:11.48}},mgso4:{n:'Sulfato magnésico',app:null,m:{Mg:8.11,SO4:8.11}},
-    mgno3:{n:'Nitrato magnésico',app:null,m:{Mg:7.80,NO3:7.80}},nh4no3:{n:'Nitrato amónico',app:null,m:{NH4:12.49,NO3:12.49}},kcl:{n:'Cloruro potásico',app:'kcl',m:{K:13.41,Cl:13.41}}}}
+    k2so4:{n:'Sulfato potásico',app:'k2so4',m:{K:11.48,SO4:11.48}},mgso4:{n:'Sulfato magnésico',app:'mgso4',m:{Mg:8.11,SO4:8.11}},
+    mgno3:{n:'Nitrato magnésico',app:'mgn',m:{Mg:7.80,NO3:7.80}},nh4no3:{n:'Nitrato amónico',app:null,m:{NH4:12.49,NO3:12.49}},kcl:{n:'Cloruro potásico',app:'kcl',m:{K:13.41,Cl:13.41}}}}
 function nuDef(){return{agua:{f:'',lab:'',u:'meq',v:{}},dren:{f:'',v:{}},obj:{pre:'tomMed',a:{...NU_PRE.tomMed.a},d:{...NU_PRE.tomMed.d},u:'meq',ce:null,modo:'prop'},op:{k:0.5,hco3:0.5,mg:'auto',ca:'caL',nh4:false},riq:{...NU_RIQ}}}
 function nuCalc(D){const P=nuProds(D.riq),W=D.agua.v||{},Dr=D.dren.v||{},o=D.op,warn=[],k=+o.k||0;
   const w=i=>+W[i]||0;
@@ -9503,7 +9530,7 @@ function nuObjEf(D){const ce=+D.obj.ce||0;if(!(ce>0))return{D,f:1,ce:null};
   let lo=0.2,hi=3;if(ceOf(hi)<ce)return{D:mk(hi),f:hi,ce,tope:'alto'};if(ceOf(lo)>ce)return{D:mk(lo),f:lo,ce,tope:'bajo'};
   for(let k=0;k<40;k++){const m=(lo+hi)/2;if(ceOf(m)<ce)lo=m;else hi=m}const f=(lo+hi)/2;return{D:mk(f),f,ce}}
 /* Lo que lleva de verdad el agua: la receta (lo que debería dar) y las cuentas del día (lo que ha dado), en meq/L con el agua de la balsa */
-const NU_REC={kno3:'kno3',k2so4:'k2so4',mkp:'mkp',h3po4:'h3po4',hno3:'hno3',ca:'caL',kcl:'kcl'},NU_MICRO=new Set(['fe','zn','mn','trad','nacl']);
+const NU_REC={kno3:'kno3',k2so4:'k2so4',mkp:'mkp',h3po4:'h3po4',hno3:'hno3',ca:'caL',kcl:'kcl',mgn:'mgno3',mgso4:'mgso4'},NU_MICRO=new Set(['fe','zn','mn','trad','nacl']);
 function nuReal(cab,D){const P=nuProds(D.riq),W=D.agua.v||{},pl={},re={},sin=new Set();let hayR=true,hayP=false;
   for(const b of bidonesDe(cab))for(const x of b.productos){if(!x.dosis)continue;const id=NU_REC[x.p];if(!id){if(!NU_MICRO.has(x.p))sin.add(prod(x.p).n);continue}
     hayP=true;const r=dosisReal(b,x,cab);if(r==null)hayR=false;for(const[i,v]of Object.entries(P[id].m)){pl[i]=(pl[i]||0)+x.dosis/100*v;re[i]=(re[i]||0)+(r||0)/100*v}}
@@ -9604,7 +9631,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-nu-u],[dat
   if(b.dataset.act==='nu-guardar'){for(const c of [st.cfg,st.savedCfg]){c.nutri=c.nutri||{};c.nutri[st.cab]=clone(D)}Store.setConfig(st.savedCfg).then(()=>toast('Análisis y objetivo guardados')).catch(er=>toast(errMsg(er)));return}
   if(b.dataset.act==='nu-aplicar'){const R=nuCalc(nuObjEf(D).D);let n=0;const falta=[];
     for(const x of R.prods){if(!x.app){falta.push(x.n);continue}let hecho=false;for(const bd of bidonesDe(st.cab))for(const y of bd.productos)if(y.p===x.app&&!hecho){y.dosis=+x.dosis.toFixed(x.dosis<10?2:1);hecho=true;n++}if(!hecho)falta.push(x.n)}
-    for(const app of ['hno3','h3po4','mkp','kno3','k2so4','ca'])if(!R.prods.some(x=>x.app===app))for(const bd of bidonesDe(st.cab))for(const y of bd.productos)if(y.p===app&&y.dosis&&y.p!==bd.principal){y.dosis=0;n++}
+    for(const app of ['hno3','h3po4','mkp','kno3','k2so4','ca','mgn','mgso4'])if(!R.prods.some(x=>x.app===app))for(const bd of bidonesDe(st.cab))for(const y of bd.productos)if(y.p===app&&y.dosis&&y.p!==bd.principal&&y.p!==baseDe(bd)){y.dosis=0;n++}
     st.dirtyCfg=true;st.tab='receta';renderAll();renderSave();toast(`${n} dosis cambiadas en la receta: revisa y pulsa Guardar${falta.length?' · sin depósito: '+falta.join(', '):''}`)}});
 
 /* ---------- Mis notas: privadas de cada cuenta, con recordatorio (una vez o repetido) ---------- */
@@ -9707,7 +9734,7 @@ const b64u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const sinAcento=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 /* Filas de «Nutrientes x 100 m³» */
 const PT_NUT=[[24,'hno3',/nitrico/],[25,'mkp',/monopot/],[26,'h3po4',/fosforico/],[27,'kno3',/nitrato pot/],[28,'k2so4',/sulfato pot/],[29,'kcl',/cloruro pot/],[30,'nacl',/cloruro sod/],[31,null,/cloruro calc/],
-  [32,'ca',/solucion calc/],[33,'trad',/trad/],[34,'mn',/mangan/],[35,'zn',/zinc|cinc/],[36,null,/microstep.*esp/],[37,'fe',/microstep|hierro/],[38,null,/nitrato magn/],[39,null,/nitrato calc/]];
+  [32,'ca',/solucion calc/],[33,'trad',/trad/],[34,'mn',/mangan/],[35,'zn',/zinc|cinc/],[36,null,/microstep.*esp/],[37,'fe',/microstep|hierro/],[38,'mgn',/nitrato.*magn/],[39,null,/nitrato calc/]];
 function ptNutFila(p,L){L=L||PT_NUT;const n=sinAcento(pn(p));for(const[row,id]of L)if(id===p)return row;if(PRODUCTOS[p])return null;for(const[row,,re]of L)if(re.test(n))return row;return null}
 /* Depósitos D-1 a D-5: qué producto principal va en cada uno y en qué casillas */
 const PT_DEP=[{p:'kno3',n:1,col:'A',val:'C',hdr:'A35',L:'C42',fila:{kno3:36,k2so4:37,h3po4:38,zn:39,mn:40,mkp:41},libre:42},
@@ -9715,7 +9742,17 @@ const PT_DEP=[{p:'kno3',n:1,col:'A',val:'C',hdr:'A35',L:'C42',fila:{kno3:36,k2so
   {p:'h3po4',n:4,col:'H',val:'I',hdr:'H35',L:'I42',fila:{h3po4:36},libre:37},{p:'hno3',n:5,col:'J',val:'K',hdr:'J35',L:'K42',fila:{hno3:37},libre:38}];
 /* Casillas de la plantilla con datos de ejemplo: se vacían siempre y se rellenan con los de la app */
 const PT_COVER=['B10:B14','C10','C11','D10','B15:B19','C15','C16','D15','A35:C35','D35:E35','F35:G35','H35:I35','J35:K35'];
-const PT_CORTO={kno3:'N. POTASICO',k2so4:'S. POTASICO',kcl:'CL. POTASICO',mkp:'F. MONOPO',nacl:'CL. SODICO',zn:'SUF. ZINC',mn:'SUF. MANGANESO',h3po4:'A. FOSFORICO',ca:'SOL. CALCICA',trad:'TRAD. CALCIO',fe:'MICROSTEP. FE.',hno3:'A. NITRICO'};
+const PT_CORTO={kno3:'N. POTASICO',k2so4:'S. POTASICO',kcl:'CL. POTASICO',mkp:'F. MONOPO',nacl:'CL. SODICO',zn:'SUF. ZINC',mn:'SUF. MANGANESO',h3po4:'A. FOSFORICO',ca:'SOL. CALCICA',trad:'TRAD. CALCIO',fe:'MICROSTEP. FE.',hno3:'A. NITRICO',mgn:'N. MAGNESIO',mgso4:'S. MAGNESIO'};
+/* Qué fila lleva cada abono en el cuadro de un depósito: la suya; si no tiene, una libre; si no, la de un abono que ese depósito no usa
+   (se tapa el rótulo); y si está todo lleno comparten fila («S. MAGNESIO / SUF. ZINC»). Así ningún abono se queda fuera del parte (v287) */
+function ptReparte(b,fila,ini,fin){const ps=b.productos.filter(x=>x.dosis),usa=new Set(ps.map(x=>fila[x.p]).filter(Boolean)),propias=Object.values(fila),lib=[],F=new Map();
+  for(let i=ini;i<=fin;i++)if(!usa.has(i)&&!propias.includes(i))lib.push(i);for(const i of propias)if(!usa.has(i))lib.push(i);
+  const pon=(i,x)=>{if(!F.has(i))F.set(i,[]);F.get(i).push(x)};for(const x of ps)if(fila[x.p])pon(fila[x.p],x);
+  const comp=['mn','zn','trad','mkp','k2so4'].map(p=>fila[p]).filter(i=>usa.has(i)).concat([...usa]);let k=0;
+  for(const x of ps)if(!fila[x.p]){if(lib.length)pon(lib.shift(),x);else if(comp.length)F.get(comp[k++%comp.length]).unshift(x)}
+  const cor=x=>PT_CORTO[x.p]||pn(x.p).toUpperCase().slice(0,16);
+  return[...F].map(([row,l])=>({row,l,rot:l.length===1&&fila[l[0].p]===row?null:l.map(cor).join(' / '),tapa:propias.includes(row)}))}
+const ptVal=(l,b,d)=>{const v=l.map(x=>ptNum(conc(b,x)*(b.capacidad||0)/1000,d));return v.length===1?v[0]:v.map(q=>q==null?'—':ptMiles(q)).join(' / ')};
 const ptMiles=v=>{const neg=v<0,a=Math.abs(v),d=Number.isInteger(a)?0:Math.abs(a*10-Math.round(a*10))<1e-9?1:2,[e,dec]=a.toFixed(d).split('.');return (neg?'-':'')+e.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(dec?','+dec:'')};
 const miles=v=>String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 /* Datos fijos (trazabilidad, cultivo, sustrato, productor, superficie): en Ajustes del parte; Planos viene con los de la hoja */
@@ -9752,13 +9789,16 @@ function parteHoja(cabId){const r=st.reg,c=cabById(cabId),P=parteFijos(cabId),V=
   const sa=salidaDe(cabId),m3=r.m3[cabId],m3R=(r.m3R||{})[cabId];
   [['O10',sa.ceB,2],['O11',(r.phB||{})[cabId],2],['O13',sa.ent,2],['O14',sa.inc,2],['O15',sa.tot,2],['O16',sa.phS,2],['O18',m3,1],
     ['O20',P.sup&&m3!=null?m3*1000/P.sup:null,2],['O21',(u=>u.real??u.des)(unidades(cabId)),1],['O22',(r.rad||{})[cabId]??radAuto(cabId,st.fecha),0]].forEach(([k,v,d])=>put(k,ptNum(v,d)));
-  const nut={};for(const b of bidonesDe(cabId))for(const x of b.productos){if(!x.dosis)continue;const row=ptNutFila(x.p);if(!row)continue;const real=dosisReal(b,x,cabId);if(real!=null)nut[row]=(nut[row]||0)+real}
+  const tapo=[],nut={},sinF={};for(const b of bidonesDe(cabId))for(const x of b.productos){if(!x.dosis)continue;const row=ptNutFila(x.p),real=dosisReal(b,x,cabId);if(real==null)continue;if(row)nut[row]=(nut[row]||0)+real;else sinF[x.p]=(sinF[x.p]||0)+real}
+  // un abono sin fila en la hoja (sulfato de magnesio…) usa la de otro que la receta no lleva, con su nombre encima
+  {const lib=[39,31,36,30,29].filter(i=>!(i in nut));for(const[p,v]of Object.entries(sinF)){const i=lib.shift();if(i==null)break;nut[i]=v;tapo.push(`L${i}:M${i}`);put('L'+i,pn(p),{rng:`L${i}:M${i}`,al:'l'})}}
   for(const[row,v]of Object.entries(nut))put('O'+row,ptNum(v,2));
   const usados=new Set();for(const D of PT_DEP){const b=bidonesDe(cabId).find(x=>x.principal===D.p&&!usados.has(x.id));if(!b){put(D.hdr,`D-${D.n}:`,{al:'l',b:1});continue}usados.add(b.id);
-    put(D.hdr,`D-${D.n}: ${miles(b.capacidad||0)}`,{al:'l',b:1});let libre=D.libre;
-    for(const x of b.productos){if(!x.dosis)continue;let row=D.fila[x.p];if(!row){if(libre>41)continue;row=libre++;put(D.col+row,PT_CORTO[x.p]||pn(x.p).toUpperCase().slice(0,16),{al:'l',b:1})}put(D.val+row,ptNum(conc(b,x)*(b.capacidad||0)/1000,1))}
+    put(D.hdr,`D-${D.n}: ${miles(b.capacidad||0)}`,{al:'l',b:1});
+    for(const{row,l,rot,tapa}of ptReparte(b,D.fila,D.libre,41)){if(rot){const rg=D.col==='A'?`A${row}:B${row}`:null;if(tapa)tapo.push(rg||D.col+row);put(D.col+row,rot,{al:'l',b:1,...(rg?{rng:rg}:{})})}put(D.val+row,ptVal(l,b,1))}
     const Lc=litros(b,cabId);put(D.L,Lc!=null?ptNum(Lc,Lc<100?1:0):null)}/* depósito compartido: solo lo que le toca a este cabezal */
   put('L41',(r.obs||{})[cabId],{rng:'L41:P42',al:'l',wrap:1});
+  if(tapo.length)V._cover={v:[...((V._cover||{}).v||[]),...tapo]};
   return V}
 
 /* ---------- PDF con la hoja original de fondo ---------- */
@@ -9811,7 +9851,7 @@ const parteNombre=(d,tipo)=>`${PTIPO[tipo||'grande'].titulo} ${d.cab} ${fD(diaRi
 /* ---------- Parte pequeño: hoja «Control de aportes» (Anexo XI, PR101 / Ed.05) ---------- */
 /* Filas de «Nutrientes/100 m³» (columna H) y sus kg por sector S1…S4 (J…M) */
 const PP_NUT=[[11,'hno3',/nitrico/],[12,'h3po4',/fosforico/],[13,'mkp',/monopot/],[14,'kno3',/nitrato pot/],[15,'k2so4',/sulf.*potas/],[16,'kcl',/cloruro pot/],[17,'nacl',/cloruro sod/],[18,'zn',/zinc|cinc/],[19,'mn',/mangan/],
-  [20,null,/nitrato magn/],[21,null,/sulf.*magn/],[23,'ca',/solucion calc/],[24,null,/nitrato calc/],[25,null,/cloruro calc/],[26,'trad',/trad/],[28,null,/microstep.*fe\b|hierro/],[29,'fe',/microstep|micro step/]];
+  [20,'mgn',/nitrato.*magn/],[21,'mgso4',/sulf.*magn/],[23,'ca',/solucion calc/],[24,null,/nitrato calc/],[25,null,/cloruro calc/],[26,'trad',/trad/],[28,null,/microstep.*fe\b|hierro/],[29,'fe',/microstep|micro step/]];
 const PP_LIBRE=[22,27];
 /* Bloques de sector de la derecha (trazabilidad y una fila por minisector): S1 11-15, S2 16-20, S3 21-24, S4 25-29 */
 const PP_SECT=[{r0:11,n:5},{r0:16,n:5},{r0:21,n:4},{r0:25,n:5}];
@@ -9865,9 +9905,7 @@ function parteHojaP(cabId){const r=st.reg,c=cabById(cabId),P=parteFijos(cabId),V
     if(!b){cover.push(D.hdr);put(D.hdr.split(':')[0],`D-${D.n}:`,{rng:D.hdr,al:'l',b:1});for(let rr=31;rr<=36;rr++)cover.push(lab(rr));continue}
     usados.add(b.id);
     if((b.capacidad||0)!==D.cap){cover.push(D.hdr);put(D.hdr.split(':')[0],`D-${D.n}: ${miles(b.capacidad||0)} LITROS (${D.tag})`,{rng:D.hdr,al:'l',b:1})}
-    let libre=Math.max(...Object.values(D.fila))+1;
-    for(const x of b.productos){if(!x.dosis)continue;let rr=D.fila[x.p];if(!rr){if(libre>36)continue;rr=libre++;cover.push(lab(rr));put(l0+rr,PT_CORTO[x.p]||pn(x.p).toUpperCase().slice(0,16),{rng:l0===l1?null:lab(rr),b:1})}
-      put(D.val+rr,ptNum(conc(b,x)*(b.capacidad||0)/1000,2))}
+    for(const{row:rr,l,rot}of ptReparte(b,D.fila,Math.max(...Object.values(D.fila))+1,36)){if(rot){cover.push(lab(rr));put(l0+rr,rot,{rng:l0===l1?null:lab(rr),b:1})}put(D.val+rr,ptVal(l,b,2))}
     const Lc=litros(b,cabId);if(Lc!=null)put(D.L.split(':')[0],'L. '+ptMiles(ptNum(Lc,Lc<100?1:0)),{rng:D.L,al:'l',b:1})}
   // Ácido fosfórico y ácido nítrico: litros de ácido puro que han entrado hoy en este cabezal
   const acido=p=>{let t=null;for(const b of bidonesDe(cabId))for(const x of b.productos){if(x.p!==p||!x.dosis)continue;const L=litros(b,cabId);if(L==null)continue;t=(t||0)+L*conc(b,x)/1000}return t};
@@ -10843,7 +10881,7 @@ document.addEventListener('change',e=>{if(e.target.id!=='restore'||!e.target.fil
 
 /* ---------- Arranque ---------- */
 (async function boot(){if(DIAG.modo){diagPantalla();return}DIAG.paso('arranca');st.reg=ejemploReg(st.fecha);abrirSplash();renderAll();if(window.NUBE){await NUBE.ready();DIAG.paso('sesión lista');if(NUBE.user&&NUBE.user.nombre)st.autor=NUBE.user.nombre;setTimeout(()=>accApuntar(),3000);{const ok=cabsVis().map(c=>c.id);if(ok.length&&!ok.includes(st.cab))st.cab=ok[0];if(st.finca&&!fincaAct())st.finca=null}renderSplash()}await Store.init();await Adj.init();DIAG.paso('almacén listo');
-  try{const c=await Store.getConfig();if(c&&c.v===DEFAULT_CONFIG.v&&Array.isArray(c.bidones)){c.productos={...(c.productos||{}),...PRODUCTOS};c.alertas={...DEFAULT_CONFIG.alertas,...(c.alertas||{})};if(!c.ubic||c.ubic.lat==null||c.ubic.lon==null)c.ubic={...DEFAULT_CONFIG.ubic};c.stockMin=c.stockMin||{};c.cultivo=c.cultivo||{gas:{cultivo:'Tomate',variedad:'',plantacion:'2026-08-20',guias:2}};c.saco=c.saco||{};c.riego=c.riego||{...DEFAULT_CONFIG.riego};if(c.medidaV!==2){c.medida='cm';c.medidaV=2}if(!Array.isArray(c.fincas))c.fincas=clone(DEFAULT_CONFIG.fincas);if(!Array.isArray(c.almacenes))c.almacenes=clone(DEFAULT_CONFIG.almacenes);c.bidones.forEach(b=>{b.nombre=String(b.nombre).replace(/Bid[oó]n/gi,'Depósito')});st.cfg=c;st.savedCfg=clone(c);splashLogo()}}catch(e){}
+  try{const c=await Store.getConfig();if(c&&c.v===DEFAULT_CONFIG.v&&Array.isArray(c.bidones)){c.productos={...(c.productos||{}),...PRODUCTOS};completaProd(c);c.alertas={...DEFAULT_CONFIG.alertas,...(c.alertas||{})};if(!c.ubic||c.ubic.lat==null||c.ubic.lon==null)c.ubic={...DEFAULT_CONFIG.ubic};c.stockMin=c.stockMin||{};c.cultivo=c.cultivo||{gas:{cultivo:'Tomate',variedad:'',plantacion:'2026-08-20',guias:2}};c.saco=c.saco||{};c.riego=c.riego||{...DEFAULT_CONFIG.riego};if(c.medidaV!==2){c.medida='cm';c.medidaV=2}if(!Array.isArray(c.fincas))c.fincas=clone(DEFAULT_CONFIG.fincas);if(!Array.isArray(c.almacenes))c.almacenes=clone(DEFAULT_CONFIG.almacenes);c.bidones.forEach(b=>{b.nombre=String(b.nombre).replace(/Bid[oó]n/gi,'Depósito')});st.cfg=c;st.savedCfg=clone(c);splashLogo()}}catch(e){}
   st.ready=true;DIAG.paso('app lista · '+st.tab);pendCarga();renderRed();loadFich();migNavesGas().then(migModoManual).then(migMetalicos).then(migNavesPlanos).then(migM3Franco);if(!veRiego()){st.tab=tabPermitida('choy')?'choy':'casist';renderAll()}else if(!st.dirtyReg)await loadFecha(st.fecha);else renderAll();if(veRiego()){loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();setTimeout(wkBorrarRestos,20000);
   setTimeout(()=>{pushSuscribir(false);pushEstado()},4000);
   const ir=/[#&]ir=([\w:-]+)/.exec(location.hash);if(ir){history.replaceState(null,'',location.pathname+location.search);irA(ir[1])}
@@ -10855,9 +10893,9 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 setInterval(()=>{if(!st.ready||document.hidden||st.fecha!==hoy())return;if(['rellenar','cuentas'].includes(st.tab))softUpdate();avisosLlenado()},300000);
 let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden||Store.mode!=='fb'||!st.ready||Date.now()-ultRec<30000)return;ultRec=Date.now();
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
-  if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
+  if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};completaProd(c);c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v286';
+window.APP_V='abonado-v287';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
