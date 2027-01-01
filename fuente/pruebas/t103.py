@@ -48,7 +48,7 @@ async def main():
         await pg.evaluate("st.cq.form=null;st.cq.sec='parcelas';st.cq.form=cqFormDe('parcelas');renderMain()"); await pg.wait_for_timeout(300)
         assert await pg.locator('#cq_naves').count() == 1
         # CSV legible por máquina
-        await pg.evaluate("st.cq.form=null;st.cq.sec='exportar';renderMain()"); await pg.wait_for_timeout(300)
+        await pg.evaluate("st.cq.desde=plAdd(hoy(),-60);st.cq.hasta=hoy();st.cq.form=null;st.cq.sec='exportar';renderMain()"); await pg.wait_for_timeout(300)
         async with pg.expect_download() as dl: await pg.click('[data-act="cq-csv"]')
         d = await dl.value; raw = open(await d.path(), 'rb').read(); assert raw[:3] == b'\xef\xbb\xbf' and b'\r\n' in raw; txt = raw.decode('utf-8-sig'); print(d.suggested_filename); print(txt[:400])
         lin = txt.strip().split('\r\n'); cab = lin[0].split(';'); print('líneas:', len(lin), repr(lin[-1][:200]))

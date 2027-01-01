@@ -41,8 +41,11 @@ async def main():
         await nuevo('fito',{'fecha':'2026-10-15','plaga':'Tuta absoluta','prod':'Producto X 25 SC','reg':'ES-00123','dosis':'0,5','ud':'L/ha','ps':'7'},{'parcelas':[pids[0],pids[1]]})
         print('fito:',await pg.evaluate("JSON.stringify(cqReg('fito').map(x=>[x.fecha,x.sup,x.parcelas.length,x.apl?cqPersN(x.apl):'',x.ps]))"))
         await pg.click('[data-cqs="cosecha"]')
+        r=await pg.evaluate("[st.cq.desde,st.cq.hasta]");await pg.evaluate("st.cq.desde='2027-01-01';st.cq.hasta='2027-12-31'")   # tratamiento fuera del periodo elegido: avisa igual
         await nuevo('cosecha',{'fecha':'2026-10-18','parcela':pids[0],'prod':'Tomate','kg':'12000','cli':'Cooperativa Ejemplo','nif':'F30000000'})
         print('toast plazo:',await pg.evaluate("(document.querySelector('.toast')||{}).textContent||''"))
+        assert await pg.evaluate("!!(st.cq.form&&st.cq.form._aviso)"),'avisa del plazo de seguridad aunque el tratamiento sea del año anterior'
+        await pg.evaluate("([a,b])=>{st.cq.desde='2026-01-01';st.cq.hasta='2026-12-31'}",r)
         await pg.click('#cq_form [data-act="cq-guardar"]');await pg.wait_for_timeout(500)
         await pg.click('[data-cqs="analisis"]')
         await nuevo('analisis',{'fecha':'2025-06-01','clase':'agua','lab':'Lab Murcia','bol':'B-77','res':'CE 2,3; NO3 31 mg/L'})

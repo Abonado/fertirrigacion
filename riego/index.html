@@ -710,7 +710,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .satp{margin:6px 0;font-size:14px}
 button.tarea.satp-b{text-align:left;width:100%;font:inherit;color:inherit;background:none;border-right:0;border-bottom:0;cursor:pointer;padding-right:0}
 .hrt td,.hrt th{text-align:right;white-space:nowrap}.hrt td:first-child,.hrt th:first-child{text-align:left;white-space:normal;min-width:110px}.hrt td.u{text-align:left}.hrt tr.hr1 td{border-top:2px solid var(--line)}.hrt td.hrc{background:var(--warn-bg);font-weight:700}
-.glf{margin:18px 2px 6px;font:700 15px var(--f-display);text-transform:uppercase;letter-spacing:.04em;color:var(--navy)}.gcab .row{margin:4px 0}.gtab td,.gtab th{padding:4px 6px}.gtab tr.gdep td{background:var(--surface-2);font-weight:600;font-size:12px}.tbad{color:var(--bad);font-weight:700}.glrow{margin:0 0 12px}.gres button.lnk{border:0;background:none;padding:0;font:700 13px var(--f-body);color:var(--navy);text-decoration:underline;cursor:pointer;text-align:left}
+.glf{margin:18px 2px 6px;font:700 15px var(--f-display);text-transform:uppercase;letter-spacing:.04em;color:var(--navy)}.gcab .row{margin:4px 0}.mesnav{display:inline-flex;align-items:center;gap:6px;max-width:100%}.mesnav .btn{min-width:44px;padding-inline:0;font-size:20px;line-height:1}.mesnav .btn:disabled{opacity:.35}.mesnav select{min-height:44px;min-width:0;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit;font:600 15px var(--f-body,inherit)}.gdia .tank-h .mesnav{flex:none}.gtab td,.gtab th{padding:4px 6px}.gtab tr.gdep td{background:var(--surface-2);font-weight:600;font-size:12px}.tbad{color:var(--bad);font-weight:700}.glrow{margin:0 0 12px}.gres button.lnk{border:0;background:none;padding:0;font:700 13px var(--f-body);color:var(--navy);text-decoration:underline;cursor:pointer;text-align:left}
 .ubmapa{height:360px}.ubp{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none}.ubp i{width:16px;height:16px;border-radius:50%;background:#1baf7a;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}.ubp b{margin-top:2px;background:#fff;color:#1b2f4a;font:700 11px var(--f-body);padding:1px 6px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.3);white-space:nowrap}.ubp.viejo i{background:#9aa3a8}.ubf{position:absolute;transform:translate(-50%,-50%);font:700 10px var(--f-body);color:#fff;text-shadow:0 1px 3px #000;text-transform:uppercase;pointer-events:none}
 .vvsvg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}.vvwrap{background:#e3eedc}.vvsvg [data-vv]{cursor:pointer}.vvn.on .vvw{fill-opacity:.38}.vvn.on .vvr{fill-opacity:.22}.vvn.on .vvrl{opacity:.45}.vvn:hover .vvr{stroke:#e2a32a}
 .vvp{animation:vvb 1.1s ease-in-out infinite}.vvt{animation:vvm .35s ease-in-out infinite}@keyframes vvb{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}@keyframes vvm{0%,100%{transform:translateY(0)}50%{transform:translateY(-.7px)}}.vvact.sel{filter:drop-shadow(0 0 3px #e2a32a)}
@@ -4114,19 +4114,31 @@ function stockRow(p){const a=almAct(),s=stockDe(p,a),c=consumoDia(p,a),min=minSt
 st.almPer=st.almPer||'mes';
 /* Lo gastado según las cuentas del día, por cabezal (zona), desde una fecha hasta hoy */
 const almDesde=per=>{if(per==='mes')return hoy().slice(0,7)+'-01';const d=new Date();d.setDate(d.getDate()-per+1);return isoD(d)};
-const almPerTxt=per=>per==='mes'?'en '+new Date().toLocaleDateString('es-ES',{month:'long',year:'numeric'}):'en los últimos '+per+' días';
-function gastoCabs(a,desde,sinCorr){const al=almById(a),cabs=al?al.cabezales.filter(c=>cabsVis().some(x=>x.id===c)):[],kg={},dias={};if(st.hist===null){loadHist();return null}
-  const regs=(st.hist||[]).filter(r=>(desde===almDesde('mes')?diaRiego(r.fecha):r.fecha)>=desde&&r.fecha<=hoy());   // el mes, por el día de riego: igual que el informe y «M³ del mes»
+/* Mes que se está mirando en «Gasto por cabezal» y «Gasto por día»: el de ahora o uno anterior (v289). El stock siempre es el de ahora. */
+const almMes=()=>{const h=hoy().slice(0,7);return st.almMes&&st.almMes<h?st.almMes:h};
+const mesMas=(m,n)=>{const d=new Date(+m.slice(0,4),+m.slice(5,7)-1+n,1);return isoD(d).slice(0,7)};
+/* Del mes de ahora hasta el primero que tiene algo apuntado en ese almacén o en las cuentas */
+function almMeses(a){const h=hoy().slice(0,7);let pri=h;for(const m of st.alm||[])if(m.fecha&&m.fecha.slice(0,7)<pri&&almDeMov(m)===a)pri=m.fecha.slice(0,7);
+  const cabs=(almById(a)||{}).cabezales||[];for(const r of st.hist||[])if(r.fecha&&r.m3&&cabs.some(c=>r.m3[c]!=null)){const k=diaRiego(r.fecha).slice(0,7);if(k<pri)pri=k}
+  const l=[];for(let m=h;m>=pri&&l.length<60;m=mesMas(m,-1))l.push(m);if(!l.includes(almMes()))l.push(almMes());return l}
+function mesNavHTML(a,id){const l=almMeses(a),m=almMes(),i=l.indexOf(m);return `<div class="mesnav noprint" role="group" aria-label="Mes"><button class="btn" data-almmes="${l[i+1]||''}" aria-label="Mes anterior" ${i<l.length-1?'':'disabled'}>‹</button><select id="${id}" data-almmessel aria-label="Elegir mes">${l.map(x=>`<option value="${x}" ${x===m?'selected':''}>${mesTxt(x)}</option>`).join('')}</select><button class="btn" data-almmes="${i>0?l[i-1]:''}" aria-label="Mes siguiente" ${i>0?'':'disabled'}>›</button></div>`}
+function almMesPon(m){if(!/^\d{4}-\d{2}$/.test(m||''))return;st.almMes=m===hoy().slice(0,7)?null:m;st.almPer='mes';st.gcEdit=false;st.gdEdit=null;st.gdMas=false;renderMain()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-almmes]');if(b&&!b.disabled)almMesPon(b.dataset.almmes)});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.almmessel!=null)almMesPon(e.target.value)});
+const almPerTxt=per=>per==='mes'?'en '+mesTxt(almMes()):'en los últimos '+per+' días';
+/* desde: una fecha (hasta hoy) o un mes «AAAA-MM» entero */
+function gastoCabs(a,desde,sinCorr){const mes=desde.length===7?desde:desde===almDesde('mes')?desde.slice(0,7):null;const al=almById(a),cabs=al?al.cabezales.filter(c=>cabsVis().some(x=>x.id===c)):[],kg={},dias={};if(st.hist===null){loadHist();return null}
+  const regs=(st.hist||[]).filter(r=>r.fecha<=hoy()&&(mes?diaRiego(r.fecha).slice(0,7)===mes:r.fecha>=desde));   // el mes, por el día de riego: igual que el informe y «M³ del mes»
   for(const c of cabs){kg[c]={};dias[c]=0;for(const r of regs){if(!r.m3||r.m3[c]==null)continue;dias[c]++;const k=kgCab(r,c);for(const p in k)kg[c][p]=(kg[c][p]||0)+k[p]}}
-  for(const m of st.alm||[])if(m.tipo==='correccion'&&!(sinCorr===true||(sinCorr==='mes'&&!m.dia))&&m.cab in kg&&almDeMov(m)===a&&m.fecha>=desde&&m.fecha<=hoy())kg[m.cab][m.p]=Math.max(0,(kg[m.cab][m.p]||0)-m.qty);
+  for(const m of st.alm||[])if(m.tipo==='correccion'&&!(sinCorr===true||(sinCorr==='mes'&&!m.dia))&&m.cab in kg&&almDeMov(m)===a&&(mes?(m.mes||(m.dia||m.fecha||'').slice(0,7))===mes:m.fecha>=desde&&m.fecha<=hoy()))kg[m.cab][m.p]=Math.max(0,(kg[m.cab][m.p]||0)-m.qty);
   const tot=p=>cabs.reduce((x,c)=>x+(kg[c][p]||0),0);return{cabs,kg,dias,tot}}
 const corrDe=(a,p,c,mes)=>(st.alm||[]).find(m=>m.tipo==='correccion'&&!m.dia&&m.p===p&&m.cab===c&&m.mes===mes&&almDeMov(m)===a);
 const corrDia=(a,p,c,d)=>(st.alm||[]).find(m=>m.tipo==='correccion'&&m.dia===d&&m.p===p&&m.cab===c&&almDeMov(m)===a);
-/* Salidas del almacén día a día este mes (llenados de bidones) de una zona: aquí se corrige un llenado mal apuntado o se añade el que no se guardó */
+/* Salidas del almacén día a día en el mes elegido (llenados de bidones) de una zona: aquí se corrige un llenado mal apuntado o se añade el que no se guardó */
 const antD=f=>{const x=new Date(f+'T12:00:00');x.setDate(x.getDate()-1);return isoD(x)};
 const salCab=m=>{if(m.cab)return m.cab;const b=m.origen&&bid(m.origen);return b?b.cabezales[0]:null};
-function salidasDias(a,c){const desde=almDesde('mes'),out=[];
-  for(let d=hoy();d>=desde;d=antD(d)){const ms=(st.alm||[]).filter(m=>m.tipo==='salida'&&m.fecha===d&&almDeMov(m)===a&&salCab(m)===c),kg={},ed={};
+function salidasDias(a,c){const mes=almMes(),desde=mes+'-01',fin=finMes(mes),out=[];
+  for(let d=fin<hoy()?fin:hoy();d>=desde;d=antD(d)){const ms=(st.alm||[]).filter(m=>m.tipo==='salida'&&m.fecha===d&&almDeMov(m)===a&&salCab(m)===c),kg={},ed={};
     for(const m of ms){kg[m.p]=(kg[m.p]||0)-m.qty;if(m.editado||m.manual)ed[m.p]=true}out.push({d,ms,kg,ed})}
   return out}
 function gastoDiaHTML(a){const al=almById(a),cabs=al?al.cabezales.filter(c=>cabsVis().some(x=>x.id===c)):[];if(!cabs.length)return '';
@@ -4140,8 +4152,8 @@ function gastoDiaHTML(a){const al=almById(a),cabs=al?al.cabezales.filter(c=>cabs
       return e?`<td><div class="inp sm gce"><input data-gde="${p}" aria-label="${esc(pn(p))}" inputmode="decimal" value="${v>0.0001?inVal(+v.toFixed(2)):''}" placeholder="0"></div></td>`
         :`<td class="${r.ed[p]?'cor':''}">${v>0.0001?fmt(v,1):'—'}${r.ed[p]?'<small class="gcorr">corregido</small>':''}</td>`}).join('')}
 </tr>`};
-  return `<section class="card gdia noprint"><div class="tank-h"><div><h3>Gasto por día</h3><div class="sub">${esc(cabNombre(c))} · lo que ha salido del almacén cada día de ${esc(new Date().toLocaleDateString('es-ES',{month:'long'}))} al llenar los bidones${ed?' · si un llenado no se guardó o la cantidad no es la buena, pulsa «Editar» o «Añadir» en ese día':''}</div></div>
-    <div class="row noprint">${cabs.length>1?cabs.map(x=>`<button class="chip" data-gdcab="${x}" aria-pressed="${x===c}">${esc(cabNombre(x))}</button>`).join(''):''}${ed?`<button class="btn" data-act="gd-mas">+ Producto</button>`:''}</div></div>
+  return `<section class="card gdia noprint"><div class="tank-h"><div><h3>Gasto por día</h3><div class="sub">${esc(cabNombre(c))} · lo que ha salido del almacén cada día de ${esc(mesTxt(almMes()))} al llenar los bidones${ed?' · si un llenado no se guardó o la cantidad no es la buena, pulsa «Editar» o «Añadir» en ese día':''}</div></div>
+    ${mesNavHTML(a,'gd_mes')}<div class="row noprint">${cabs.length>1?cabs.map(x=>`<button class="chip" data-gdcab="${x}" aria-pressed="${x===c}">${esc(cabNombre(x))}</button>`).join(''):''}${ed?`<button class="btn" data-act="gd-mas">+ Producto</button>`:''}</div></div>
     ${ed&&st.gdMas?`<div class="gd-mas noprint"><div class="sub">Para anotar un producto que no está en la tabla, por ejemplo uno que pide el técnico. Elige uno o escribe uno nuevo; luego pulsa «Añadir» o «Editar» en el día y pon la cantidad.</div>
       <div class="row"><select id="gd_mp"><option value="">Elige un producto…</option>${Object.keys(st.cfg.productos).filter(p=>!ps.includes(p)).sort((x,y)=>pn(x).localeCompare(pn(y))).map(p=>`<option value="${p}">${esc(pn(p))}</option>`).join('')}<option value="__nuevo">Otro producto nuevo…</option></select>
       <input id="gd_mn" placeholder="Nombre del producto nuevo" style="display:none"><label id="gd_ml" style="display:none"><input type="checkbox" id="gd_mliq"> Es líquido (litros)</label>
@@ -4151,7 +4163,7 @@ function gastoDiaHTML(a){const al=almById(a),cabs=al?al.cabezales.filter(c=>cabs
       :'<div class="note">Esta zona no tiene abonos en sus bidones.</div>'}</section>`}
 /* Guardar el día: si ya hay una salida de ese abono se corrige (la última); si no la hay, se añade una a mano. Lo que queda se recalcula. */
 function gastoDiaPrintHTML(a){const al=almById(a),cabs=al?al.cabezales.filter(c=>cabsVis().some(x=>x.id===c)):[];if(!cabs.length)return '';
-  const mes=new Date().toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  const mes=mesTxt(almMes());
   const zona=c=>{const D=salidasDias(a,c).filter(r=>Object.values(r.kg).some(v=>v>0.0001)).reverse(),ps=Object.keys(st.cfg.productos).filter(p=>D.some(r=>(r.kg[p]||0)>0.0001)),tot=p=>D.reduce((x,r)=>x+(r.kg[p]||0),0);
     ps.sort((x,y)=>tot(y)-tot(x)||pn(x).localeCompare(pn(y)));
     return `<div class="gdz" data-gdz="${c}"><h4>${esc(cabNombre(c))}</h4>${D.length?`<table><thead><tr><th class="n">Día</th>${ps.map(p=>`<th>${esc(pn(p))} (${uCant(p)})</th>`).join('')}</tr></thead>
@@ -4177,10 +4189,10 @@ async function gastoDiaGuardar(d){const a=almAct(),c=st.gdCab,r=salidasDias(a,c)
       else{const patch={qty:nq,editado:{por:yoNombre(),porEmail:miEmail(),ts:new Date().toISOString(),antes:m.editado?m.editado.antes:m.qty}};await Store.updCol('almacen',m.id,patch);Object.assign(m,patch)}}
     n++}
   st.gdEdit=null;renderMain();toast(n?`Día corregido (${n})`:'No has cambiado nada')}catch(err){toast(errMsg(err))}}
-async function gastoCorregir(){const a=almAct(),mes=hoy().slice(0,7),B=gastoCabs(a,almDesde('mes'),'mes'),G=gastoCabs(a,almDesde('mes'));if(!B||!G)return;let n=0;
+async function gastoCorregir(){const a=almAct(),mes=almMes(),fin=finMes(mes),B=gastoCabs(a,mes,'mes'),G=gastoCabs(a,mes);if(!B||!G)return;let n=0;
   try{for(const el of document.querySelectorAll('[data-gce]')){const[c,p]=el.dataset.gce.split('|'),v=numG(el.value);if(v==null||v<0)continue;
     const ahora=G.kg[c][p]||0;if(Math.abs(v-ahora)<0.05)continue;const base=B.kg[c][p]||0,dif=+(v-base).toFixed(3),old=corrDe(a,p,c,mes);
-    const m={ts:new Date().toISOString(),fecha:hoy(),tipo:'correccion',alm:a,p,cab:c,mes,qty:-dif,base:+base.toFixed(3),nuevo:v,por:yoNombre(),porEmail:miEmail()};
+    const m={ts:new Date().toISOString(),fecha:fin<hoy()?fin:hoy(),tipo:'correccion',alm:a,p,cab:c,mes,qty:-dif,base:+base.toFixed(3),nuevo:v,por:yoNombre(),porEmail:miEmail()};
     if(old&&Math.abs(dif)<0.001){await Store.delCol('almacen',old.id);st.alm=st.alm.filter(x=>x.id!==old.id)}
     else if(old){await Store.updCol('almacen',old.id,m);Object.assign(old,m)}
     else if(Math.abs(dif)>=0.001){const id=await Store.addCol('almacen',m);st.alm.unshift({...m,id})}
@@ -4194,17 +4206,17 @@ async function mvGuardar(id){const m=st.alm.find(x=>x.id===id),el=document.getEl
   try{await Store.updCol('almacen',id,patch);Object.assign(m,patch);st.mvEdit=null;renderMain();toast('Movimiento corregido')}catch(err){toast(errMsg(err))}}
 const cantTxt=(p,v)=>`${fmt(v,1)} <span class="u">${uCant(p)}</span>`;
 /* Gasto por cabezal: una columna por zona y el total · se imprime en la hoja del almacén */
-function consumoCabHTML(a){const per=st.almPer,G=gastoCabs(a,almDesde(per)),ed=st.gcEdit&&per==='mes'&&esGestor();if(!G)return '<section class="card"><div class="note">Cargando las cuentas…</div></section>';const{cabs,kg,dias,tot}=G,varias=cabs.length>1&&!ed;
+function consumoCabHTML(a){const per=st.almPer,G=gastoCabs(a,per==='mes'?almMes():almDesde(per)),ed=st.gcEdit&&per==='mes'&&esGestor();if(!G)return '<section class="card"><div class="note">Cargando las cuentas…</div></section>';const{cabs,kg,dias,tot}=G,varias=cabs.length>1&&!ed;
   const ps=Object.keys(st.cfg.productos).filter(p=>tot(p)>0.0001||ed).sort((x,y)=>tot(y)-tot(x)||pn(x).localeCompare(pn(y)));
-  const corr=(c,p)=>per==='mes'&&corrDe(a,p,c,hoy().slice(0,7)),celda=(c,p)=>{const v=kg[c][p]||0;
+  const corr=(c,p)=>per==='mes'&&corrDe(a,p,c,almMes()),celda=(c,p)=>{const v=kg[c][p]||0;
     if(ed)return `<td><div class="inp sm gce"><input data-gce="${c}|${p}" aria-label="${esc(pn(p)+' · '+cabNombre(c))}" inputmode="decimal" value="${v>0.0001?inVal(+v.toFixed(1)):''}" placeholder="0"><span class="u">${uCant(p)}</span></div></td>`;
     return `<td>${v>0.0001?`<b>${cantTxt(p,v)}</b>${cabs.length>1?`<small>${fmt(v*100/tot(p),0)} %</small>`:''}`:'—'}${corr(c,p)?'<small class="gcorr">corregido</small>':''}</td>`};
   return `<section class="card gcab noprint"><div class="tank-h"><div><h3>Gasto por cabezal</h3><div class="sub">Lo que ha gastado cada zona según las cuentas del día, ${esc(almPerTxt(per))}</div></div>
-    <div class="row">${[[7,'7 días'],[30,'30 días'],['mes','Este mes']].map(([k,t])=>`<button class="chip" data-aper="${k}" aria-pressed="${String(per)===String(k)}">${t}</button>`).join('')}${esGestor()&&!ed?`<button class="btn noprint" data-act="gc-edit">Corregir gasto</button>`:''}</div></div>
-    ${ed?`<div class="note gc-ayuda">Escribe lo que de verdad ha gastado cada zona este mes. Lo que queda en el almacén sube o baja a la vez.</div>`:''}
+    <div class="row">${[[7,'7 días'],[30,'30 días'],['mes','Este mes']].map(([k,t])=>`<button class="chip" data-aper="${k}" aria-pressed="${String(per)===String(k)&&(k!=='mes'||almMes()===hoy().slice(0,7))}">${t}</button>`).join('')}${mesNavHTML(a,'gc_mes')}${esGestor()&&!ed?`<button class="btn noprint" data-act="gc-edit">Corregir gasto</button>`:''}</div></div>
+    ${ed?`<div class="note gc-ayuda">Escribe lo que de verdad ha gastado cada zona en ${esc(mesTxt(almMes()))}. Lo que queda en el almacén sube o baja a la vez.</div>`:''}
     ${ps.length?`<div class="tablewrap" style="overflow-x:auto"><table class="gct"><thead><tr><th class="n">Abono</th>${cabs.map(c=>`<th data-gc="${c}">${esc(cabNombre(c))}<small>${dias[c]} ${dias[c]===1?'día':'días'}</small></th>`).join('')}${varias?'<th class="t">Total</th>':''}</tr></thead>
       <tbody>${ps.map(p=>`<tr data-gp="${p}"><td class="n"><b>${esc(pn(p))}</b></td>${cabs.map(c=>celda(c,p)).join('')}${varias?`<td class="t"><b>${cantTxt(p,tot(p))}</b>${sacoDe(p)&&tot(p)>=sacoDe(p)?`<small>${sacosTxt(p,tot(p))}</small>`:''}</td>`:''}</tr>`).join('')}</tbody></table></div>`
-      :'<div class="note">Sin cuentas guardadas en este periodo.</div>'}${ed?`<div class="row noprint" style="margin-top:12px"><button class="btn pri" data-act="gc-save">Guardar correcciones</button><button class="btn" data-act="gc-cancel">Cancelar</button></div>`:''}</section>`}
+      :`<div class="note">Sin cuentas guardadas ${esc(almPerTxt(per))}.</div>`}${ed?`<div class="row noprint" style="margin-top:12px"><button class="btn pri" data-act="gc-save">Guardar correcciones</button><button class="btn" data-act="gc-cancel">Cancelar</button></div>`:''}</section>`}
 /* Stock: abono · lo que queda (kilos o litros en grande, con los sacos al lado) · lo gastado este mes. Lo urgente arriba. */
 function stockHTML(ps,aid){const G=gastoCabs(aid,almDesde('mes'));
   const R=ps.map(p=>{const r={...stockRow(p)},g=G?G.tot(p):null;if(r.s<=0.001&&r.s>=-0.001&&!(r.c>0)&&r.min==null&&!(g>0)){r.k='nd';r.t='Sin stock'}return{p,r,g}}),ord={bad:0,warn:1,ok:2,nd:3};
@@ -4216,7 +4228,7 @@ function stockHTML(ps,aid){const G=gastoCabs(aid,almDesde('mes'));
   const nP=R.filter(x=>x.r.k==='bad').length,nW=R.filter(x=>x.r.k==='warn').length,mes=new Date().toLocaleDateString('es-ES',{month:'long'});
   return `<section class="card stock"><div class="tank-h"><div><h3>Stock</h3><div class="sub">Lo que queda en el almacén y lo gastado en ${esc(mes)} según las cuentas · lo urgente arriba</div></div>
     <div class="row">${nP?`<span class="pill bad">${nP} para pedir</span>`:''}${nW?`<span class="pill warn">${nW} con pocos días</span>`:''}${!nP&&!nW?'<span class="pill ok">Todo bien</span>':''}</div></div>
-    <div class="tablewrap" style="overflow-x:auto"><table class="stt"><thead><tr><th>Abono</th><th>Queda</th><th class="g">Gastado en ${esc(mes)}${esGestor()?`<button class="lnk noprint" data-act="gc-edit">Corregir</button>`:''}</th></tr></thead><tbody>${R.filter(x=>x.r.k!=='nd').map(fila).join('')}</tbody></table></div>${R.some(x=>x.r.k==='nd')?`<p class="note stnd">Sin existencias ni gasto este mes: ${R.filter(x=>x.r.k==='nd').map(x=>esc(pn(x.p))).join(', ')}</p>`:''}</section>`}
+    <div class="tablewrap" style="overflow-x:auto"><table class="stt"><thead><tr><th>Abono</th><th>Queda</th><th class="g">Gastado en ${esc(mes)}${esGestor()?`<button class="lnk noprint" data-act="gc-edit" data-hoy>Corregir</button>`:''}</th></tr></thead><tbody>${R.filter(x=>x.r.k!=='nd').map(fila).join('')}</tbody></table></div>${R.some(x=>x.r.k==='nd')?`<p class="note stnd">Sin existencias ni gasto este mes: ${R.filter(x=>x.r.k==='nd').map(x=>esc(pn(x.p))).join(', ')}</p>`:''}</section>`}
 /* Aparte: el mínimo para pedir y el tamaño del saco de cada abono */
 function stockAjHTML(ps,aid){return `<section class="card noprint saj-c"><details ${st.sajOpen?'open':''} data-saj><summary><h3 style="display:inline">Mínimo y tamaño del saco</h3><div class="sub">Cuándo avisar para pedir y de cuántos kilos es cada saco</div></summary>
   <div class="saj">${ps.map(p=>{const z=sacoDe(p),mn=minStock(p,aid);return `<div class="saj-f" data-saj="${p}"><b>${esc(pn(p))}</b>
@@ -8575,7 +8587,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   else if(t.dataset.tfil){st.tFil=t.dataset.tfil;renderMain()}
   else if(t.dataset.mfil){st.mFil=t.dataset.mfil;renderMain()}
   else if(t.dataset.almsel){st.almSel=t.dataset.almsel;st.confirmMv=null;renderMain()}
-  else if(t.dataset.aper){st.almPer=t.dataset.aper==='mes'?'mes':+t.dataset.aper;renderMain()}
+  else if(t.dataset.aper){st.almPer=t.dataset.aper==='mes'?'mes':+t.dataset.aper;if(st.almPer==='mes')st.almMes=null;else st.gcEdit=false;st.gdEdit=null;renderMain()}
   else if(t.dataset.gdcab){st.gdCab=t.dataset.gdcab;st.gdEdit=null;renderMain()}
   else if(t.dataset.act==='m-nuevo'){st.mf.open=true;if(!st.mf.finca&&st.finca)st.mf.finca=st.finca;renderMain();const i=$('#mf_art');if(i)i.focus()}
   else if(t.dataset.act==='m-cerrar'){st.mf.open=false;renderMain()}
@@ -8608,7 +8620,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   else if(t.dataset.act==='mv-edit'){st.mvEdit=t.dataset.id;st.confirmMv=null;renderMain();const i=document.getElementById('mvq_'+t.dataset.id);if(i){i.focus();i.select()}}
   else if(t.dataset.act==='mv-cancel'){st.mvEdit=null;renderMain()}
   else if(t.dataset.act==='mv-ok')mvGuardar(t.dataset.id);
-  else if(t.dataset.act==='gc-edit'){st.almPer='mes';st.gcEdit=true;renderMain();const g=document.querySelector('.gcab');if(g)g.scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(t.dataset.act==='gc-edit'){if(t.dataset.hoy!=null||st.almPer!=='mes')st.almMes=null;st.almPer='mes';st.gcEdit=true;renderMain();const g=document.querySelector('.gcab');if(g)g.scrollIntoView({behavior:'smooth',block:'start'})}
   else if(t.dataset.act==='gc-cancel'){st.gcEdit=false;renderMain()}
   else if(t.dataset.act==='gc-save')gastoCorregir();
   else if(t.dataset.act==='gd-edit'){st.gdEdit=t.dataset.d;renderMain();const i=document.querySelector(`tr[data-gd="${t.dataset.d}"] input`);if(i){i.focus();i.select()}}
@@ -9358,7 +9370,7 @@ async function cqGuardar(){const f=st.cq.form;if(!f)return;const t=f._t,falta=CQ
   const d={};for(const[k,,ty]of CQ_F[t])d[k]=ty==='num'?(k==='kg'||k==='caldo'?numG(f[k]):num(f[k])):f[k];
   if(cqEsCfg(t)){const id=f._id||('q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));for(const c of [st.cfg,st.savedCfg]){c.cuad=c.cuad||{};const L=c.cuad[t]=c.cuad[t]||[],i=L.findIndex(x=>x.id===id);if(i>=0)L[i]={...L[i],...clone(d),id};else L.push({...clone(d),id})}
     try{await Store.setConfig(st.savedCfg);st.cq.form=null;toast('Guardado');renderMain()}catch(e){toast(errMsg(e))}return}
-  if(t==='cosecha'){const pl=cqReg('fito').filter(x=>(x.parcelas||[]).includes(d.parcela)&&x.ps&&Date.parse(x.fecha)+x.ps*864e5>Date.parse(d.fecha));if(pl.length&&!f._aviso){f._aviso=1;return toast('Ojo: en esa parcela hay un plazo de seguridad sin cumplir ('+pl[0].prod+'). Pulsa Guardar otra vez si es correcto.')}}
+  if(t==='cosecha'){const pl=(st.cuad||[]).filter(x=>x.tipo==='fito'&&x.fecha&&x.fecha<=d.fecha&&(x.parcelas||[]).includes(d.parcela)&&x.ps&&Date.parse(x.fecha)+x.ps*864e5>Date.parse(d.fecha));if(pl.length&&!f._aviso){f._aviso=1;return toast('Ojo: en esa parcela hay un plazo de seguridad sin cumplir ('+pl[0].prod+'). Pulsa Guardar otra vez si es correcto.')}}
   const id=f._id||('q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)),ant=(st.cuad||[]).find(x=>x.id===id);
   const doc={...(ant||{}),...d,tipo:t,ts:(ant&&ant.ts)||ahoraISO(),por:(ant&&ant.por)||yoNombre(),porEmail:(ant&&ant.porEmail)||miEmail()};delete doc.id;
   try{await Store.setCol('cuaderno',id,doc);const L=st.cuad,i=L.findIndex(x=>x.id===id);if(i>=0)L[i]={...doc,id};else L.unshift({...doc,id});st.cq.form=null;if(f._orden)otEnCuaderno(f._orden);toast('Guardado en el cuaderno');renderMain()}catch(e){toast(errMsg(e))}}
@@ -10945,7 +10957,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};completaProd(c);c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v288-paloma-riego';
+window.APP_V='abonado-v289-paloma-riego';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
