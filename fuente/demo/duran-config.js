@@ -4,7 +4,7 @@ const DEMO_DIAS_ATRAS=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.t
 const DEMO_PLANT=DEMO_DIAS_ATRAS(112);          // tomate trasplantado a finales de verano
 const DEMO_PLANT_PAP=DEMO_DIAS_ATRAS(430);      // papaya en su segundo año, ya en producción
 const DEMO_PRODUCTOS={...PRODUCTOS,trad:{n:'Corrector de calcio',liq:false,ce:0,un:0},fe:{n:'Quelato de hierro',liq:false,ce:0,un:0},
-  bor:{n:'Ácido bórico',liq:false,ce:0,un:0}};
+  bor:{n:'Ácido bórico',liq:false,ce:0,un:0},mgso4:{n:'Sulfato de magnesio',liq:false,ce:0.6,un:0,propio:true}};
 /* Tomate: depósitos que se rellenan cada día (potásico y cálcico) y otros cuando hace falta (hierro y nítrico) */
 function dpot(id,cab,kg){return{id,nombre:'Depósito potásico',cabezales:[cab],lpcm:31,capacidad:5000,principal:'kno3',kgPrincipal:kg,venturis:2,reparto:true,modo:'diario',cmHabitual:150,ejCm:30,productos:[{p:'kno3',dosis:32},{p:'k2so4',dosis:12},{p:'mgso4',dosis:8},{p:'mkp',dosis:7},{p:'zn',dosis:0.5},{p:'mn',dosis:0.5},{p:'h3po4',dosis:6}]}}
 function dcal(id,cab,kg){return{id,nombre:'Depósito solución cálcica',cabezales:[cab],lpcm:31,capacidad:5000,principal:'ca',kgPrincipal:kg,venturis:1,reparto:true,modo:'diario',cmHabitual:120,ejCm:25,productos:[{p:'ca',dosis:75},{p:'trad',dosis:1}]}}

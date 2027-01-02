@@ -17,10 +17,19 @@ async def main():
         await pg.reload(); await pg.wait_for_timeout(600)
         await pg.fill('#nb_em', ADMIN); await pg.fill('#nb_pw', 'admin123'); await pg.click('#nb_go'); await pg.wait_for_timeout(3500)
         await pg.evaluate("cerrarSplash();st.cab='gas';st.tab='receta';renderAll()"); await pg.wait_for_timeout(300)
-        f = await pg.evaluate("['kno3','cas','nam','mkp','k2so4','mgn','ca','cacl','nacl','kcl','mgso4'].map(k=>st.cfg.productos[k].ce)"); ok(f == [1.27, 1, 1.45, .65, 1.41, 1, .78, 2.1, 2, 1.8, .6], f'factores {f}')
+        f = await pg.evaluate("['kno3','cas','nam','mkp','k2so4','mgn','ca','cacl','nacl','kcl'].map(k=>st.cfg.productos[k].ce)"); ok(f == [1.27, 1, 1.45, .65, 1.41, 1, .78, 2.1, 2, 1.8], f'factores {f}')
+        # v291: los de la hoja ya están puestos a 0 y el sulfato de magnesio no está
+        F = await pg.evaluate("st.cfg.cabezales.filter(c=>!esSuelo(c)).map(c=>['pot_','cal_'].map(k=>(bid(k+c.id)||{productos:[]}).productos.map(x=>x.p).join()))")
+        ok(all(x[0] == 'kno3,k2so4,kcl,mkp,nacl,zn,mn,h3po4,mgn,nam' and x[1] == 'ca,trad,cas,cacl' for x in F), f'ya están en todos los cabezales: {F[0]}')
+        tx = await pg.inner_text('#main'); ok(all(n in tx for n in ('Nitrato amónico', 'Nitrato cálcico', 'Cloruro cálcico', 'Nitrato de magnesio', 'Cloruro sódico')) and 'Sulfato de magnesio' not in await pg.evaluate("document.querySelector('#main').textContent.split('Tabla de mezclas')[0]"), 'se ven en Receta y el sulfato de magnesio no')
+        m = await pg.evaluate("""()=>{const C=()=>{const c=clone(DEFAULT_CONFIG);delete c.mig;c.productos.mgso4={...PROD_BAJA.mgso4};for(const b of c.bidones)b.productos=b.productos.filter(x=>!['mgn','nam','cas','cacl'].includes(x.p));const b=c.bidones.find(b=>b.id==='pot_gas');b.productos.push({p:'mgso4',dosis:0});return [c,b]};
+          const [a,ab]=C();abonosDeSerie(a);const [d,db]=C();db.productos.at(-1).dosis=4;abonosDeSerie(d);const [e,eb]=C();abonosDeSerie(e);eb.productos=eb.productos.filter(x=>x.p!=='nam');abonosDeSerie(e);const [g,gb]=C();g.cabezales.find(x=>x.id==='gas').suelo=true;abonosDeSerie(g);
+          return [!a.productos.mgso4&&!ab.productos.some(x=>x.p==='mgso4')&&ab.productos.some(x=>x.p==='nam'),!!d.productos.mgso4&&db.productos.find(x=>x.p==='mgso4').dosis===4,!eb.productos.some(x=>x.p==='nam'),!gb.productos.some(x=>x.p==='nam'),prod('mgso4').n]}""")
+        ok(m == [True, True, True, True, 'Sulfato de magnesio'], f'una finca ya guardada se pone al día; si se usa no se toca; lo quitado no vuelve; en suelo no: {m}')
+        await pg.evaluate("for(const c of [st.cfg,st.savedCfg])c.productos.mgso4={...PROD_BAJA.mgso4};renderMain()")   # finca que todavía lo use
         ce0 = await pg.evaluate("ceEstimada('gas')")
         ok(abs(ce0 - (35*1.27 + 25*1.41 + 5*0.65 + 90*0.78) / 0.9 * 10) < 0.01, f'incremento de partida {ce0:.0f} µS/cm')
-        for k in ('mgn', 'mgso4'):
+        for k in ('mgso4',):
             await pg.select_option('[data-recadd="pot_gas"]', k); await pg.wait_for_timeout(200)
         ok(abs(await pg.evaluate("ceEstimada('gas')") - ce0) < 0.001, 'recién añadidos (dosis 0) no cuentan')
         ix = await pg.evaluate("Object.fromEntries(st.cfg.bidones.find(b=>b.id==='pot_gas').productos.map((x,i)=>[x.p,i]))")

@@ -1088,13 +1088,23 @@ const PRODUCTOS = {
   hno3:{n:'Ácido nítrico',liq:true,ce:0,un:15},
   sma:{n:'Sulfato monoamónico',liq:false,ce:0,un:0},
   mgn:{n:'Nitrato de magnesio',liq:false,ce:1,un:11},
-  mgso4:{n:'Sulfato de magnesio',liq:false,ce:0.6,un:0},   /* no viene en la hoja: sigue el de v287 */
   cas:{n:'Nitrato cálcico',liq:false,ce:1,un:15.5},
   nam:{n:'Nitrato amónico',liq:false,ce:1.45,un:33.5},
   cacl:{n:'Cloruro cálcico',liq:false,ce:2.1,un:0}
 };
+/* Retirados de la lista (v291). Siguen teniendo nombre y factor para los días, partes y almacén de cuando se usaban */
+const PROD_BAJA={mgso4:{n:'Sulfato de magnesio',liq:false,ce:0.6,un:0}};
+/* Los abonos de la hoja salen ya puestos, a 0, en los depósitos: en el potásico los que se pueden mezclar ahí y en el de calcio los de calcio
+   (con sulfatos y fosfatos precipitan). Solo una vez (mig.abonos): si luego se quita uno con la ×, no vuelve. Los de suelo van por % y no se tocan.
+   El sulfato de magnesio se quita si no se está usando; con dosis puesta se queda hasta que se ponga a 0. */
+function abonosDeSerie(c){const P=c.productos||{},B=c.bidones||[],usa=b=>b.principal==='mgso4'||b.manda==='mgso4'||(b.productos||[]).some(x=>x.p==='mgso4'&&x.dosis>0);
+  if(P.mgso4&&!P.mgso4.propio&&!B.some(usa)){c.productos={...P};delete c.productos.mgso4;for(const b of B)b.productos=(b.productos||[]).filter(x=>x.p!=='mgso4')}
+  if((c.mig||{}).abonos)return c;
+  for(const b of B){const cs=(b.cabezales||[]).map(id=>(c.cabezales||[]).find(x=>x.id===id));if(!cs.length||cs.some(x=>!x||x.suelo))continue;const ps=b.productos=b.productos||[],tiene=p=>ps.some(x=>x.p===p);
+    const pon=b.principal==='kno3'||b.principal==='k2so4'?['kcl','nacl','mgn','nam']:b.principal==='ca'||b.principal==='cas'?['cas','cacl']:[];for(const p of pon)if(!tiene(p))ps.push({p,dosis:0})}
+  c.mig={...(c.mig||{}),abonos:1};return c}
 /* Si alguien ya se había creado a mano uno de estos con la CE a 0, se le pone la suya para que cuente en el incremento */
-function completaProd(c){for(const[k,v]of Object.entries(c.productos||{})){if(PRODUCTOS[k]||!v||+v.ce)continue;const n=String(v.n||'').toLowerCase().normalize('NFD');if(/nitrat.*magn/.test(n))v.ce=PRODUCTOS.mgn.ce;else if(/sulfat.*magn/.test(n))v.ce=PRODUCTOS.mgso4.ce;else if(v.liq)continue;else if(/nitrat.*ca.?lc/.test(n))v.ce=PRODUCTOS.cas.ce;else if(/nitrat.*(amo.?n)/.test(n))v.ce=PRODUCTOS.nam.ce;else if(/clorur.*ca.?lc/.test(n))v.ce=PRODUCTOS.cacl.ce}return c}
+function completaProd(c){for(const[k,v]of Object.entries(c.productos||{})){if(PRODUCTOS[k]||!v||+v.ce)continue;const n=String(v.n||'').toLowerCase().normalize('NFD');if(/nitrat.*magn/.test(n))v.ce=PRODUCTOS.mgn.ce;else if(/sulfat.*magn/.test(n))v.ce=PROD_BAJA.mgso4.ce;else if(v.liq)continue;else if(/nitrat.*ca.?lc/.test(n))v.ce=PRODUCTOS.cas.ce;else if(/nitrat.*(amo.?n)/.test(n))v.ce=PRODUCTOS.nam.ce;else if(/clorur.*ca.?lc/.test(n))v.ce=PRODUCTOS.cacl.ce}return c}
 const POT=['kno3','k2so4','kcl','mkp','nacl','zn','mn','h3po4'];
 function pot(id,cabs,lpcm,kg,d,cmH,ej){return{id,nombre:'Depósito potásico',cabezales:cabs,lpcm,capacidad:5000,principal:'kno3',kgPrincipal:kg,venturis:2,reparto:true,cmHabitual:cmH,ejCm:ej,productos:POT.map((p,i)=>({p,dosis:d[i]}))}}
 function cal(id,cabs,lpcm,kg,dc,dt,cmH,ej){return{id,nombre:'Depósito solución cálcica',cabezales:cabs,lpcm,capacidad:5000,principal:'ca',kgPrincipal:kg,venturis:1,reparto:true,cmHabitual:cmH,ejCm:ej,productos:[{p:'ca',dosis:dc},{p:'trad',dosis:dt}]}}
@@ -1198,6 +1208,7 @@ const Store={db:null,mode:'local',
 };
 
 /* ---------- Estado ---------- */
+abonosDeSerie(DEFAULT_CONFIG);
 const st={cfg:clone(DEFAULT_CONFIG),savedCfg:clone(DEFAULT_CONFIG),reg:null,fecha:hoy(),cab:(DEFAULT_CONFIG.cabezales[0]||{}).id||'gas',tab:'cuentas',
   dirtyReg:false,dirtyCfg:false,fill:{},fillB:{},hist:null,cambios:null,ready:false,saving:false,confirmReset:false,
   gRange:30,dg:{tipo:'planta',cultivo:'Tomate',cab:null,sector:'',sint:'',fotos:[],datos:true,busy:false,res:null,err:null,ctl:null},diags:null,confirmDg:null,wx:null,wxErr:null,rv:null,rvI:0,rvZ:7,rvTimer:null,llen:null,alm:null,lf:null,confirmLl:null,confirmMv:null,mes:hoy().slice(0,7),
@@ -1212,7 +1223,7 @@ const marcaReg=k=>{st.regMod.add(k);st.dirtyReg=true};
 function normReg(r,f){return{fecha:f,...(r.resumen?{resumen:r.resumen}:{}),...(r.receta?{receta:r.receta}:{}),m3:{...(r.m3||{})},m3g:{...(r.m3g||{})},espe:{...(r.espe||{})},cm:{...(r.cm||{})},perd:{...(r.perd||{})},perdM:{...(r.perdM||{})},vac:{...(r.vac||{})},hT:{...(r.hT||{})},hH:{...(r.hH||{})},hA:{...(r.hA||{})},hD:{...(r.hD||{})},min:{...(r.min||{})},rie:{...(r.rie||{})},ceB:{...(r.ceB||{})},ceR:{...(r.ceR||{})},inc:{...(r.inc||{})},phS:{...(r.phS||{})},dren:{...(r.dren||{})},niv:{...(r.niv||{})},ceE:{...(r.ceE||{})},phE:{...(r.phE||{})},ceD:{...(r.ceD||{})},phD:{...(r.phD||{})},mue:{...(r.mue||{})},incR:{...(r.incR||{})},phB:{...(r.phB||{})},m3R:{...(r.m3R||{})},rad:{...(r.rad||{})},rcon:{...(r.rcon||{})},rcs:{...(r.rcs||{})},obs:{...(r.obs||{})},afo:{...(r.afo||{})},pre:{...(r.pre||{})},clima:{...(r.clima||{})},trampa:{...(r.trampa||{})},meteo:{...(r.meteo||{})},guardado:r.guardado||null}}
 
 /* ---------- Cálculos ---------- */
-const prod=id=>st.cfg.productos[id]||{n:id,liq:false,ce:0,un:0};
+const prod=id=>st.cfg.productos[id]||PROD_BAJA[id]||{n:id,liq:false,ce:0,un:0};
 const cabById=id=>st.cfg.cabezales.find(c=>c.id===id);
 const bidonesDe=cab=>st.cfg.bidones.filter(b=>b.cabezales.includes(cab));
 const uDosis=p=>prod(p).liq?'cc/hL':'g/hL';
@@ -10947,7 +10958,7 @@ document.addEventListener('change',e=>{if(e.target.id!=='restore'||!e.target.fil
 
 /* ---------- Arranque ---------- */
 (async function boot(){if(DIAG.modo){diagPantalla();return}DIAG.paso('arranca');st.reg=ejemploReg(st.fecha);abrirSplash();renderAll();if(window.NUBE){await NUBE.ready();DIAG.paso('sesión lista');if(NUBE.user&&NUBE.user.nombre)st.autor=NUBE.user.nombre;setTimeout(()=>accApuntar(),3000);{const ok=cabsVis().map(c=>c.id);if(ok.length&&!ok.includes(st.cab))st.cab=ok[0];if(st.finca&&!fincaAct())st.finca=null}renderSplash()}await Store.init();await Adj.init();DIAG.paso('almacén listo');
-  try{const c=await Store.getConfig();if(c&&c.v===DEFAULT_CONFIG.v&&Array.isArray(c.bidones)){c.productos={...(c.productos||{}),...PRODUCTOS};completaProd(c);c.alertas={...DEFAULT_CONFIG.alertas,...(c.alertas||{})};if(!c.ubic||c.ubic.lat==null||c.ubic.lon==null)c.ubic={...DEFAULT_CONFIG.ubic};c.stockMin=c.stockMin||{};c.cultivo=c.cultivo||{gas:{cultivo:'Tomate',variedad:'',plantacion:'2026-08-20',guias:2}};c.saco=c.saco||{};c.riego=c.riego||{...DEFAULT_CONFIG.riego};if(c.medidaV!==2){c.medida='cm';c.medidaV=2}if(!Array.isArray(c.fincas))c.fincas=clone(DEFAULT_CONFIG.fincas);if(!Array.isArray(c.almacenes))c.almacenes=clone(DEFAULT_CONFIG.almacenes);c.bidones.forEach(b=>{b.nombre=String(b.nombre).replace(/Bid[oó]n/gi,'Depósito')});st.cfg=c;st.savedCfg=clone(c);splashLogo()}}catch(e){}
+  try{const c=await Store.getConfig();if(c&&c.v===DEFAULT_CONFIG.v&&Array.isArray(c.bidones)){c.productos={...(c.productos||{}),...PRODUCTOS};completaProd(c);c.alertas={...DEFAULT_CONFIG.alertas,...(c.alertas||{})};if(!c.ubic||c.ubic.lat==null||c.ubic.lon==null)c.ubic={...DEFAULT_CONFIG.ubic};c.stockMin=c.stockMin||{};c.cultivo=c.cultivo||{gas:{cultivo:'Tomate',variedad:'',plantacion:'2026-08-20',guias:2}};c.saco=c.saco||{};c.riego=c.riego||{...DEFAULT_CONFIG.riego};if(c.medidaV!==2){c.medida='cm';c.medidaV=2}if(!Array.isArray(c.fincas))c.fincas=clone(DEFAULT_CONFIG.fincas);if(!Array.isArray(c.almacenes))c.almacenes=clone(DEFAULT_CONFIG.almacenes);c.bidones.forEach(b=>{b.nombre=String(b.nombre).replace(/Bid[oó]n/gi,'Depósito')});abonosDeSerie(c);st.cfg=c;st.savedCfg=clone(c);splashLogo()}}catch(e){}
   st.ready=true;DIAG.paso('app lista · '+st.tab);pendCarga();renderRed();loadFich();migNavesGas().then(migModoManual).then(migMetalicos).then(migNavesPlanos).then(migM3Franco);if(!veRiego()){st.tab=tabPermitida('choy')?'choy':'casist';renderAll()}else if(!st.dirtyReg)await loadFecha(st.fecha);else renderAll();if(veRiego()){loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();setTimeout(wkBorrarRestos,20000);
   setTimeout(()=>{pushSuscribir(false);pushEstado()},4000);
   const ir=/[#&]ir=([\w:-]+)/.exec(location.hash);if(ir){history.replaceState(null,'',location.pathname+location.search);irA(ir[1])}
@@ -10959,9 +10970,9 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 setInterval(()=>{if(!st.ready||document.hidden||st.fecha!==hoy())return;if(['rellenar','cuentas'].includes(st.tab))softUpdate();avisosLlenado()},300000);
 let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(document.hidden||Store.mode!=='fb'||!st.ready||Date.now()-ultRec<30000)return;ultRec=Date.now();
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
-  if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};completaProd(c);c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
+  if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};completaProd(c);c.stockMin=c.stockMin||{};c.saco=c.saco||{};abonosDeSerie(c);st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v290';
+window.APP_V='abonado-v291';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
