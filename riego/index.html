@@ -1073,25 +1073,29 @@ const DIAG=(()=>{const K='abono.diag',t0=performance.now(),modo=/[?&]diag\b/.tes
   const kb=r=>{try{if(r==null)return null;if(!Array.isArray(r))return Math.round(JSON.stringify(r).length/1024);const n=r.length,m=Math.min(n,3000);let s=0;for(let i=0;i<m;i++)s+=JSON.stringify(r[i]).length;return Math.round(s*(n/Math.max(1,m))/1024)}catch(e){return null}};
   return{paso,kb,modo,ses,D,mem}})();
 /* ---------- Datos de partida ---------- */
+/* ce = factor del incremento que usa Juanjo (hoja del 2 ene 2027, v290): incremento = Σ dosis × factor ÷ 0,9 × 10 µS/cm */
 const PRODUCTOS = {
   kno3:{n:'Nitrato potásico',liq:false,ce:1.27,un:13},
   k2so4:{n:'Sulfato potásico',liq:false,ce:1.41,un:0},
-  kcl:{n:'Cloruro potásico',liq:false,ce:0.6,un:0},
-  mkp:{n:'Fosfato mono­potásico',liq:false,ce:0.6,un:0},
-  nacl:{n:'Cloruro sódico',liq:false,ce:0,un:0},
+  kcl:{n:'Cloruro potásico',liq:false,ce:1.8,un:0},
+  mkp:{n:'Fosfato mono­potásico',liq:false,ce:0.65,un:0},
+  nacl:{n:'Cloruro sódico',liq:false,ce:2,un:0},
   zn:{n:'Sulfato de zinc',liq:false,ce:0,un:0},
   mn:{n:'Sulfato de manganeso',liq:false,ce:0,un:0},
   h3po4:{n:'Ácido fosfórico',liq:true,ce:0,un:0},
-  ca:{n:'Solución cálcica',liq:true,ce:0.8,un:11.52},
+  ca:{n:'Solución cálcica',liq:true,ce:0.78,un:11.52},
   trad:{n:'Tradecorp calcio',liq:false,ce:0,un:0},
   fe:{n:'Microstep especial Fe',liq:false,ce:0,un:0},
   hno3:{n:'Ácido nítrico',liq:true,ce:0,un:15},
   sma:{n:'Sulfato monoamónico',liq:false,ce:0,un:0},
-  mgn:{n:'Nitrato de magnesio',liq:false,ce:1,un:11},   /* factores de CE de Juanjo (v287): nitrato ×1, sulfato ×0,6 */
-  mgso4:{n:'Sulfato de magnesio',liq:false,ce:0.6,un:0}
+  mgn:{n:'Nitrato de magnesio',liq:false,ce:1,un:11},
+  mgso4:{n:'Sulfato de magnesio',liq:false,ce:0.6,un:0},   /* no viene en la hoja: sigue el de v287 */
+  cas:{n:'Nitrato cálcico',liq:false,ce:1,un:15.5},
+  nam:{n:'Nitrato amónico',liq:false,ce:1.45,un:33.5},
+  cacl:{n:'Cloruro cálcico',liq:false,ce:2.1,un:0}
 };
-/* Si alguien ya se había creado a mano el de magnesio con la CE a 0, se le pone la suya para que cuente en el incremento */
-function completaProd(c){for(const[k,v]of Object.entries(c.productos||{})){if(PRODUCTOS[k]||!v||+v.ce)continue;const n=String(v.n||'').toLowerCase().normalize('NFD');if(/nitrat.*magn/.test(n))v.ce=PRODUCTOS.mgn.ce;else if(/sulfat.*magn/.test(n))v.ce=PRODUCTOS.mgso4.ce}return c}
+/* Si alguien ya se había creado a mano uno de estos con la CE a 0, se le pone la suya para que cuente en el incremento */
+function completaProd(c){for(const[k,v]of Object.entries(c.productos||{})){if(PRODUCTOS[k]||!v||+v.ce)continue;const n=String(v.n||'').toLowerCase().normalize('NFD');if(/nitrat.*magn/.test(n))v.ce=PRODUCTOS.mgn.ce;else if(/sulfat.*magn/.test(n))v.ce=PRODUCTOS.mgso4.ce;else if(v.liq)continue;else if(/nitrat.*ca.?lc/.test(n))v.ce=PRODUCTOS.cas.ce;else if(/nitrat.*(amo.?n)/.test(n))v.ce=PRODUCTOS.nam.ce;else if(/clorur.*ca.?lc/.test(n))v.ce=PRODUCTOS.cacl.ce}return c}
 const POT=['kno3','k2so4','kcl','mkp','nacl','zn','mn','h3po4'];
 function pot(id,cabs,lpcm,kg,d,cmH,ej){return{id,nombre:'Depósito potásico',cabezales:cabs,lpcm,capacidad:5000,principal:'kno3',kgPrincipal:kg,venturis:2,reparto:true,cmHabitual:cmH,ejCm:ej,productos:POT.map((p,i)=>({p,dosis:d[i]}))}}
 function cal(id,cabs,lpcm,kg,dc,dt,cmH,ej){return{id,nombre:'Depósito solución cálcica',cabezales:cabs,lpcm,capacidad:5000,principal:'ca',kgPrincipal:kg,venturis:1,reparto:true,cmHabitual:cmH,ejCm:ej,productos:[{p:'ca',dosis:dc},{p:'trad',dosis:dt}]}}
@@ -1238,7 +1242,7 @@ function litros(b,cab){const cm=cmCab(b,cab);return cm==null?null:cm*b.lpcm}
 // Dosis real (g/hL) = litros gastados × concentración ÷ 10 ÷ m³ regados por ese cabezal
 function dosisReal(b,x,cab){const L=litros(b,cab),m=st.reg.m3[cab];if(L==null||!m)return null;return L*conc(b,x)/10/m}
 function estado(real,des){if(real==null||!des)return{c:'nd',t:'—'};const d=(real-des)/des;const a=Math.abs(d);
-  return{c:a<=0.10?'ok':a<=0.20?'warn':'bad',t:(d>0?'+':d<0?'−':'')+fmt(Math.abs(d*100),0)+'%',d}}
+  return{c:a<=0.10+1e-9?'ok':a<=0.20+1e-9?'warn':'bad',t:(d>0?'+':d<0?'−':'')+fmt(Math.abs(d*100),0)+'%',d}}
 /* Incremento de CE de la receta (µS/cm): Σ dosis (g/hL o cc/hL) × CE del producto ÷ 0,9 × 10. Lo que está a 0 no suma */
 function ceEstimada(cab){let s=0;for(const b of bidonesDe(cab))for(const x of b.productos)s+=(x.dosis||0)*(prod(x.p).ce||0);return s/0.9*10}
 function reparto(cab){const bs=bidonesDe(cab).filter(b=>b.reparto);const v=bs.map(b=>{const f=factor(b);return f?1000/f:0});const t=v.reduce((a,c)=>a+c,0);return bs.map((b,i)=>({b,pct:t?v[i]*100/t:0}))}
@@ -3296,6 +3300,7 @@ const PL_SOL={kno3:{N:[13.5,'N 13,5 %'],K:[38.2,'K₂O 46 % × 0,83']},k2so4:{K:
   kcl:{K:[49.8,'K₂O 60 % × 0,83'],Cl:[47.6,'cloruro']},mkp:{P:[22.7,'P₂O₅ 52 % × 0,436'],K:[28.2,'K₂O 34 % × 0,83']},nacl:{Na:[39.3,'sodio'],Cl:[60.7,'cloruro']},
   zn:{Zn:[35,'monohidrato, ~35 %'],S:[17.5,'azufre del sulfato']},mn:{Mn:[31,'monohidrato, ~31 %'],S:[18,'azufre del sulfato']},
   mgn:{N:[10.9,'hexahidrato, N 10,9 %'],Mg:[9.5,'MgO 15,7 % × 0,603']},mgso4:{Mg:[9.86,'MgO 16,3 % × 0,603'],S:[13,'azufre del sulfato']},
+  cas:{N:[15.5,'N 15,5 %'],Ca:[18.9,'CaO 26,5 % × 0,715']},nam:{N:[33.5,'N 33,5 %']},cacl:{Ca:[27.3,'dihidrato, ~27 %'],Cl:[48.2,'cloruro']},
   trad:{Ca:[10,'calcio quelatado, ~10 %']},fe:{Fe:[6,'Fe-EDDHA 6 %, de él 4,5 % orto-orto']}};
 function plRiq(cab){return{...NU_RIQ,...(((st.cfg.nutri||{})[cab]||{}).riq||{})}}
 /* Lo que da 1 unidad de dosis (1 g/hL o 1 cc/hL) de cada producto: ppm de cada elemento y cómo se calcula */
@@ -3335,14 +3340,14 @@ function plCuentasHTML(c){const B=bidonesDe(c.id);let h='';
 st.pl={n:'K',v:0.5,u:'mmol',p:null};
 const PL_NUT=['K','N','P','Ca','Mg','Fe','Zn','Mn'];
 /* Productos de este cabezal que llevan ese nutriente (los cloruros solo si ya se usan: al tomate no le conviene el cloro) */
-function plCands(cab,e){const out=[];for(const b of bidonesDe(cab))for(const x of b.productos){const C=plComp(x.p,cab);if(C&&C[e]&&!(['kcl','nacl'].includes(x.p)&&!x.dosis)&&!out.some(o=>o.x.p===x.p))out.push({b,x,C})}return out}
+function plCands(cab,e){const out=[];for(const b of bidonesDe(cab))for(const x of b.productos){const C=plComp(x.p,cab);if(C&&C[e]&&!(['kcl','nacl','cacl'].includes(x.p)&&!x.dosis)&&!out.some(o=>o.x.p===x.p))out.push({b,x,C})}return out}
 function plRecom(c,e,cands,baja){const tiene=p=>cands.find(o=>o.x.p===p),phS=(st.reg.phS||{})[c.id];
   const r=(p,por)=>tiene(p)?{p,por}:null;
   if(e==='K')return r('k2so4',baja?'Para bajar el potasio sin tocar el nitrógeno se baja el sulfato potásico.':'El sulfato potásico sube el potasio sin meter nitrógeno: lo normal en engorde y maduración, en invierno o con la planta muy vegetativa. Si la planta está floja y además le falta nitrógeno, elige nitrato potásico.')||r('kno3','Es el único producto con potasio de este cabezal.');
-  if(e==='N')return r('kno3',baja?'Para bajar el nitrógeno se baja el nitrato potásico. Ojo: también baja el potasio; si no quieres perderlo, sube después el sulfato potásico lo mismo en potasio.':'El nitrato potásico sube el nitrógeno y algo de potasio. Si lo que falta es calcio y nitrógeno, elige la solución cálcica.')||r('ca','Sube el nitrógeno y el calcio.');
+  if(e==='N')return r('kno3',baja?'Para bajar el nitrógeno se baja el nitrato potásico. Ojo: también baja el potasio; si no quieres perderlo, sube después el sulfato potásico lo mismo en potasio.':'El nitrato potásico sube el nitrógeno y algo de potasio. Si lo que falta es calcio y nitrógeno, elige la solución cálcica.')||r('ca','Sube el nitrógeno y el calcio.')||r('cas','Sube el nitrógeno y el calcio.')||r('nam','Sube solo el nitrógeno, la mitad en forma amónica.');
   if(e==='P'){if(phS!=null&&phS>6&&tiene('h3po4'))return{p:'h3po4',por:`El pH del riego de hoy está en ${fmt(phS,1)}: el ácido fosfórico aporta fósforo y además baja el pH.`};
     return r('mkp',phS!=null?`El pH del riego de hoy está en ${fmt(phS,1)}: el fosfato monopotásico aporta fósforo sin acidificar más.`:'El fosfato monopotásico aporta fósforo sin acidificar más. Si el pH del riego está alto, elige el ácido fosfórico (apunta el pH de salida en Drenaje y la app lo tiene en cuenta).')||r('h3po4','Es el único producto con fósforo de este cabezal.')}
-  if(e==='Ca')return r('ca','La solución cálcica es la fuente de calcio. El Tradecorp a dosis de riego aporta muy poco.')||r('trad','Es el único producto con calcio de este cabezal.');
+  if(e==='Ca')return r('ca','La solución cálcica es la fuente de calcio. El Tradecorp a dosis de riego aporta muy poco.')||r('cas','El nitrato cálcico sube el calcio y también el nitrógeno.')||r('trad','Es el único producto con calcio de este cabezal.');
   if(e==='Mg')return r('mgso4','El sulfato de magnesio sube el magnesio sin meter nitrógeno.')||r('mgn','El nitrato de magnesio sube el magnesio y también el nitrógeno.');
   const u={Fe:'fe',Zn:'zn',Mn:'mn'}[e];return r(u,'Es el producto de este cabezal que lleva '+PL_EL[e][0].toLowerCase()+'.')}
 function plCalc(c){const S=st.pl,e=S.n,cands=plCands(c.id,e);if(!cands.length)return{e,cands,err:`Ningún depósito de ${c.nombre} lleva ${PL_EL[e][0].toLowerCase()}.`};
@@ -3402,7 +3407,7 @@ const MEZ_T=[['urea','Urea'],['nam','Nitrato de amonio'],['sam','Sulfato de amon
 const MEZ_F={nam:'C',sam:'IC',nca:'CCI',nmg:'CCCC',map:'CCCII',mkp:'CCCIIC',nk:'CCRCCCC',sk:'CCRIICCC',clk:'CCCICCCCR',afo:'CCCIICCCCC',ani:'CCCCCCCCCCC',asu:'CCCIICCCRCCC',smi:'CCCIIICCRCCCC',que:'CCCRRRCCCCRICC',smg:'CCCIIICCRCCCCCC'};
 const MEZ=(()=>{const o={},col=MEZ_T.map(x=>x[0]);for(const[f,v]of Object.entries(MEZ_F))[...v].forEach((c,i)=>{o[f+'|'+col[i]]=c;o[col[i]+'|'+f]=c});return o})();
 const mezDe=(a,b)=>!a||!b?null:a===b?'C':MEZ[a+'|'+b]||null;
-const MEZ_DEF={kno3:'nk',k2so4:'sk',kcl:'clk',mkp:'mkp',zn:'smi',mn:'smi',h3po4:'afo',ca:'nca',trad:'que',fe:'que',hno3:'ani',mgn:'nmg',mgso4:'smg'};
+const MEZ_DEF={kno3:'nk',k2so4:'sk',kcl:'clk',mkp:'mkp',zn:'smi',mn:'smi',h3po4:'afo',ca:'nca',trad:'que',fe:'que',hno3:'ani',mgn:'nmg',mgso4:'smg',cas:'nca',nam:'nam',cacl:'nca'};   // el cloruro cálcico no está en la tabla: precipita con sulfatos y fosfatos como el nitrato
 const mezTipo=p=>{const c=st.cfg.mezTipo||{};return p in c?c[p]:(MEZ_DEF[p]||'')};
 const MEZ_N={C:['ok','Compatibles'],R:['warn','Se reduce la solubilidad'],I:['bad','Incompatibles']};
 function mezBidon(b){const ps=b.productos.filter(x=>x.dosis>0).map(x=>x.p),out=[];
@@ -9247,7 +9252,7 @@ const CQ_UD=[['L/ha','L/ha'],['kg/ha','kg/ha'],['cc/hL','cc/hL'],['g/hL','g/hL']
 const CQ_AN=[['agua','Agua de riego'],['suelo','Suelo / sustrato'],['drenaje','Drenaje'],['foliar','Foliar'],['residuos','Residuos de fitosanitarios'],['estiercol','Estiércol / enmienda'],['otro','Otro']];
 const CQ_CARNE=[['basico','Básico'],['cualificado','Cualificado'],['fumigador','Fumigador'],['piloto','Piloto aplicador']];
 /* Riqueza en unidades fertilizantes: % del kg (sólidos) o kg por cada 100 L (líquidos). El N de los líquidos es el mismo que usa «Unidades» */
-const CQ_RIQ0={kno3:{N:13,P:0,K:46},k2so4:{N:0,P:0,K:50},kcl:{N:0,P:0,K:60},mkp:{N:0,P:52,K:34},h3po4:{N:0,P:85.8,K:0},ca:{N:11.52,P:0,K:0},hno3:{N:15,P:0,K:0},mgn:{N:11,P:0,K:0}};
+const CQ_RIQ0={kno3:{N:13,P:0,K:46},k2so4:{N:0,P:0,K:50},kcl:{N:0,P:0,K:60},mkp:{N:0,P:52,K:34},h3po4:{N:0,P:85.8,K:0},ca:{N:11.52,P:0,K:0},hno3:{N:15,P:0,K:0},mgn:{N:11,P:0,K:0},cas:{N:15.5,P:0,K:0},nam:{N:33.5,P:0,K:0}};
 const cqC=()=>{const c=st.cfg.cuad=st.cfg.cuad||{};c.exp=c.exp||{};c.parcelas=c.parcelas||[];c.pers=c.pers||[];c.equipos=c.equipos||[];c.riq=c.riq||{};return c};
 const cqRiq=p=>({N:0,P:0,K:0,...(CQ_RIQ0[p]||{}),...((st.cfg.cuad||{}).riq||{})[p]||{}});
 const cqParc=()=>cqC().parcelas;
@@ -9544,10 +9549,10 @@ const NU_RIQ={hno3P:59,hno3D:1.37,h3po4P:75,h3po4D:1.58,caCaO:16,caN:8,caD:1.5};
 function nuProds(R){R={...NU_RIQ,...(R||{})};const hn=R.hno3D*R.hno3P/100/63.01*1000,hp=R.h3po4D*R.h3po4P/100/97.99*1000;
   return{hno3:{n:'Ácido nítrico',app:'hno3',liq:1,m:{NO3:hn},H:hn},h3po4:{n:'Ácido fosfórico',app:'h3po4',liq:1,m:{H2PO4:hp},H:hp},
     caL:{n:'Solución cálcica (nitrato cálcico líquido)',app:'ca',liq:1,m:{Ca:R.caD*R.caCaO/100*0.7147/20.04*1000,NO3:R.caD*R.caN/100/14.007*1000}},
-    caS:{n:'Nitrato cálcico sólido',app:null,m:{Ca:9.255,NO3:10.18,NH4:0.925}},
+    caS:{n:'Nitrato cálcico sólido',app:'cas',m:{Ca:9.255,NO3:10.18,NH4:0.925}},
     mkp:{n:'Fosfato monopotásico',app:'mkp',m:{K:7.35,H2PO4:7.35}},kno3:{n:'Nitrato potásico',app:'kno3',m:{K:9.89,NO3:9.89}},
     k2so4:{n:'Sulfato potásico',app:'k2so4',m:{K:11.48,SO4:11.48}},mgso4:{n:'Sulfato magnésico',app:'mgso4',m:{Mg:8.11,SO4:8.11}},
-    mgno3:{n:'Nitrato magnésico',app:'mgn',m:{Mg:7.80,NO3:7.80}},nh4no3:{n:'Nitrato amónico',app:null,m:{NH4:12.49,NO3:12.49}},kcl:{n:'Cloruro potásico',app:'kcl',m:{K:13.41,Cl:13.41}}}}
+    mgno3:{n:'Nitrato magnésico',app:'mgn',m:{Mg:7.80,NO3:7.80}},nh4no3:{n:'Nitrato amónico',app:'nam',m:{NH4:12.49,NO3:12.49}},kcl:{n:'Cloruro potásico',app:'kcl',m:{K:13.41,Cl:13.41}},cacl2:{n:'Cloruro cálcico',app:'cacl',m:{Ca:13.6,Cl:13.6}}}}
 function nuDef(){return{agua:{f:'',lab:'',u:'meq',v:{}},dren:{f:'',v:{}},obj:{pre:'tomMed',a:{...NU_PRE.tomMed.a},d:{...NU_PRE.tomMed.d},u:'meq',ce:null,modo:'prop'},op:{k:0.5,hco3:0.5,mg:'auto',ca:'caL',nh4:false},riq:{...NU_RIQ}}}
 function nuCalc(D){const P=nuProds(D.riq),W=D.agua.v||{},Dr=D.dren.v||{},o=D.op,warn=[],k=+o.k||0;
   const w=i=>+W[i]||0;
@@ -9590,7 +9595,7 @@ function nuObjEf(D){const ce=+D.obj.ce||0;if(!(ce>0))return{D,f:1,ce:null};
   let lo=0.2,hi=3;if(ceOf(hi)<ce)return{D:mk(hi),f:hi,ce,tope:'alto'};if(ceOf(lo)>ce)return{D:mk(lo),f:lo,ce,tope:'bajo'};
   for(let k=0;k<40;k++){const m=(lo+hi)/2;if(ceOf(m)<ce)lo=m;else hi=m}const f=(lo+hi)/2;return{D:mk(f),f,ce}}
 /* Lo que lleva de verdad el agua: la receta (lo que debería dar) y las cuentas del día (lo que ha dado), en meq/L con el agua de la balsa */
-const NU_REC={kno3:'kno3',k2so4:'k2so4',mkp:'mkp',h3po4:'h3po4',hno3:'hno3',ca:'caL',kcl:'kcl',mgn:'mgno3',mgso4:'mgso4'},NU_MICRO=new Set(['fe','zn','mn','trad','nacl']);
+const NU_REC={kno3:'kno3',k2so4:'k2so4',mkp:'mkp',h3po4:'h3po4',hno3:'hno3',ca:'caL',kcl:'kcl',mgn:'mgno3',mgso4:'mgso4',cas:'caS',nam:'nh4no3',cacl:'cacl2'},NU_MICRO=new Set(['fe','zn','mn','trad','nacl']);
 function nuReal(cab,D){const P=nuProds(D.riq),W=D.agua.v||{},pl={},re={},sin=new Set();let hayR=true,hayP=false;
   for(const b of bidonesDe(cab))for(const x of b.productos){if(!x.dosis)continue;const id=NU_REC[x.p];if(!id){if(!NU_MICRO.has(x.p))sin.add(prod(x.p).n);continue}
     hayP=true;for(const[i,v]of Object.entries(P[id].m))pl[i]=(pl[i]||0)+x.dosis/100*v}
@@ -9693,7 +9698,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-nu-u],[dat
   if(b.dataset.act==='nu-guardar'){for(const c of [st.cfg,st.savedCfg]){c.nutri=c.nutri||{};c.nutri[st.cab]=clone(D)}Store.setConfig(st.savedCfg).then(()=>toast('Análisis y objetivo guardados')).catch(er=>toast(errMsg(er)));return}
   if(b.dataset.act==='nu-aplicar'){const R=nuCalc(nuObjEf(D).D);let n=0;const falta=[];
     for(const x of R.prods){if(!x.app){falta.push(x.n);continue}let hecho=false;for(const bd of bidonesDe(st.cab))for(const y of bd.productos)if(y.p===x.app&&!hecho){y.dosis=+x.dosis.toFixed(x.dosis<10?2:1);hecho=true;n++}if(!hecho)falta.push(x.n)}
-    for(const app of ['hno3','h3po4','mkp','kno3','k2so4','ca','mgn','mgso4'])if(!R.prods.some(x=>x.app===app))for(const bd of bidonesDe(st.cab))for(const y of bd.productos)if(y.p===app&&y.dosis&&y.p!==bd.principal&&y.p!==baseDe(bd)){y.dosis=0;n++}
+    for(const app of ['hno3','h3po4','mkp','kno3','k2so4','ca','cas','nam','mgn','mgso4'])if(!R.prods.some(x=>x.app===app))for(const bd of bidonesDe(st.cab))for(const y of bd.productos)if(y.p===app&&y.dosis&&y.p!==bd.principal&&y.p!==baseDe(bd)){y.dosis=0;n++}
     st.dirtyCfg=true;st.tab='receta';renderAll();renderSave();toast(`${n} dosis cambiadas en la receta: revisa y pulsa Guardar${falta.length?' · sin depósito: '+falta.join(', '):''}`)}});
 
 /* ---------- Mis notas: privadas de cada cuenta, con recordatorio (una vez o repetido) ---------- */
@@ -9795,8 +9800,8 @@ const ptCover=(tipo,V)=>tipo==='pequeno'?((V._cover||{}).v||[]):[...PT_COVER,...
 const b64u8=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const sinAcento=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 /* Filas de «Nutrientes x 100 m³» */
-const PT_NUT=[[24,'hno3',/nitrico/],[25,'mkp',/monopot/],[26,'h3po4',/fosforico/],[27,'kno3',/nitrato pot/],[28,'k2so4',/sulfato pot/],[29,'kcl',/cloruro pot/],[30,'nacl',/cloruro sod/],[31,null,/cloruro calc/],
-  [32,'ca',/solucion calc/],[33,'trad',/trad/],[34,'mn',/mangan/],[35,'zn',/zinc|cinc/],[36,null,/microstep.*esp/],[37,'fe',/microstep|hierro/],[38,'mgn',/nitrato.*magn/],[39,null,/nitrato calc/]];
+const PT_NUT=[[24,'hno3',/nitrico/],[25,'mkp',/monopot/],[26,'h3po4',/fosforico/],[27,'kno3',/nitrato pot/],[28,'k2so4',/sulfato pot/],[29,'kcl',/cloruro pot/],[30,'nacl',/cloruro sod/],[31,'cacl',/cloruro calc/],
+  [32,'ca',/solucion calc/],[33,'trad',/trad/],[34,'mn',/mangan/],[35,'zn',/zinc|cinc/],[36,null,/microstep.*esp/],[37,'fe',/microstep|hierro/],[38,'mgn',/nitrato.*magn/],[39,'cas',/nitrato calc/]];
 function ptNutFila(p,L){L=L||PT_NUT;const n=sinAcento(pn(p));for(const[row,id]of L)if(id===p)return row;if(PRODUCTOS[p])return null;for(const[row,,re]of L)if(re.test(n))return row;return null}
 /* Depósitos D-1 a D-5: qué producto principal va en cada uno y en qué casillas */
 const PT_DEP=[{p:'kno3',n:1,col:'A',val:'C',hdr:'A35',L:'C42',fila:{kno3:36,k2so4:37,h3po4:38,zn:39,mn:40,mkp:41},libre:42},
@@ -9804,7 +9809,7 @@ const PT_DEP=[{p:'kno3',n:1,col:'A',val:'C',hdr:'A35',L:'C42',fila:{kno3:36,k2so
   {p:'h3po4',n:4,col:'H',val:'I',hdr:'H35',L:'I42',fila:{h3po4:36},libre:37},{p:'hno3',n:5,col:'J',val:'K',hdr:'J35',L:'K42',fila:{hno3:37},libre:38}];
 /* Casillas de la plantilla con datos de ejemplo: se vacían siempre y se rellenan con los de la app */
 const PT_COVER=['B10:B14','C10','C11','D10','B15:B19','C15','C16','D15','A35:C35','D35:E35','F35:G35','H35:I35','J35:K35'];
-const PT_CORTO={kno3:'N. POTASICO',k2so4:'S. POTASICO',kcl:'CL. POTASICO',mkp:'F. MONOPO',nacl:'CL. SODICO',zn:'SUF. ZINC',mn:'SUF. MANGANESO',h3po4:'A. FOSFORICO',ca:'SOL. CALCICA',trad:'TRAD. CALCIO',fe:'MICROSTEP. FE.',hno3:'A. NITRICO',mgn:'N. MAGNESIO',mgso4:'S. MAGNESIO'};
+const PT_CORTO={kno3:'N. POTASICO',k2so4:'S. POTASICO',kcl:'CL. POTASICO',mkp:'F. MONOPO',nacl:'CL. SODICO',zn:'SUF. ZINC',mn:'SUF. MANGANESO',h3po4:'A. FOSFORICO',ca:'SOL. CALCICA',trad:'TRAD. CALCIO',fe:'MICROSTEP. FE.',hno3:'A. NITRICO',mgn:'N. MAGNESIO',mgso4:'S. MAGNESIO',cas:'N. CALCICO',nam:'N. AMONICO',cacl:'CL. CALCICO'};
 /* Qué fila lleva cada abono en el cuadro de un depósito: la suya; si no tiene, una libre; si no, la de un abono que ese depósito no usa
    (se tapa el rótulo); y si está todo lleno comparten fila («S. MAGNESIO / SUF. ZINC»). Así ningún abono se queda fuera del parte (v287) */
 function ptReparte(b,fila,ini,fin){const ps=b.productos.filter(x=>x.dosis),usa=new Set(ps.map(x=>fila[x.p]).filter(Boolean)),propias=Object.values(fila),lib=[],F=new Map();
@@ -9913,7 +9918,7 @@ const parteNombre=(d,tipo)=>`${PTIPO[tipo||'grande'].titulo} ${d.cab} ${fD(diaRi
 /* ---------- Parte pequeño: hoja «Control de aportes» (Anexo XI, PR101 / Ed.05) ---------- */
 /* Filas de «Nutrientes/100 m³» (columna H) y sus kg por sector S1…S4 (J…M) */
 const PP_NUT=[[11,'hno3',/nitrico/],[12,'h3po4',/fosforico/],[13,'mkp',/monopot/],[14,'kno3',/nitrato pot/],[15,'k2so4',/sulf.*potas/],[16,'kcl',/cloruro pot/],[17,'nacl',/cloruro sod/],[18,'zn',/zinc|cinc/],[19,'mn',/mangan/],
-  [20,'mgn',/nitrato.*magn/],[21,'mgso4',/sulf.*magn/],[23,'ca',/solucion calc/],[24,null,/nitrato calc/],[25,null,/cloruro calc/],[26,'trad',/trad/],[28,null,/microstep.*fe\b|hierro/],[29,'fe',/microstep|micro step/]];
+  [20,'mgn',/nitrato.*magn/],[21,'mgso4',/sulf.*magn/],[23,'ca',/solucion calc/],[24,'cas',/nitrato calc/],[25,'cacl',/cloruro calc/],[26,'trad',/trad/],[28,null,/microstep.*fe\b|hierro/],[29,'fe',/microstep|micro step/]];
 const PP_LIBRE=[22,27];
 /* Bloques de sector de la derecha (trazabilidad y una fila por minisector): S1 11-15, S2 16-20, S3 21-24, S4 25-29 */
 const PP_SECT=[{r0:11,n:5},{r0:16,n:5},{r0:21,n:4},{r0:25,n:5}];
@@ -10957,7 +10962,7 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};completaProd(c);c.stockMin=c.stockMin||{};c.saco=c.saco||{};st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v289-paloma-riego';
+window.APP_V='abonado-v290-paloma-riego';
 /* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
    (salvo que haya cambios sin guardar). */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
