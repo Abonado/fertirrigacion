@@ -53,12 +53,19 @@ else:
     (out/'nube.js').unlink(missing_ok=True)
 _a, _b, _c = s.rpartition('</script>')   # solo en el script principal (el último), una vez
 s = _a + """
-window.APP_V='abonado-v291';
-/* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
-   (salvo que haya cambios sin guardar). */
-if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!habia||rec)return;rec=true;try{if(st.dirtyReg||st.dirtyCfg)return}catch(e){}location.reload()});
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{})});
+window.APP_V='abonado-v292';
+/* Actualizaciones: se busca versión nueva al abrir, al volver a la app, al recuperar la conexión y cada 20 minutos (ordenadores que no se cierran).
+   Cuando la nueva está bajada entera, se recarga sola una vez. Con cambios sin guardar sale el aviso y entra en cuanto se guarden. */
+if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false,esp=null;
+  const num=k=>+((/^abonado-v([0-9]+)/.exec(k)||[])[1]||0),suf=k=>k.replace(/^abonado-v[0-9]+/,''),yo=window.APP_V;
+  const libre=()=>{try{return!st.dirtyReg&&!st.dirtyCfg&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')}catch(e){return true}};
+  const entra=()=>{if(rec)return;let sucio=false;try{sucio=st.dirtyReg||st.dirtyCfg}catch(e){}if(!sucio){rec=true;location.reload();return}
+    try{actAviso(true)}catch(e){}if(!esp)esp=setInterval(()=>{if(libre()){rec=true;clearInterval(esp);location.reload()}},3000)};
+  navigator.serviceWorker.addEventListener('controllerchange',async()=>{let nueva=habia;try{nueva=nueva||(await caches.keys()).some(k=>suf(k)===suf(yo)&&num(k)>num(yo))}catch(e){}if(nueva)entra()});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{let ult=0,av=null;
+    const mira=()=>{if(rec||document.hidden||Date.now()-ult<20000)return;ult=Date.now();r.update().catch(()=>{});
+      clearTimeout(av);av=setTimeout(()=>{if(!rec&&typeof verServidor==='function')verServidor().then(v=>{if(v!==yo&&!rec)actAviso(true)}).catch(()=>{})},90000)};
+    window.miraVersion=()=>{ult=0;mira()};mira();document.addEventListener('visibilitychange',mira);window.addEventListener('online',mira);setInterval(mira,20*60000)}).catch(()=>{})});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 </script>""" + _c
 head = """<!doctype html>
@@ -121,7 +128,7 @@ iv=setInterval(function(){var t=Date.now()-t0;if(t>=MAX||(t>=MIN&&lista()))quita
 lite_tag = (('<script>window.APP_LITE=' + json.dumps(VARI['lite'], ensure_ascii=False) + ';</script>\n') if VARI and VARI.get('lite') else '') + ('<script>window.APP_DEMO=true;</script>\n' if DEMO else '')
 if VARI:
     head = head.replace('Abonado-Fertirrigación', VARI['nombre']).replace('content="Abonado"', 'content="' + VARI['nombre'] + '"')
-    s = rep(s, "window.APP_V='abonado-v291';", "window.APP_V='abonado-v291-" + VAR + "';")
+    s = rep(s, "window.APP_V='abonado-v292';", "window.APP_V='abonado-v292-" + VAR + "';")
 if DEMO:
     import re as _re
     for _a, _b in (('Agrícola Paloma','Finca Valdeluz'),('Pinta Santos','Finca Valdeluz'),('Las Palacias','Finca Valdeluz'),('Gasolinera','Cabezal 1'),('Paloma','Valdeluz'),('la calculadora de Juanjo','la calculadora de riego'),('foto de Juanjo','foto de un regador')):
@@ -136,13 +143,13 @@ if DEMO:
  "background_color":"#2f3739","theme_color":"#2f3739",
  "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
           {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]},ensure_ascii=False,indent=1))
-(out/'sw.js').write_text("""const C='abonado-v291';
+(out/'sw.js').write_text("""const C='abonado-v292';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./badge-96.png','./pdf-lib.min.js','./parte-tpl.js','./parte-tpl-p.js'"""+(",'./nube.js'" if nube else '')+(",'./carga.jpg','./carga-pc.jpg'" if CARGA else '')+"""];
 /* Cloudflare Pages redirige /index.html a /: una respuesta que viene de una redirección NO se puede servir a una navegación
    (Safari: «Response served by service worker has redirections»), así que se guarda y se sirve siempre una copia limpia. */
 const limpia=r=>r&&r.redirected?r.blob().then(b=>new Response(b,{status:r.status,statusText:r.statusText,headers:r.headers})):Promise.resolve(r);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:'reload'})).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return limpia(r)}).then(r=>c.put(f,r))))));self.skipWaiting()});   // siempre de la red, nunca de la caché del navegador
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k.replace(/^abonado-v[0-9]+/,'')===C.replace(/^abonado-v[0-9]+/,'')).map(k=>caches.delete(k)))));self.clients.claim()});
 /* La app abre al instante con lo guardado en el móvil (aunque no haya cobertura o la red bloquee el servidor, p. ej. los bloqueos de Cloudflare
    en los partidos). La versión nueva se baja ENTERA por detrás al instalarse el service worker nuevo (install) y la app se recarga sola cuando
    toma el control: nunca se mezclan archivos de dos versiones.
@@ -155,6 +162,7 @@ const red=(req,opt)=>fetch(req,opt).then(r=>guarda(req,r));
 const pagina=()=>caches.match('./').then(r=>r||caches.match('./index.html')).then(limpia);
 const conPlazo=(p,ms)=>new Promise((ok,ko)=>{const t=setTimeout(()=>ko(new Error('plazo')),ms);p.then(r=>{clearTimeout(t);ok(r)},e=>{clearTimeout(t);ko(e)})});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(u.origin!==location.origin&&!u.hostname.startsWith('fonts.g')&&!u.pathname.startsWith('/firebasejs/'))return;
+  if(u.searchParams.has('ver'))return;   // preguntar la versión: siempre al servidor, sin guardarlo
   const same=u.origin===location.origin,nav=e.request.mode==='navigate';
   const propia=same&&u.pathname.startsWith(BASE)&&!u.pathname.slice(BASE.length).includes('/');   // archivos de esta app, no de subcarpetas (otra app o mapas)
   if(nav&&propia&&(u.pathname===BASE||u.pathname===BASE+'index.html')){   // abrir la app: lo guardado al momento
@@ -172,14 +180,16 @@ self.addEventListener('notificationclick',e=>{e.notification.close();const tab=(
     return self.clients.openWindow('./'+(tab?'#ir='+tab:''))}))});
 """)
 if VARI:
-    _sw = out/'sw.js'; _sw.write_text(_sw.read_text().replace("const C='abonado-v291'", "const C='abonado-v291-" + VAR + "'").replace('Abonado-Fertirrigación', VARI['nombre']))
+    _sw = out/'sw.js'; _sw.write_text(_sw.read_text().replace("const C='abonado-v292'", "const C='abonado-v292-" + VAR + "'").replace('Abonado-Fertirrigación', VARI['nombre']))
 # Página de rescate: borra el service worker y lo guardado de la página (no los datos de la app) y vuelve a abrir la app limpia.
-if not VARI:
+if not DEMO:
     (out/'arreglar').mkdir(exist_ok=True)
     (out/'arreglar'/'index.html').write_text('''<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Reparar la app</title>
 <style>body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#2f3739;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}a{color:#a2db75;font-weight:700}</style></head>
 <body><div><p id="m">Reparando la app…</p><p><a href="../">Abrir la app</a> · <a href="../riego/">Abrir la app de riego</a></p></div>
 <script>(async()=>{try{if('serviceWorker' in navigator){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(self.caches){for(const k of await caches.keys())await caches.delete(k)}document.getElementById('m').textContent='Listo. Tus datos no se han tocado. Abre la app:'}catch(e){document.getElementById('m').textContent='No se ha podido reparar: '+e}})()</script></body></html>''')
+if VARI and not DEMO:
+    _p=out/'arreglar'/'index.html'; _p.write_text(_p.read_text().replace(' · <a href="../riego/">Abrir la app de riego</a>',''))
 if not VARI:
     _r=(out/'arreglar'/'index.html').read_text().replace('href="../"','href="./"').replace('href="../riego/"','href="./riego/"')
     (out/'reparar.html').write_text(_r)

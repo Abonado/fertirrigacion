@@ -167,7 +167,7 @@ main{padding-block:16px 120px;display:grid;gap:14px}
 .card h3{font-size:20px;font-weight:600}
 .sub{font-size:13px;color:var(--muted)}
 .banner{background:var(--warn-bg);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:14px}
-.banner b{color:var(--warn)}
+.banner b{color:var(--warn)}.nvb{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px}#nuevaver{padding-bottom:0}
 .note{font-size:13px;color:var(--muted)}
 
 .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}
@@ -1182,6 +1182,9 @@ const Store={db:null,mode:'local',
   lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
   async getConfig(){if(this.db){const s=await this.db.doc('config/finca').get();return s.exists?s.data():null}return this.lsGet('abono.config')},
   async setConfig(c){if(this.db)return this.db.doc('config/finca').set(c);this.lsSet('abono.config',c)},
+  /* Un trabajador solo puede escribir los depósitos (reglas de Firestore): se manda solo esa parte. Con la configuración entera el servidor
+     lo rechazaba en cuanto la app traía un abono nuevo de serie que aún no estaba guardado (v292) */
+  async setBidones(c){if(this.mode==='fb')return this.db.doc('config/finca').update({bidones:c.bidones});return this.setConfig(c)},
   async getReg(f){if(this.db){const s=await this.db.doc('registros/'+f).get();return s.exists?s.data():null}return this.lsGet('abono.reg.'+f)},
   /* El día tal como está guardado en este dispositivo (incluye lo apuntado y aún sin subir): al momento, sin esperar a la red. undefined = no está */
   async getRegLocal(f){if(this.mode==='fb'){try{const s=await this.db.doc('registros/'+f).get({source:'cache'});return s.exists?s.data():undefined}catch(e){return undefined}}if(this.db)return undefined;return this.lsGet('abono.reg.'+f)},
@@ -3290,11 +3293,11 @@ function vReceta(){const c=cabById(st.cab);if(esSuelo(c))return recetaSuelo(c);l
   if(esGestor())h+=`<section class="card"><div class="field"><label for="rec_f">Este cambio de receta empieza el</label><div class="inp"><input type="date" id="rec_f" data-hr="rfecha" max="${hoy()}" value="${st.recFecha||hoy()}"></div></div><div class="note">Si os dieron la receta otro día y la metéis más tarde, pon aquí el día en que se empezó a regar con ella: sale bien en la hoja de cambios de receta y se rehacen las cuentas de los días regados desde entonces. Los partes que ya se enviaron no cambian.</div></section>`;
   for(const b of bidonesDe(st.cab)){const otros=b.cabezales.filter(x=>x!==c.id).map(x=>cabById(x).nombre).join(', ');
     h+=`<section class="card"><div class="tank-h"><div><h3>${esc(b.nombre)}</h3><div class="sub">${otros?'Compartido con '+esc(otros)+' · ':''}Capacidad ${fmt(b.capacidad,0)} L</div></div>
-      <div class="field">${esGestor()&&mandaOpc(b).length>1?`<label for="kgm_${b.id}">Manda (kg por 1000 L)</label><div class="inp"><select id="kgm_${b.id}" data-recmanda="${b.id}">${mandaOpc(b).map(q=>`<option value="${q}" ${q===baseDe(b)?'selected':''}>${esc(pn(q))}</option>`).join('')}</select></div>`:`<label for="kg_${b.id}">${esc(prod(baseDe(b)).n)} por 1000 L</label>`}<div class="inp"><input id="kg_${b.id}" data-k="cfg.kg.${b.id}" inputmode="decimal" autocomplete="off" value="${inVal(b.kgPrincipal)}" aria-label="${esc(pn(baseDe(b)))} por 1000 L"><span class="u">${uCant(baseDe(b))}</span></div></div></div>
+      <div class="field">${puedeRec()&&mandaOpc(b).length>1?`<label for="kgm_${b.id}">Manda (kg por 1000 L)</label><div class="inp"><select id="kgm_${b.id}" data-recmanda="${b.id}">${mandaOpc(b).map(q=>`<option value="${q}" ${q===baseDe(b)?'selected':''}>${esc(pn(q))}</option>`).join('')}</select></div>`:`<label for="kg_${b.id}">${esc(prod(baseDe(b)).n)} por 1000 L</label>`}<div class="inp"><input id="kg_${b.id}" data-k="cfg.kg.${b.id}" inputmode="decimal" autocomplete="off" value="${inVal(b.kgPrincipal)}" aria-label="${esc(pn(baseDe(b)))} por 1000 L"><span class="u">${uCant(baseDe(b))}</span></div></div></div>
       <div class="tbl"><table><thead><tr><th>Producto</th><th>Salida deseada</th><th>Por 1000 L</th><th>Por ${fmt(b.capacidad,0)} L</th><th>Constante</th></tr></thead><tbody>`;
     b.productos.forEach((x,i)=>{h+=`<tr><td>${esc(prod(x.p).n)}${esGestor()&&!x.dosis&&x.p!==b.principal&&x.p!==baseDe(b)?` <button type="button" class="edx noprint" data-recdel="${b.id}" data-p="${esc(x.p)}" aria-label="Quitar ${esc(pn(x.p))} de este depósito">×</button>`:''}</td><td><div class="inp sm" style="display:inline-flex"><input id="ds_${b.id}_${i}" data-k="cfg.dosis.${b.id}.${i}" inputmode="decimal" autocomplete="off" value="${inVal(x.dosis)}"><span class="u">${uDosis(x.p)}</span></div></td>
       <td data-out="c1_${b.id}_${i}">${x.dosis?fmt(conc(b,x),2)+' '+uCant(x.p):'—'}</td><td data-out="c2_${b.id}_${i}">${x.dosis?fmt(conc(b,x)*b.capacidad/1000,1)+' '+uCant(x.p):'—'}</td><td data-out="c3_${b.id}_${i}">${x.dosis&&conc(b,x)?fmt(1000/conc(b,x),1):'—'}</td></tr>`});
-    h+=`</tbody></table></div>${esGestor()?`<div class="row noprint"><div class="inp"><select data-recadd="${b.id}" aria-label="Añadir un abono a ${esc(b.nombre)}"><option value="">+ Añadir otro abono a este depósito…</option>${Object.entries(st.cfg.productos).filter(([k])=>!b.productos.some(x=>x.p===k)).sort((a,z)=>pn(a[0]).localeCompare(pn(z[0]),'es')).map(([k])=>`<option value="${k}">${esc(pn(k))}</option>`).join('')}<option value="__nuevo">Otro que no está en la lista…</option></select></div></div>${st.recNuevo===b.id?`<div class="edd noprint" id="recnuevo"><div class="frm"><div class="field"><label for="rn_n">Nombre del abono</label><div class="inp"><input id="rn_n" style="text-transform:none" autocomplete="off"></div></div><div class="field"><label for="rn_ce">CE (×)</label><div class="inp sm"><input id="rn_ce" inputmode="decimal" autocomplete="off" placeholder="0"></div></div><label class="chk"><input type="checkbox" id="rn_l"> Líquido</label></div><div class="note">CE: por cuánto se multiplica en la cuenta del incremento (nitrato potásico 1,27; sulfato potásico 1,41…). Si no lo sabes, déjalo vacío y no suma.</div><div class="row"><button type="button" class="btn pri sm" data-recnok="${b.id}">Añadir al depósito</button><button type="button" class="btn sm" data-recnno="1">Cancelar</button></div></div>`:''}`:''}<div data-out="mez_${b.id}">${mezAvisoHTML(b)}</div>${b.principal==='kno3'?`<div data-out="suma_${b.id}">${sumaPotHTML(b)}</div>`:''}</section>`}
+    h+=`</tbody></table></div>${puedeRec()?`<div class="row noprint"><div class="inp"><select data-recadd="${b.id}" aria-label="Añadir un abono a ${esc(b.nombre)}"><option value="">+ Añadir otro abono a este depósito…</option>${Object.entries(st.cfg.productos).filter(([k])=>!b.productos.some(x=>x.p===k)).sort((a,z)=>pn(a[0]).localeCompare(pn(z[0]),'es')).map(([k])=>`<option value="${k}">${esc(pn(k))}</option>`).join('')}${esGestor()?'<option value="__nuevo">Otro que no está en la lista…</option>':''}</select></div></div>${st.recNuevo===b.id?`<div class="edd noprint" id="recnuevo"><div class="frm"><div class="field"><label for="rn_n">Nombre del abono</label><div class="inp"><input id="rn_n" style="text-transform:none" autocomplete="off"></div></div><div class="field"><label for="rn_ce">CE (×)</label><div class="inp sm"><input id="rn_ce" inputmode="decimal" autocomplete="off" placeholder="0"></div></div><label class="chk"><input type="checkbox" id="rn_l"> Líquido</label></div><div class="note">CE: por cuánto se multiplica en la cuenta del incremento (nitrato potásico 1,27; sulfato potásico 1,41…). Si no lo sabes, déjalo vacío y no suma.</div><div class="row"><button type="button" class="btn pri sm" data-recnok="${b.id}">Añadir al depósito</button><button type="button" class="btn sm" data-recnno="1">Cancelar</button></div></div>`:''}`:''}<div data-out="mez_${b.id}">${mezAvisoHTML(b)}</div>${b.principal==='kno3'?`<div data-out="suma_${b.id}">${sumaPotHTML(b)}</div>`:''}</section>`}
   if(esAdminU())h+=plHTML(c);   // de momento solo lo ve el administrador
   h+=mezTablaHTML();
   return h+`<div class="note">Cada receta que se guarda queda apuntada en la hoja mensual «Cambios de receta» (Riego → Parte diario).</div>`}
@@ -3445,8 +3448,8 @@ document.addEventListener('click',e=>{if(st.tab!=='receta'||!esGestor())return;c
   if(!p){p=uid('p');st.cfg.productos[p]={n,liq:!!$('#rn_l').checked,ce:Math.max(0,num($('#rn_ce').value)||0),un:0};completaProd(st.cfg);st.dirtyCfg=true}
   recAdd(t.dataset.recnok,p)});
 document.addEventListener('change',e=>{const t=e.target;if(st.tab!=='receta'||!t.dataset)return;
-  if(t.dataset.recadd&&t.value&&esGestor()){if(t.value==='__nuevo'){st.recNuevo=t.dataset.recadd;renderMain();const i=$('#rn_n');if(i)i.focus();return}recAdd(t.dataset.recadd,t.value);return}
-  if(t.dataset.recmanda&&esGestor()){const b=st.cfg.bidones.find(x=>x.id===t.dataset.recmanda);if(!b)return;const ant=baseDe(b);
+  if(t.dataset.recadd&&t.value&&puedeRec()){if(t.value==='__nuevo'){if(!esGestor())return;st.recNuevo=t.dataset.recadd;renderMain();const i=$('#rn_n');if(i)i.focus();return}recAdd(t.dataset.recadd,t.value);return}
+  if(t.dataset.recmanda&&puedeRec()){const b=st.cfg.bidones.find(x=>x.id===t.dataset.recmanda);if(!b)return;const ant=baseDe(b);
     if(!ponManda(b,t.value)){renderMain();toast(`Pon antes la salida deseada de ${pn(t.value)}: a 0 no puede mandar`);return}
     st.dirtyCfg=true;renderMain();renderSave();toast(`Manda ${pn(t.value)}: ${fmt(b.kgPrincipal,2)} kg por 1000 L. La mezcla sigue igual; cambia los kg si quieres`);return}
   if(t.dataset.mezc){st.mezC={...(st.mezC||{}),[t.dataset.mezc]:t.value};st.mezAb=true;renderMain()}
@@ -3715,6 +3718,8 @@ const esAdminU=()=>!window.NUBE||!!(NUBE.user&&NUBE.user.admin);
 /* Roles: administrador (todo), encargado (receta, ajustes, partes, pedidos) y trabajador (apunta datos) */
 const rolDe=()=>{const u=window.NUBE&&NUBE.user;if(!window.NUBE)return 'admin';if(!u)return 'trabajador';return u.admin?'admin':u.encargado?'encargado':'trabajador'};
 const esGestor=()=>rolDe()!=='trabajador';
+/* La receta la cambia cualquiera del riego: dosis, kg, qué abono manda y añadir uno de la lista. Crear un abono nuevo o quitar, el encargado */
+const puedeRec=()=>esGestor()||veRiego();
 const ROL_TXT={admin:'Administrador',encargado:'Encargado',trabajador:'Trabajador'};
 const SOLO_GESTOR=new Set(['graficas','informe','cuaderno','global']);
 function tabPermitida(k){if(LITE){if(k==='estructura')return esAdminU();if(k==='ajustes')return esGestor();if(!LITE.tabs.includes(k))return false}if(k==='riesgo')return esAdminU()&&veRiego();if(k==='ucprueba')return esGestor()&&veRiego()&&ucCabs().length>0;if(k==='consultas')return esAdminU()&&veRiego();if(k==='diseno')return veRiego()&&esAdminU();if(k==='planriego')return veRiego()&&prHay();if(!CAMPO.has(k)&&!veRiego())return false;if(k==='partes')return puedePartes();if(['casist','cincid','ctareas','corend','coparte','cmensajes'].includes(k))return puedeCollas();if(k==='cogente')return esGestor()&&veCampo();if(k==='ctiempo'||k==='cajustes'||k==='cubic'||k==='cqrtaller'||k==='cvivo'||k==='choy'||k==='cmas'||k==='ccamp')return veCampo();if(k==='estructura')return esAdminU();if(SOLO_GESTOR.has(k))return esGestor();return true}
@@ -8386,7 +8391,7 @@ const vistaTab=()=>{const fn=VIEWS[st.tab];return st.reg&&st.reg.receta&&RECETA_
 /* La pantalla de inicio (Hoy) solo se vuelve a pintar si ha cambiado algo: al abrir la app o al volver a ella llegan los datos poco a poco
    (cuentas, tareas, mensajes, notas…) y antes se repintaba entera con cada uno, como si cargara varias veces */
 const ES_INICIO=t=>t==='hoy'||t==='choy';let HOY_ULT='';
-function renderMain(){if(st.tab!=='ajustes'&&st.tab!=='cajustes')st.fdDesde=st.tab;try{disSync()}catch(e){console.warn('diseño',e)}if(!VIEWS[st.tab]||!tabPermitida(st.tab)){st.tab=(areaDe(st.tab)==='campo'||!veRiego())&&(tabPermitida('casist')||!veRiego())?(tabPermitida('choy')?'choy':'casist'):'cuentas';try{renderCabs();renderTabs()}catch(e){}}{const H=vistaTab(),M=$('#main');if(ES_INICIO(st.tab)&&M.dataset.pinta===st.tab&&H===HOY_ULT)return;M.innerHTML=H;M.dataset.pinta=st.tab;HOY_ULT=ES_INICIO(st.tab)?H:''}if(st.tab==='ajustes'||st.tab==='cajustes')ajAgrupar($('#main'));if(!esGestor())bloquearCfg();hydrate();if(CAMPO.has(st.tab))campoTrasRender();if(st.tab==='satelite'||st.tab==='graficas'||(st.tab==='tiempo'||st.tab==='ctiempo'))drawCharts();if((st.tab==='tiempo'||st.tab==='ctiempo'))drawRadar();if(st.tab==='taller'&&window.TALLER)TALLER.tras();rlColocar();const ib=$('#imprimir');if(ib)ib.hidden=!TABS_DOC.has(st.tab);document.body.classList.toggle('conimp',TABS_DOC.has(st.tab))}
+function renderMain(){if(st.tab!=='ajustes'&&st.tab!=='cajustes')st.fdDesde=st.tab;try{disSync()}catch(e){console.warn('diseño',e)}if(!VIEWS[st.tab]||!tabPermitida(st.tab)){st.tab=(areaDe(st.tab)==='campo'||!veRiego())&&(tabPermitida('casist')||!veRiego())?(tabPermitida('choy')?'choy':'casist'):'cuentas';try{renderCabs();renderTabs()}catch(e){}}{const H=vistaTab(),M=$('#main');if(ES_INICIO(st.tab)&&M.dataset.pinta===st.tab&&H===HOY_ULT)return;M.innerHTML=H+pieActHTML();M.dataset.pinta=st.tab;if(LITE)actPinta();HOY_ULT=ES_INICIO(st.tab)?H:''}if(st.tab==='ajustes'||st.tab==='cajustes')ajAgrupar($('#main'));if(!esGestor())bloquearCfg();hydrate();if(CAMPO.has(st.tab))campoTrasRender();if(st.tab==='satelite'||st.tab==='graficas'||(st.tab==='tiempo'||st.tab==='ctiempo'))drawCharts();if((st.tab==='tiempo'||st.tab==='ctiempo'))drawRadar();if(st.tab==='taller'&&window.TALLER)TALLER.tras();rlColocar();const ib=$('#imprimir');if(ib)ib.hidden=!TABS_DOC.has(st.tab);document.body.classList.toggle('conimp',TABS_DOC.has(st.tab))}
 const esReceta=k=>/^cfg\.(dosis|kg)\./.test(k||'');
 function bloquearCfg(){for(const i of document.querySelectorAll('#main [data-k^="cfg."]')){if(esReceta(i.dataset.k))continue;i.disabled=true;i.title='Solo el encargado o el administrador'}for(const b of document.querySelectorAll('#main [data-act="cul-edit"]'))b.remove()}
 /* Ajustes por apartados: cada tarjeta va a su grupo según su título; se abren y cierran tocando la cabecera */
@@ -8456,9 +8461,32 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return
   else if(t.dataset.sarb){const c=cabById(t.dataset.sarb),v=numG(t.value);if(!c||!(v>=1))return toast('Escribe el número de árboles');c.arboles=Math.round(v);st.dirtyCfg=true;setTimeout(()=>{renderSave();renderMain()},0)}
   else if(t.dataset.sha){const c=cabById(t.dataset.sha),v=num(t.value);if(!c||!(v>0))return toast('Escribe las hectáreas');c.ha=v;st.dirtyCfg=true;setTimeout(()=>{renderSave();renderMain()},0)}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.matches&&d.matches('details[data-saj]'))st.sajOpen=d.open},true);
-async function recargarApp(){const b=$('#recargar');if((st.dirtyReg||st.dirtyCfg)&&!confirm('Tienes cambios sin guardar. Si recargas se pierden. ¿Recargar igualmente?'))return;
-  if(b)b.classList.add('gira');try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await Promise.race([r.update(),new Promise(z=>setTimeout(z,2500))])}catch(e){}
-  st.dirtyReg=false;st.dirtyCfg=false;location.reload()}
+/* ---------- Actualizar la app (v292) ----------
+   Pregunta al servidor qué versión hay (sw.js?ver=…, que no pasa por lo guardado). Si es otra, la baja ENTERA y solo entonces recarga.
+   Sin conexión no borra nada: la app sigue abriendo con lo que tiene. Los datos no se tocan nunca. */
+const verTxt=v=>'versión '+((/v(\d+)/.exec(String(v||''))||[])[1]||'—'),actPlazo=(p,ms)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko(new Error('plazo')),ms))]),actEsp=ms=>new Promise(z=>setTimeout(z,ms));
+async function verServidor(){const r=await actPlazo(fetch('sw.js?ver='+Date.now(),{cache:'no-store'}),12000);if(!r.ok)throw new Error('http '+r.status);const m=/const C='([^']+)'/.exec(await r.text());if(!m)throw new Error('sin versión');return m[1]}
+let ACT_YA=false;
+function actPinta(){for(const b of document.querySelectorAll('[data-act="app-act"]')){if(!b.dataset.txt)b.dataset.txt=b.textContent;b.disabled=ACT_YA;b.textContent=ACT_YA?'Actualizando…':b.dataset.txt}const r=$('#recargar');if(r)r.classList.toggle('gira',ACT_YA)}
+async function actualizaApp(){if(ACT_YA)return;if(st.dirtyReg||st.dirtyCfg)return toast('Guarda antes los cambios y vuelve a pulsar',5000);
+  ACT_YA=true;actPinta();const fin=t=>{ACT_YA=false;actPinta();toast(t,6000)};let v;
+  try{v=await verServidor()}catch(e){return fin('Sin conexión con el servidor: ahora no se puede actualizar. La app sigue funcionando con lo que tiene.')}
+  if(v===window.APP_V){actAviso(false);return fin('Ya tienes la última: '+verTxt(v))}
+  toast('Bajando la '+verTxt(v)+'. No cierres la app…',90000);
+  try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r){await actPlazo(r.update(),20000);
+    for(let i=0;i<120;i++){const a=r.installing||r.waiting;if(!a&&r.active&&r.active.state==='activated'&&(await caches.keys()).includes(v)){location.reload();return}if(!a&&i>6)break;await actEsp(500)}}}catch(e){console.warn('actualizar',e)}
+  // por el camino normal no ha entrado: se comprueba que la página nueva se puede bajar y se empieza de limpio
+  try{const r=await actPlazo(fetch('./?ver='+Date.now(),{cache:'reload'}),60000);if(!r.ok||!(await r.text()).includes(v))throw new Error('página')}catch(e){return fin('No se ha podido bajar entera. Prueba otra vez con mejor cobertura.')}
+  try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}catch(e){}try{for(const k of await caches.keys())await caches.delete(k)}catch(e){}
+  location.replace(location.pathname+'?v='+Date.now())}
+/* Aviso arriba cuando hay versión nueva y no ha entrado sola (cambios sin guardar, cobertura…) */
+function actAviso(si){let e=$('#nuevaver');if(!si){if(e)e.remove();return}if(e)return;const m=$('#main');if(!m)return;e=document.createElement('div');e.id='nuevaver';e.className='wrap noprint';
+  e.innerHTML='<div class="banner nvb"><span><b>Hay una versión nueva de la app.</b> Guarda lo que tengas y pulsa.</span><button class="btn pri" data-act="app-act">Actualizar</button></div>';m.before(e)}
+/* En las variantes sencillas el botón sale al final de todas las pantallas: allí los trabajadores no tienen Ajustes */
+const pieActHTML=()=>LITE?`<section class="card noprint" id="pieact"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><div><b>Actualizar la app</b><div class="sub">Tienes la ${esc(verTxt(window.APP_V))}</div></div><button class="btn pri" data-act="app-act">Actualizar app</button></div></section>`:'';
+async function recargarApp(){if(ACT_YA)return;if((st.dirtyReg||st.dirtyCfg)&&!confirm('Tienes cambios sin guardar. Si recargas se pierden. ¿Recargar igualmente?'))return;
+  st.dirtyReg=false;st.dirtyCfg=false;const b=$('#recargar');if(b)b.classList.add('gira');let v=null;try{v=await actPlazo(verServidor(),5000)}catch(e){}
+  if(v&&v!==window.APP_V)return actualizaApp();location.reload()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#recargar');if(b)recargarApp()});
 /* iPhone: Safari a veces deja lo fijo de abajo (menú, barra de guardar, AGRO) a media pantalla (al cerrar el teclado, al volver a la app, tras el dictado…).
    Con el teclado abierto se esconden el menú, la barra de guardar y AGRO (al cerrarlo vuelven abajo). Además se MIDE dónde está de verdad lo que va pegado abajo (una marca invisible fija con bottom:0)
@@ -8544,7 +8572,7 @@ async function saveReg(){if(st.saving)return;st.saving=true;renderSave();try{con
   const recPend=st.dirtyCfg&&JSON.stringify(fotoDe(st.cfg))!==JSON.stringify(fotoDe(st.savedCfg));
   {const mf=muFaltan();toast('Día '+fCorta(st.fecha)+' guardado'+(recPend?' con la receta guardada: la que estás cambiando aún no cuenta':'')+(mf.length?' · ojo: falta coger la muestra de '+mf.slice(0,4).join(', ')+(mf.length>4?'…':''):''),mf.length||recPend?7000:0)}if(st.tab!=='historial')softUpdate();else renderMain()}catch(e){toast(errMsg(e))}
   st.saving=false;renderSave();if(st.tab==='cuentas'||st.tab==='drenaje'){const bn=$('.banner');if(bn&&!st.reg.ejemplo)bn.remove()}}
-async function saveCfg(){if(st.saving)return;if(!esGestor()){const n=clone(st.savedCfg);for(const b of n.bidones){const x=bid(b.id);if(!x)continue;b.kgPrincipal=x.kgPrincipal;b.productos.forEach((p,i)=>{const q=x.productos.find(y=>y.p===p.p);if(q)p.dosis=q.dosis})}st.cfg=n}st.saving=true;renderSave();try{const lineas=diffCfg(st.savedCfg,st.cfg),fA=fotoDe(st.savedCfg),fN=fotoDe(st.cfg),mez=x=>x?JSON.stringify([x.kg,x.manda||'',x.prods.filter(y=>y.dosis>0)]):'',camb=Object.keys(fN).filter(id=>fA[id]&&mez(fA[id])!==mez(fN[id]));await Store.setConfig(st.cfg);
+async function saveCfg(){if(st.saving)return;if(!esGestor()){const n=clone(st.savedCfg);for(const b of n.bidones){const x=bid(b.id);if(!x)continue;b.kgPrincipal=x.kgPrincipal;if(x.manda)b.manda=x.manda;else delete b.manda;for(const q of x.productos){const p=b.productos.find(y=>y.p===q.p);if(p)p.dosis=q.dosis;else b.productos.push({p:q.p,dosis:q.dosis})}}st.cfg=n}st.saving=true;renderSave();try{const lineas=diffCfg(st.savedCfg,st.cfg),fA=fotoDe(st.savedCfg),fN=fotoDe(st.cfg),mez=x=>x?JSON.stringify([x.kg,x.manda||'',x.prods.filter(y=>y.dosis>0)]):'',camb=Object.keys(fN).filter(id=>fA[id]&&mez(fA[id])!==mez(fN[id]));await(esGestor()?Store.setConfig(st.cfg):Store.setBidones(st.cfg));
   const fch=st.recFecha&&st.recFecha<hoy()?st.recFecha:hoy();if(lineas.length)await Store.addCambio({ts:fch<hoy()?fch+'T12:00:00.000Z':new Date().toISOString(),fecha:fch,lineas:fch<hoy()?['Receta en vigor desde el '+fPunto(fch)+' (apuntada el '+fPunto(hoy())+')',...lineas]:lineas,por:yoNombre(),porEmail:miEmail(),receta:fotoReceta()});st.recFecha=null;st.savedCfg=clone(st.cfg);st.dirtyCfg=false;let nd=0;if(fch<hoy()&&camb.length&&esGestor())nd=await recetaEnDias(camb,fch);st.cambios=null;st.hist=null;loadHist();toast(nd?`Receta guardada desde el ${fPunto(fch)}: ${nd===1?'un día rehecho':nd+' días rehechos'} con ella`:lineas.length?'Receta guardada y anotada en el historial':'Ajustes guardados')}catch(e){toast(errMsg(e))}
   st.saving=false;renderSave()}
 
@@ -10790,9 +10818,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
   if(t.dataset.fdresp){const id=t.dataset.fdresp,x=document.querySelector(`[data-fdtxt="${CSS.escape(id)}"]`),tx=x?x.value.trim():'';if(!tx){toast('Escribe la respuesta');return}
     t.disabled=true;try{const r=await fdPide({accion:'responder',id,texto:tx,usuario:fdUsuario()});const L=st.fdCasos||[],i=L.findIndex(c=>c.id===id);if(i>=0)L[i]=r.caso;st.fdAb=id;fdPinta();toast('Respuesta enviada')}catch(y){toast(fdErrTxt(y))}t.disabled=false}});
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fdc&&d.open)st.fdAb=d.dataset.fdc},true);
-document.addEventListener('click',async e=>{if(!e.target.closest('[data-act="app-act"]'))return;if(st.dirtyReg||st.dirtyCfg){toast('Guarda antes los cambios');return}toast('Actualizando…');
-  try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}catch(_){}try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(_){}
-  location.replace(location.pathname+'?v='+Date.now())});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-act="app-act"]'))actualizaApp()});
 /* ---------- Asistente IA agrícola (chat) ----------
    Solo temas del campo (lo exige el servidor). La conversación se guarda en este móvil, no en la nube.
    Puede usar los datos de la finca (receta, últimos días de riego y drenaje, tiempo) para responder en concreto. */
@@ -10972,12 +10998,19 @@ let ultRec=Date.now();document.addEventListener('visibilitychange',()=>{if(docum
   if(veRiego()){if(!st.dirtyReg)loadFecha(st.fecha);st.hist=null;loadHist();loadOps();loadMsgs();loadTareas();loadMat();loadPartes();loadInc()}loadCollas();loadNotas();if(st.jorDias)loadJor(esGestor()?0:2);
   if(!st.dirtyCfg)Store.getConfig().then(c=>{if(c&&Array.isArray(c.bidones)&&!st.dirtyCfg&&JSON.stringify(c)!==JSON.stringify(st.savedCfg)){c.productos={...(c.productos||{}),...PRODUCTOS};completaProd(c);c.stockMin=c.stockMin||{};c.saco=c.saco||{};abonosDeSerie(c);st.cfg=c;st.savedCfg=clone(c);renderMain();splashLogo()}}).catch(()=>{})});
 
-window.APP_V='abonado-v291';
-/* Actualizaciones: se busca versión nueva al abrir y al volver a la app; cuando la nueva toma el control, se recarga sola una vez
-   (salvo que haya cambios sin guardar). */
-if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!habia||rec)return;rec=true;try{if(st.dirtyReg||st.dirtyCfg)return}catch(e){}location.reload()});
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{})});
+window.APP_V='abonado-v292';
+/* Actualizaciones: se busca versión nueva al abrir, al volver a la app, al recuperar la conexión y cada 20 minutos (ordenadores que no se cierran).
+   Cuando la nueva está bajada entera, se recarga sola una vez. Con cambios sin guardar sale el aviso y entra en cuanto se guarden. */
+if('serviceWorker' in navigator)window.addEventListener('load',()=>{const habia=!!navigator.serviceWorker.controller;let rec=false,esp=null;
+  const num=k=>+((/^abonado-v([0-9]+)/.exec(k)||[])[1]||0),suf=k=>k.replace(/^abonado-v[0-9]+/,''),yo=window.APP_V;
+  const libre=()=>{try{return!st.dirtyReg&&!st.dirtyCfg&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')}catch(e){return true}};
+  const entra=()=>{if(rec)return;let sucio=false;try{sucio=st.dirtyReg||st.dirtyCfg}catch(e){}if(!sucio){rec=true;location.reload();return}
+    try{actAviso(true)}catch(e){}if(!esp)esp=setInterval(()=>{if(libre()){rec=true;clearInterval(esp);location.reload()}},3000)};
+  navigator.serviceWorker.addEventListener('controllerchange',async()=>{let nueva=habia;try{nueva=nueva||(await caches.keys()).some(k=>suf(k)===suf(yo)&&num(k)>num(yo))}catch(e){}if(nueva)entra()});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{let ult=0,av=null;
+    const mira=()=>{if(rec||document.hidden||Date.now()-ult<20000)return;ult=Date.now();r.update().catch(()=>{});
+      clearTimeout(av);av=setTimeout(()=>{if(!rec&&typeof verServidor==='function')verServidor().then(v=>{if(v!==yo&&!rec)actAviso(true)}).catch(()=>{})},90000)};
+    window.miraVersion=()=>{ult=0;mira()};mira();document.addEventListener('visibilitychange',mira);window.addEventListener('online',mira);setInterval(mira,20*60000)}).catch(()=>{})});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 </script>
 

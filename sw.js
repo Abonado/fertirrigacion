@@ -1,10 +1,10 @@
-const C='abonado-v291';
+const C='abonado-v292';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./badge-96.png','./pdf-lib.min.js','./parte-tpl.js','./parte-tpl-p.js','./nube.js','./carga.jpg','./carga-pc.jpg'];
 /* Cloudflare Pages redirige /index.html a /: una respuesta que viene de una redirección NO se puede servir a una navegación
    (Safari: «Response served by service worker has redirections»), así que se guarda y se sirve siempre una copia limpia. */
 const limpia=r=>r&&r.redirected?r.blob().then(b=>new Response(b,{status:r.status,statusText:r.statusText,headers:r.headers})):Promise.resolve(r);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:'reload'})).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return limpia(r)}).then(r=>c.put(f,r))))));self.skipWaiting()});   // siempre de la red, nunca de la caché del navegador
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k.replace(/^abonado-v[0-9]+/,'')===C.replace(/^abonado-v[0-9]+/,'')).map(k=>caches.delete(k)))));self.clients.claim()});
 /* La app abre al instante con lo guardado en el móvil (aunque no haya cobertura o la red bloquee el servidor, p. ej. los bloqueos de Cloudflare
    en los partidos). La versión nueva se baja ENTERA por detrás al instalarse el service worker nuevo (install) y la app se recarga sola cuando
    toma el control: nunca se mezclan archivos de dos versiones.
@@ -17,6 +17,7 @@ const red=(req,opt)=>fetch(req,opt).then(r=>guarda(req,r));
 const pagina=()=>caches.match('./').then(r=>r||caches.match('./index.html')).then(limpia);
 const conPlazo=(p,ms)=>new Promise((ok,ko)=>{const t=setTimeout(()=>ko(new Error('plazo')),ms);p.then(r=>{clearTimeout(t);ok(r)},e=>{clearTimeout(t);ko(e)})});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(u.origin!==location.origin&&!u.hostname.startsWith('fonts.g')&&!u.pathname.startsWith('/firebasejs/'))return;
+  if(u.searchParams.has('ver'))return;   // preguntar la versión: siempre al servidor, sin guardarlo
   const same=u.origin===location.origin,nav=e.request.mode==='navigate';
   const propia=same&&u.pathname.startsWith(BASE)&&!u.pathname.slice(BASE.length).includes('/');   // archivos de esta app, no de subcarpetas (otra app o mapas)
   if(nav&&propia&&(u.pathname===BASE||u.pathname===BASE+'index.html')){   // abrir la app: lo guardado al momento
